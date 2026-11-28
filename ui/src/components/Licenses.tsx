@@ -219,7 +219,13 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
             ))}
             {!items.length && (
               <div className="hint" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <span>{data || tab === "embroidery" ? (q ? `No licence matches “${query.trim()}”.` : "No items in this category.") : "Loading…"}</span>
+                <span>
+                  {data || tab === "embroidery"
+                    ? q
+                      ? `No licence matches “${query.trim()}” — try a shorter name.`
+                      : "No licences listed in this category."
+                    : "Loading the licence list…"}
+                </span>
                 {q && (
                   <button className="btn sm ghost" onClick={() => setQuery("")}>
                     Clear search

@@ -296,7 +296,7 @@ function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRef: Main
           {
             id: "layers",
             label: <>Layers{count > 0 && <span className="ptab-n">{count}</span>}</>,
-            title: "Every object in stitch order — bottom sews first, top sews last on top",
+            title: "Every object in stitch order — the bottom of the list sews first, the top sews last and lies on top",
           },
           {
             id: "issues",

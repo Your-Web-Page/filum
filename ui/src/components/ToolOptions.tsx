@@ -147,8 +147,12 @@ export function ToolOptionsBar({ tool }: { tool: DrawTool }) {
         value={!!opts.satin.twoSides}
         options={
           [
-            [false, "Centre line", "Draw one centre line with a width — the column keeps that width (varying the width still gives it two sides)"],
-            [true, "Two sides", "Draw two sides you can shape one at a time with Edit nodes (A)"],
+            [
+              false,
+              "Centre line",
+              "Draw one centre line — the column keeps an even width around it (varying the width point by point gives it two sides instead)",
+            ],
+            [true, "Two sides", "Draw both sides (rails) of the column, so you can shape each one separately with Edit nodes (A)"],
           ] as const
         }
         onChange={(v) => set("satin", { twoSides: v })}

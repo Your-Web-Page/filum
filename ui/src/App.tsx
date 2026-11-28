@@ -244,7 +244,11 @@ function ViewModes() {
       <span className="vsep" />
       <button
         className={`icon-btn ${finished ? "on" : ""}`}
-        title="Finished piece (4): the jump threads you snip by hand and the basting left out"
+        title={
+          mode === "vector"
+            ? "Finished piece (4) — switch to Stitch or Realistic view to use it"
+            : "Finished piece (4) — hides the jump threads you snip by hand and the basting you pull out, as the piece looks when done"
+        }
         aria-pressed={finished}
         disabled={mode === "vector"}
         onClick={() => useStore.getState().set({ finished: !finished })}

@@ -192,8 +192,8 @@ async function drain(group: string) {
 /** How often an edit is laid out again because its lettering kept changing meanwhile. */
 const REBASES = 5;
 
-function droppedToast(why = "the lettering was deleted, or the design undone or replaced, while the font loaded") {
-  useStore.getState().toast(`A lettering change was left out: ${why}`, "info");
+function droppedToast(why = "the lettering was deleted, or the design was undone or replaced, while the font loaded") {
+  useStore.getState().toast(`A lettering change wasn't applied — ${why}`, "info");
 }
 
 async function applyEdit(group: string, edit: Edit): Promise<boolean> {
@@ -210,7 +210,7 @@ async function applyEdit(group: string, edit: Edit): Promise<boolean> {
       // the patch again on the lettering as it is now, so that edit stays
       if (r !== "rebase") return r;
       if (round >= REBASES) {
-        droppedToast("the lettering kept changing while it was laid out");
+        droppedToast("the lettering kept changing while its letters were generated; try the change again");
         return false;
       }
     }
@@ -250,7 +250,7 @@ async function layoutEdit(group: string, { patch, live, also }: Edit, again: boo
   try {
     spec = { ...(await modernSpacing(cur)), ...patch, role: undefined, colorIndex: undefined };
   } catch (e) {
-    useStore.getState().toast(`Lettering: ${(e as Error).message}`, "error");
+    useStore.getState().toast(`Couldn't update the lettering: ${(e as Error).message}`, "error");
     return false;
   }
   // another font has other colours

@@ -192,11 +192,15 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog
       live
-      title="Wreath · Kaleidoscope · Mirror-merge · Grid"
+      title="Repeat pattern"
       onClose={onClose}
       footer={
         <>
-          <span className="hint">{grid ? `${total} pieces · ${changes[colours]} colour changes` : `${total} objects in total (including the original)`}</span>
+          <span className="hint">
+            {grid
+              ? `${total} pieces · ${changes[colours]} colour change${changes[colours] === 1 ? "" : "s"}`
+              : `${total} objects in total (including the original)`}
+          </span>
           <div className="spacer" />
           <button className="btn" onClick={onClose}>
             Cancel
@@ -241,19 +245,19 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
             <Row label="Columns">
               <Num value={cols} step={1} min={1} max={40} digits={0} onChange={(v) => setCols(Math.max(1, Math.round(v)))} />
             </Row>
-            <Row label="Gap across" title="Space between the edges of neighbouring pieces">
+            <Row label="Gap across" title="Space between the edges of pieces side by side">
               <Num value={gap[0]} unit="mm" step={0.5} onChange={(v) => setGap([v, gap[1]])} />
             </Row>
-            <Row label="Gap down" title="Space between the edges of neighbouring pieces">
+            <Row label="Gap down" title="Space between the edges of pieces above and below each other">
               <Num value={gap[1]} unit="mm" step={0.5} onChange={(v) => setGap([gap[0], v])} />
             </Row>
-            <Row label="Order" title="The order the pieces are sewn in">
+            <Row label="Order" title="The order the machine sews the pieces in">
               <Seg
                 value={order}
                 options={
                   [
-                    ["rows", "Row by row", "Every row from left to right"],
-                    ["serpentine", "Serpentine", "Back along every second row, for shorter jumps"],
+                    ["rows", "Row by row", "Every row sews from left to right"],
+                    ["serpentine", "Serpentine", "Every second row sews right to left, so the needle travels less between rows"],
                   ] as const
                 }
                 onChange={(v) => setOrder(v)}
@@ -264,8 +268,16 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
                 value={colours}
                 options={
                   [
-                    ["byColour", "One at a time", `Each colour on every piece before the next colour: ${changes.byColour} colour changes`],
-                    ["byPiece", "Piece by piece", `Each piece finished before the next: ${changes.byPiece} colour changes`],
+                    [
+                      "byColour",
+                      "One at a time",
+                      `Sew each colour on every piece before the next colour — ${changes.byColour} colour change${changes.byColour === 1 ? "" : "s"}`,
+                    ],
+                    [
+                      "byPiece",
+                      "Piece by piece",
+                      `Finish each piece before starting the next — ${changes.byPiece} colour change${changes.byPiece === 1 ? "" : "s"}`,
+                    ],
                   ] as const
                 }
                 onChange={(v) => setColours(v)}
@@ -275,7 +287,9 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
               <Toggle on={centred} onChange={setCentred} />
             </Row>
             {tooMany && <p className="hint warn">Choose between 2 and {MAX_PIECES} pieces.</p>}
-            {!tooMany && beyond && <p className="hint warn">The grid goes beyond the hoop.</p>}
+            {!tooMany && beyond && (
+              <p className="hint warn">The grid goes beyond the hoop — use fewer rows or columns, or smaller gaps, so every piece fits.</p>
+            )}
             <p className="hint">
               The selection stays as the first piece, top left. One colour at a time sews each colour on every piece before the next one, and every piece keeps
               its own layering.

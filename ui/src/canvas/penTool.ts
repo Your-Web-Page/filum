@@ -277,6 +277,6 @@ export const CURVE_HINTS: Record<PenHover["kind"], string> = {
   close: "Click to close the path",
   last: "Click to finish · drag to move the point",
   anchor: "Drag to move · double-click: corner ↔ smooth · Alt-click to delete",
-  handle: "Drag to reshape (the point keeps these handles from now on)",
+  handle: "Drag to reshape — the point then keeps its own handles instead of following its neighbours",
   segment: "Click to add a smooth point here",
 };

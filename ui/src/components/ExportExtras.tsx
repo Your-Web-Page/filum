@@ -227,7 +227,9 @@ export function ZipFileList({ targets, name, onRemove }: { targets: string[]; na
           <FileArchive size={14} /> {name}.zip
         </b>
         <span className="stat">
-          {targets.length ? `${targets.length} file${targets.length === 1 ? "" : "s"} — pick formats on the left` : "Pick the files to include on the left"}
+          {targets.length
+            ? `${targets.length} file${targets.length === 1 ? "" : "s"} — pick formats on the left`
+            : "No files yet — pick the formats to include on the left"}
         </span>
       </div>
       <div className="xp-zip-list">

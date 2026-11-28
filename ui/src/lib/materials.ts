@@ -53,7 +53,7 @@ export const FABRICS: FabricInfo[] = [
   {
     id: "denim",
     label: "Denim",
-    effect: "Wider spacing (denim / heavy twill)",
+    effect: "Wider spacing for the heavy twill",
     backing: "Tear-away (Madeira, Floriani) or medium cut-away (OESD)",
     topping: "None",
     needle: "Sharp 80/12–90/14",
@@ -72,7 +72,7 @@ export const FABRICS: FabricInfo[] = [
   {
     id: "pique",
     label: "Piqué / Polo",
-    effect: "Slightly looser, extra edge + zigzag underlay",
+    effect: "Slightly looser, extra edge and zig-zag underlay",
     backing: "Light cut-away mesh",
     topping: "Water-soluble film (keeps stitches above the texture)",
     needle: "Ballpoint 70/10–75/11",

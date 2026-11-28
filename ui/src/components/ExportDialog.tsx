@@ -357,7 +357,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               value={!!zipMode}
               options={
                 [
-                  [false, "One file", "Save one file"],
+                  [false, "One file", "Save the design as a single file in one format"],
                   [true, "Several · ZIP", "Save several stitch formats, a thread list and preview pictures together in one ZIP archive"],
                 ] as const
               }
@@ -433,7 +433,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                   onChange={(v) => setPesVersion(v)}
                 />
                 <p className="hint">
-                  {pesVersion === 1 ? "Most compatible — uses Brother thread colours." : "Stores exact threads; older machines may not read v6."}
+                  {pesVersion === 1
+                    ? "Most compatible — colours are matched to the nearest Brother thread."
+                    : "Stores exact threads; older machines may not read v6."}
                 </p>
               </>
             )}

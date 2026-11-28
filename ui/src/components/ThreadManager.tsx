@@ -231,7 +231,7 @@ function ThreadRow({
           <select
             className="input tm-weight"
             value={t.weight ?? ""}
-            title={`Thread weight override — “wt” uses the design's ${defaultWeight} wt from Design ▸ Fabric & thread; choosing another weight adjusts spacing and density-map thickness for this colour`}
+            title={`Thread weight for this colour (higher number = finer thread). “wt”: the design's ${defaultWeight} wt; another weight adjusts its spacing and density map`}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => updateThread(t.id, { weight: e.target.value ? Number(e.target.value) : undefined })}
           >
@@ -245,7 +245,7 @@ function ThreadRow({
           <select
             className="input tm-min"
             value={t.minStitch ?? ""}
-            title="Shortest stitch for this thread, in mm: shorter ones are left out. Metallics fray and break on short stitches: about 2 mm for smooth ones, 3 mm for twisted ones, as a starting point to check on a test stitch-out. Empty: the machine's"
+            title="Shortest stitch for this thread (mm): shorter ones are left out. Metallics fray on short stitches: try 2 mm smooth, 3 mm twisted. “min”: the machine's setting"
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => updateThread(t.id, { minStitch: e.target.value ? Number(e.target.value) : undefined })}
           >
@@ -422,7 +422,7 @@ function ThreadRow({
         <button
           type="button"
           className="icon-btn"
-          title={used ? "Cannot delete while in use — merge it into another thread instead" : "Delete this unused thread"}
+          title={used ? "Can't delete a thread that's in use — merge it into another thread first" : "Delete this unused thread"}
           disabled={used}
           onClick={() => deleteThread(t.id)}
         >
@@ -699,7 +699,11 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
   }, [doc.threads]);
   const runFit = async (only?: string[]) => {
     const r = await fitThreads(fitTarget, { only, match });
-    if (!r) return toast(fitTarget.kind === "mine" ? "No spools in My threads for this choice — add some first" : "The selected chart is empty", "info");
+    if (!r)
+      return toast(
+        fitTarget.kind === "mine" ? "No spools in My threads yet — add the spools you own first, or fit to a thread chart" : "The selected chart is empty",
+        "info",
+      );
     setReport(r);
     toast(`Fitted ${r.fitted} thread${r.fitted === 1 ? "" : "s"} to ${r.target}${r.shared ? ` · ${r.shared} sharing a spool` : ""}`, "success");
   };

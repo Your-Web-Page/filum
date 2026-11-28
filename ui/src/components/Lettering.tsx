@@ -107,7 +107,7 @@ function LetterFill({ group, spec, fontFill, fontScales }: { group: string; spec
       {crosses && cur === "font" && (
         <Row
           label="Crosses"
-          title={`Keep the font's fixed cross size (more crosses on bigger letters) or scale crosses with the letter size. This font's default: ${fontScales ? "grow with the letters" : "keep the font size"}`}
+          title={`Keep the font's cross size (bigger letters get more crosses) or scale the crosses with the letters · This font's default: ${fontScales ? "Grow with letters" : "Font size"}`}
         >
           <Seg
             value={!!grow}

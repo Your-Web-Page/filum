@@ -193,7 +193,7 @@ export function upDraw(
           if (f) s.set({ splitDraft: { ...s.splitDraft, id: f.id } });
         }
         if (useStore.getState().splitDraft.id) addSplitLine([d.a, p], d.dir);
-        else s.toast("Draw across a fill shape");
+        else s.toast("Draw the line across a fill shape to split it into satins");
       }
       draw();
       return;
@@ -211,8 +211,12 @@ export function upDraw(
           s.setDoc(doc, { keepSelection: false });
           s.toast(`Cut ${n} fill${n > 1 ? "s" : ""} in two`, "success");
         }
-        if (left) s.toast(`${left} gradient${left > 1 ? "s, tartans or blends" : ", tartan or blend"} left whole: a layer is locked or hidden`, "error");
-        if (!n && !left && targets.length) s.toast("Nothing cut: drag all the way across the shape", "info");
+        if (left)
+          s.toast(
+            `${left} gradient${left > 1 ? "s, tartans or blends left whole: some of their layers are locked or hidden" : ", tartan or blend left whole: one of its layers is locked or hidden"}. Unlock or show them in Layers to cut`,
+            "error",
+          );
+        if (!n && !left && targets.length) s.toast("Nothing cut: drag all the way across the shape, starting and ending outside it", "info");
       } else {
         const hit = pick(p);
         if (hit && isPathObject(hit)) {
@@ -268,7 +272,7 @@ export function downDraw(
         // not selected: its stitches and handles would cover the preview of the parts
         s.set({ splitDraft: { ...dft, id: next.id, cuts: [], directions: [], order: [] } });
         if (s.selection.length) s.select([]);
-      } else if (!next && h) s.toast("Split into satins works on fill shapes");
+      } else if (!next && h) s.toast("Split into satins works on fill shapes: click a fill to start");
       dragRef.current = { kind: "split", a: p, dir: e.altKey || dft.draw === "direction", moved: false };
       return;
     }

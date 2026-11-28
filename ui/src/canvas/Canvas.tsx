@@ -1161,7 +1161,10 @@ export function Canvas() {
         const cw = cornerWidgetHit(p, 7 / s.view.scale);
         if (cw) {
           iRef.current.insertAt = null;
-          iRef.current.tooltip = { p, text: `Drag to round this corner (${penState.cornerStyle}) · Shift-drag: all corners · Alt-click: corner style` };
+          iRef.current.tooltip = {
+            p,
+            text: `Drag to round this corner (${penState.cornerStyle === "inverted" ? "inverted round" : penState.cornerStyle}) · Shift-drag: all corners · Alt-click: change the corner style`,
+          };
           draw();
           return;
         }

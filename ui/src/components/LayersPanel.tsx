@@ -126,7 +126,7 @@ export function FoldAllGroups() {
   const folded = useStore((s) => s.foldedGroups);
   if (!groups.length) return null;
   const allFolded = groups.every((g) => folded.includes(g));
-  const label = allFolded ? "Expand all groups" : "Collapse all groups";
+  const label = allFolded ? "Unfold all groups" : "Fold all groups";
   return (
     <button className="icon-btn" title={label} aria-label={label} onClick={() => setGroupsFolded(groups, !allFolded)}>
       {allFolded ? <ChevronsUpDown size={14} /> : <ChevronsDownUp size={14} />}
@@ -351,7 +351,7 @@ const GroupHeader = memo(function GroupHeader({
         className={`mini fold ${r.folded ? "" : "open"}`}
         aria-expanded={!r.folded}
         aria-label={`${r.folded ? "Unfold" : "Fold"} the ${what}`}
-        title={`${r.folded ? "Unfold" : "Fold"} (← →)`}
+        title={r.folded ? `Unfold to list its ${r.count} ${r.count === 1 ? "object" : "objects"} (→)` : "Fold to tuck its objects away in the list (←)"}
         onClick={(e) => {
           e.stopPropagation();
           ctl.fold(r.group, !r.folded);
@@ -394,7 +394,11 @@ const GroupHeader = memo(function GroupHeader({
       </span>
       <button
         className={`mini ${r.locked === "some" ? "mixed" : ""}`}
-        title={r.locked === "all" ? `Unlock everything in ${r.name}` : `Lock everything in ${r.name}`}
+        title={
+          r.locked === "all"
+            ? `Unlock everything in ${r.name} so it can be picked and moved on the canvas`
+            : `Lock everything in ${r.name} so it can't be picked or moved on the canvas by accident`
+        }
         aria-label={r.locked === "all" ? `Unlock the ${what}` : `Lock the ${what}`}
         aria-pressed={r.locked === "all" ? true : r.locked === "some" ? "mixed" : false}
         onClick={(e) => {
@@ -415,12 +419,17 @@ const GroupHeader = memo(function GroupHeader({
       >
         {r.visible === "none" ? <EyeOff size={14} /> : <Eye size={14} />}
       </button>
-      <button className="mini" title={`Move ${r.name} later in stitch order`} onClick={(e) => (e.stopPropagation(), ctl.stepGroup(r.key, 1))} disabled={first}>
+      <button
+        className="mini"
+        title={first ? `${r.name} is already at the top (stitches last)` : `Move ${r.name} later in the stitch order (stitches on top)`}
+        onClick={(e) => (e.stopPropagation(), ctl.stepGroup(r.key, 1))}
+        disabled={first}
+      >
         <ChevronUp size={14} />
       </button>
       <button
         className="mini"
-        title={`Move ${r.name} earlier in stitch order`}
+        title={last ? `${r.name} is already at the bottom (stitches first)` : `Move ${r.name} earlier in the stitch order (stitches underneath)`}
         onClick={(e) => (e.stopPropagation(), ctl.stepGroup(r.key, -1))}
         disabled={last}
       >
@@ -548,15 +557,33 @@ export function LayersPanel() {
                 "-",
               ] as MenuItem[])
             : []),
-          { label: "Group", kbd: `${mod}G`, run: groupSelection, disabled: ids.length < 2 && r.kind !== "group" },
-          { label: "Ungroup", kbd: `${mod}⇧G`, run: ungroupSelection, disabled: !objs.some((o) => o.group) },
+          {
+            label: "Group",
+            kbd: `${mod}G`,
+            run: groupSelection,
+            disabled: ids.length < 2 && r.kind !== "group",
+            disabledHint: "Select two or more objects to group them",
+          },
+          {
+            label: "Ungroup",
+            kbd: `${mod}⇧G`,
+            run: ungroupSelection,
+            disabled: !objs.some((o) => o.group),
+            disabledHint: "None of the selected objects is in a group",
+          },
           {
             label: "Move to group",
             disabled: !targets.length && !objs.some((o) => o.group),
+            disabledHint: "There's no other group to move it to",
             sub: [
               ...targets.map(([g, name]): MenuItem => ({ label: name, run: into(g) })),
               ...(targets.length ? (["-"] as MenuItem[]) : []),
-              { label: "Out of every group", run: into(undefined), disabled: !objs.some((o) => o.group) },
+              {
+                label: "Out of every group",
+                run: into(undefined),
+                disabled: !objs.some((o) => o.group),
+                disabledHint: "None of the selected objects is in a group",
+              },
             ],
           },
           "-",
@@ -569,10 +596,17 @@ export function LayersPanel() {
           },
           "-",
           ...(r.kind !== "group" && ids.length
-            ? ([{ label: "After it", hint: "Automatic, trim, jump or sew to the next object", sub: linkMenu(lastInOrder(ids)!) }, "-"] as MenuItem[])
+            ? ([
+                {
+                  label: "After it",
+                  hint: "Choose how the thread gets to the next object sewn: automatic, trim, jump or sew",
+                  sub: linkMenu(lastInOrder(ids)!),
+                },
+                "-",
+              ] as MenuItem[])
             : []),
-          { label: "Show only this", run: () => s().commit((d) => solo(d, ids)), hint: "Alt-click an eye does the same" },
-          { label: "Show all", kbd: `${mod}Alt+3`, run: showAll, disabled: doc.objects.every((o) => o.visible) },
+          { label: "Show only this", run: () => s().commit((d) => solo(d, ids)), hint: "Hides everything else · Alt-click an eye does the same" },
+          { label: "Show all", kbd: `${mod}Alt+3`, run: showAll, disabled: doc.objects.every((o) => o.visible), disabledHint: "Everything is shown already" },
           { label: objs.every((o) => o.locked) ? "Unlock" : "Lock", run: () => setAll(ids, () => ({ locked: !objs.every((o) => o.locked) })) },
           "-",
           { label: "Delete", kbd: "Del", run: () => s().deleteSelection() },
@@ -621,29 +655,33 @@ export function LayersPanel() {
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const run = (f: (d: typeof doc) => { doc: typeof doc; made: number }, what: string) => () => {
       const out = f(s().doc);
-      if (!out.made) return s().toast(`Nothing to group: no two loose objects share a ${what}`);
+      if (!out.made) return s().toast(`Nothing to group — no two loose objects share a ${what}`);
       s().commit(() => out.doc);
-      s().toast(`${out.made} group${out.made === 1 ? "" : "s"} by ${what} · the stitch order stays`, "success");
+      s().toast(`Made ${out.made} group${out.made === 1 ? "" : "s"} by ${what} — the stitch order is unchanged`, "success");
     };
     const groups = [...liveGroups(doc)];
     setMenu({
       x: r.left,
       y: r.bottom + 2,
       items: [
-        { label: "Group loose objects by thread", run: run(groupByThread, "thread"), hint: "One group per thread colour; the stitch order stays" },
+        { label: "Group loose objects by thread", run: run(groupByThread, "thread"), hint: "One group per thread colour — the stitch order is unchanged" },
         {
           label: "Group loose objects by stitch type",
           run: run(groupByKind, "stitch type"),
-          hint: "Fills, satins, lines and lettering; the stitch order stays",
+          hint: "One group each for fills, satins, lines and lettering — the stitch order is unchanged",
         },
-        { label: "Ungroup all", run: () => s().commit((d) => ungroupAll(d)), disabled: !groups.length },
+        { label: "Ungroup all", run: () => s().commit((d) => ungroupAll(d)), disabled: !groups.length, disabledHint: "There are no groups yet" },
         "-",
-        { label: "Fold all groups", run: () => setGroupsFolded(groups, true), disabled: !groups.length },
-        { label: "Unfold all groups", run: () => setGroupsFolded(groups, false), disabled: !groups.length },
+        { label: "Fold all groups", run: () => setGroupsFolded(groups, true), disabled: !groups.length, disabledHint: "There are no groups yet" },
+        { label: "Unfold all groups", run: () => setGroupsFolded(groups, false), disabled: !groups.length, disabledHint: "There are no groups yet" },
         "-",
-        { label: "Select what's listed", run: () => s().select([...new Set(rows.flatMap((x) => x.ids))]), hint: "Every object the filter shows" },
-        { label: "Show all", kbd: `${mod}Alt+3`, run: showAll, disabled: doc.objects.every((o) => o.visible) },
-        { label: "Unlock all", kbd: `${mod}Alt+2`, run: unlockAll, disabled: !doc.objects.some((o) => o.locked) },
+        {
+          label: "Select what's listed",
+          run: () => s().select([...new Set(rows.flatMap((x) => x.ids))]),
+          hint: "Selects every object the search and filter show",
+        },
+        { label: "Show all", kbd: `${mod}Alt+3`, run: showAll, disabled: doc.objects.every((o) => o.visible), disabledHint: "Everything is shown already" },
+        { label: "Unlock all", kbd: `${mod}Alt+2`, run: unlockAll, disabled: !doc.objects.some((o) => o.locked), disabledHint: "Nothing is locked" },
       ],
     });
   };
@@ -666,7 +704,7 @@ export function LayersPanel() {
             </button>
           )}
         </label>
-        <select className="select" value={kind} aria-label="Show stitch type" onChange={(e) => setKind(e.target.value as KindFilter)}>
+        <select className="select" value={kind} aria-label="Filter by stitch type" onChange={(e) => setKind(e.target.value as KindFilter)}>
           {KIND_FILTERS.map(([k, label]) => (
             <option key={k} value={k}>
               {label}
@@ -675,7 +713,7 @@ export function LayersPanel() {
         </select>
         <button
           className="icon-btn"
-          title="Organise: group by thread or stitch type, fold, show and unlock all"
+          title="Organise layers — group by thread or stitch type, fold groups, show or unlock everything"
           aria-label="Organise layers"
           onClick={organise}
         >
@@ -754,13 +792,17 @@ function ReferencesList() {
           <ImagePlus size={14} />
         </button>
       </div>
-      {!refs.length && <div className="hint refs-empty">Drop or paste a picture on the canvas to trace over it.</div>}
+      {!refs.length && (
+        <div className="hint refs-empty">
+          No reference pictures yet. Drop or paste a picture on the canvas to trace over it — references are never stitched.
+        </div>
+      )}
       {[...refs].reverse().map((r, idx, list) => (
         <div
           key={r.id}
           className={`layer ref-row ${refEdit === r.id ? "sel" : ""} ${r.visible ? "" : "hidden-obj"}`}
           onDoubleClick={() => !r.locked && useStore.getState().set({ refEdit: r.id })}
-          title={r.locked ? `${r.name} (locked)` : `${r.name} · double-click to adjust it on the canvas`}
+          title={r.locked ? `${r.name} · locked — unlock it to adjust it on the canvas` : `${r.name} · double-click to adjust it on the canvas`}
         >
           <img className="thumb ref-thumb" src={r.src} alt="" />
           <span className="lname">{r.name}</span>

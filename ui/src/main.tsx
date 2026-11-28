@@ -34,7 +34,7 @@ if (isTauri)
       // what the autosave couldn't keep (it's off, or the design didn't fit) is asked about
       const kept = flushAutosave();
       const s = useStore.getState();
-      if (!kept && !s.saved && s.doc.objects.length && !confirm("Close without saving? Your changes will be lost.")) e.preventDefault();
+      if (!kept && !s.saved && s.doc.objects.length && !confirm("Close Filum without saving? Changes since your last save will be lost.")) e.preventDefault();
     }),
   );
 document.documentElement.dataset.theme = useStore.getState().theme;

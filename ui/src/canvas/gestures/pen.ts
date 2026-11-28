@@ -76,7 +76,7 @@ export function movePen(
       s.liveUpdate((doc) => syncGradientGeometry(replaceObject(doc, o.id, o), o));
       iRef.current.tooltip = {
         p,
-        text: `${d.all ? "All corners" : "Corner"} ${r.toFixed(1)} mm · ${penState.cornerStyle}${d.all ? "" : " · Shift: all corners"} · Alt-click a widget: style`,
+        text: `${d.all ? "All corners" : "Corner"} ${r.toFixed(1)} mm · ${penState.cornerStyle === "inverted" ? "inverted round" : penState.cornerStyle}${d.all ? "" : " · Shift: all corners"} · Alt-click a corner widget: change style`,
       };
       draw();
       return;
@@ -311,7 +311,9 @@ export function downNode(c: CanvasCtx, tool: "node", s: StoreState, e: RPointerE
       if (cw) {
         if (e.altKey) {
           penState.cornerStyle = penState.cornerStyle === "round" ? "inverted" : penState.cornerStyle === "inverted" ? "chamfer" : "round";
-          s.toast(`Corner style: ${penState.cornerStyle === "round" ? "round" : penState.cornerStyle === "inverted" ? "inverted round" : "chamfer"}`);
+          s.toast(
+            `Corner style: ${penState.cornerStyle === "round" ? "round" : penState.cornerStyle === "inverted" ? "inverted round" : "chamfer"} — Alt-click again for the next style`,
+          );
           return;
         }
         s.checkpoint();

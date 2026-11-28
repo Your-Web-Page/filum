@@ -18,22 +18,22 @@ const ORDER_STEPS: Step[] = [
   {
     id: "colors",
     label: "Group colours",
-    hint: "Sew each thread's objects together: fewer colour changes",
+    hint: "Sew all the objects in one thread colour together — fewer colour changes",
   },
   {
     id: "travel",
     label: "Shortest way",
-    hint: "Within a thread, the object the needle reaches soonest next: shorter jumps, fewer trims",
+    hint: "Within each thread colour, sew the nearest object next — shorter jumps and fewer trims",
   },
   {
     id: "centerOut",
     label: "Centre out",
-    hint: "The middle of the design first, then outwards, so the fabric is pushed towards the edges instead of bunching; on caps also from the bottom up. On by default for caps and stretchy fabrics",
+    hint: "Sew from the middle outwards (bottom up on caps) so the fabric is pushed to the edges instead of bunching — on by default for caps and stretchy fabrics",
   },
   {
     id: "foamLast",
     label: "3D foam last",
-    hint: "Satins over 3D foam as late as the stacking allows: anything sewn after the foam flattens it",
+    hint: "Sew satins over 3D foam as late as the stacking allows — anything sewn after the foam flattens it",
   },
 ];
 /** What it may change on the objects. */
@@ -41,12 +41,12 @@ const OBJECT_STEPS: Step[] = [
   {
     id: "ends",
     label: "End points",
-    hint: "Each object ends on the side towards the next one in its thread, when that saves more than 1 mm of travel",
+    hint: "End each object on the side nearest the next one in its thread colour, when that saves more than 1 mm of travel",
   },
   {
     id: "links",
     label: "Reset moved connections",
-    hint: "A Sew or Jump set by hand goes back to Automatic when the object sewn next changes",
+    hint: "When reordering changes which object sews next, a Sew or Jump you set by hand goes back to Automatic",
   },
 ];
 /** Which objects may move. */
@@ -54,12 +54,12 @@ const SCOPE_STEPS: Step[] = [
   {
     id: "locked",
     label: "Move locked objects",
-    hint: "Off: locked objects keep their place, and the others are optimised before and after them",
+    hint: "Let locked objects move too — when off, they keep their place and the others are reordered around them",
   },
   {
     id: "selectionOnly",
     label: "Only the selection",
-    hint: "Only the selected objects move, among their neighbours in the sewing order",
+    hint: "Reorder only the selected objects, among their neighbours in the sewing order",
   },
 ];
 
@@ -77,7 +77,7 @@ export function OptimizeButton() {
       <button
         className="btn ghost"
         onClick={optimizeOrder}
-        title="Reorder for fewer colour changes, jumps and trims, with the steps chosen in the menu beside it (stacking stays as drawn)"
+        title="Reorder the sewing for fewer colour changes, jumps and trims — pick the steps from the arrow beside it; overlapping objects keep their stacking"
       >
         <SewOrder size={14} /> Optimise
       </button>
@@ -87,7 +87,7 @@ export function OptimizeButton() {
         aria-label="What Optimise may change"
         aria-haspopup="menu"
         aria-expanded={!!at}
-        title="What Optimise may change"
+        title="Choose what Optimise may change"
         onClick={(e) => (at ? close() : setAt(e.currentTarget.parentElement!.getBoundingClientRect()))}
       >
         <ChevronDown size={13} />
@@ -161,6 +161,7 @@ function OptimizeMenu({ anchor, onClose }: { anchor: DOMRect; onClose: (focus?: 
         {
           ...SCOPE_STEPS[1],
           label: selected ? `Only the selection (${selected})` : SCOPE_STEPS[1].label,
+          hint: selected ? SCOPE_STEPS[1].hint : "Select objects on the canvas first to reorder only them",
         },
         !selected,
       )}
@@ -169,7 +170,7 @@ function OptimizeMenu({ anchor, onClose }: { anchor: DOMRect; onClose: (focus?: 
         role="menuitem"
         className="menu-item"
         disabled={none}
-        title={none ? "Tick at least one step above" : "Optimise now with these steps"}
+        title={none ? "Tick at least one step above to optimise" : "Reorder the design now with the ticked steps"}
         onClick={() => {
           onClose();
           optimizeOrder();
@@ -180,7 +181,7 @@ function OptimizeMenu({ anchor, onClose }: { anchor: DOMRect; onClose: (focus?: 
         </span>
         Optimise now
       </button>
-      <p className="menu-note">What overlaps keeps its stacking whatever is ticked.</p>
+      <p className="menu-note">Overlapping objects always keep their stacking, whatever is ticked.</p>
     </div>
   );
 }

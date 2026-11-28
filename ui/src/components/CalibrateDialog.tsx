@@ -127,7 +127,7 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
     saveCalibration({ fabric, clear: true });
     setRaw({});
     bump((n) => n + 1);
-    useStore.getState().toast(`${info.label} is back to the standard numbers`);
+    useStore.getState().toast(`${info.label} calibration forgotten: new objects start from the standard numbers again`);
   };
 
   // a measurement far off (a typo like 250 for 25) would save extreme settings
@@ -159,7 +159,18 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
               {step === 0 ? "I've sewn it" : "See the result"} <ArrowRight size={13} />
             </button>
           ) : (
-            <button className="btn primary" disabled={!canSave} onClick={save}>
+            <button
+              className="btn primary"
+              disabled={!canSave}
+              onClick={save}
+              title={
+                canSave
+                  ? undefined
+                  : result.odd.length
+                    ? "A measurement is far from what was drawn: check it for a typo first"
+                    : "Enter at least one disc or one bar, both along and across, to save"
+              }
+            >
               <Check size={13} /> Save for {info.label}
             </button>
           )}
@@ -221,7 +232,7 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
               </li>
             </ul>
             <div className="cal-download">
-              <select className="select" value={fmt} onChange={(e) => setFmt(e.target.value)} title="File format for your machine">
+              <select className="select" value={fmt} onChange={(e) => setFmt(e.target.value)} title="File format for the swatch: pick one your machine reads">
                 {(formats.length ? formats : [{ extension: fmt, name: fmt.toUpperCase() } as FormatInfo]).map((f) => (
                   <option key={f.extension} value={f.extension} title={f.name}>
                     {f.extension.toUpperCase()}

@@ -160,10 +160,10 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               <Toggle on={(st.meanderZigzag ?? 0) > 0} onChange={(on) => up({ meanderZigzag: on ? 1.5 : 0 })} />
               {(st.meanderZigzag ?? 0) > 0 && (
                 <>
-                  <span title="Zig-zag spacing along the path">
+                  <span title="Zig-zag spacing along the path — smaller is denser">
                     <Num value={st.meanderZigzag ?? 1.5} step={0.1} min={0.2} max={6} unit="mm" onChange={(v) => up({ meanderZigzag: v })} />
                   </span>
-                  <span title="Zig-zag width across the path">
+                  <span title="Zig-zag width across the path — wider gives a bolder line">
                     <Num value={st.meanderZigzagWidth ?? 3} step={0.25} min={0.3} max={10} unit="mm" onChange={(v) => up({ meanderZigzagWidth: v })} />
                   </span>
                 </>
@@ -321,7 +321,9 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
         <>
           <Row
             label="Sewing order"
-            title="The order the rows are sewn in (the underlay too). One way: from the top row down, so the fabric is pushed one way only and never caught between rows sewn towards each other (a start pin near the bottom turns it round). Centre out: from the middle out to both sides. Ink/Stitch: least travel, ends where it started, so a shape is often sewn in two halves that meet in the middle."
+            title={
+              "The order the rows (and underlay) are sewn in\nOne way: top row down, pushing the fabric one way only · Centre out: middle to both sides · Ink/Stitch: least travel, ends where it started"
+            }
           >
             <select
               className="select"
@@ -423,7 +425,10 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               )}
             </span>
           </Row>
-          <Row label="Coverage" title="Minimum share of a cell that must fall inside the shape for it to be stitched">
+          <Row
+            label="Coverage"
+            title="How much of a cell must fall inside the shape for it to be stitched — higher keeps crosses inside the edge, lower fills edges more fully"
+          >
             <Slider
               min={10}
               max={100}
@@ -465,7 +470,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             label="Staggers"
             title={
               st.rowOffsets?.length
-                ? "Row offsets below set where each row begins"
+                ? "Row offsets below set where each row begins — clear them to use staggers again"
                 : "Shift needle drops across this many rows before repeating — prevents visible ridges across the fill"
             }
           >
@@ -615,7 +620,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
         </Row>
       )}
       {o.paths.length === 1 && (
-        <Row label="Width" title="Width of the satin column">
+        <Row label="Width" title="Width of the satin column — wider than about 7 mm, use Split longer so long stitches don't snag">
           <Slider min={0.5} max={12} step={0.1} value={st.width} unit="mm" {...sl("width")} />
         </Row>
       )}
@@ -633,7 +638,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
       </Row>
       <Row label="Short stitch" title="In tight inner curves, shorten every other stitch where needle drops come closer than the distance threshold">
         <span className="dz-inline">
-          <span title="How much shorter the shortened stitches are (% of the stitch)">
+          <span title="How much to shorten every other stitch, as a share of its length — more thins out the bunching on the inner edge">
             <Num value={st.shortStitchInset * 100} step={5} min={0} max={90} unit="%" digits={0} onChange={(v) => up({ shortStitchInset: v / 100 })} />
           </span>
           <span title="Shorten stitches when needle drops on the inner edge come closer than this distance">
@@ -647,7 +652,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
       {!st.foam && !st.layered && (
         <Row
           label="Bisatin"
-          title="The cover in two columns half as wide, split along the middle: the first sewn to the far end, the second back to the start, over the column's underlay. For columns too wide for one stitch (not in Ink/Stitch)"
+          title="Sew the cover as two half-width columns split down the middle — out to the far end, then back — for columns too wide for one stitch"
         >
           <Toggle on={!!st.bisatin} onChange={(v) => up({ bisatin: v || undefined })} />
         </Row>
@@ -669,7 +674,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
                     "simple",
                     "Simple",
                     { splitStaggers: 1, splitRandomPhase: false },
-                    "Split at the max stitch length measured from one side — the same split points on every stitch",
+                    "Split at the Split longer length, measured from one side — the same split points on every stitch",
                   ],
                   ["s3", "Stagger 3", { splitStaggers: 3, splitRandomPhase: false }, "Offset split points over a 3-stitch cycle to hide the seam"],
                   ["s4", "Stagger 4", { splitStaggers: 4, splitRandomPhase: false }, "Offset split points over a 4-stitch cycle to hide the seam"],
@@ -713,7 +718,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
                   onChange={(v) => up({ splitJitter: v / 100 })}
                 />
                 {st.splitRandomPhase && (
-                  <span title="Start splitting stitches once they exceed this length (defaults to the max stitch length) for a smoother change between single and split stitches">
+                  <span title="Only split stitches longer than this (defaults to Split longer) — a smoother change between single and split stitches">
                     <Num
                       value={st.splitMinLength || st.maxStitchLength}
                       step={0.5}
@@ -776,7 +781,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
       </Row>
       <Row
         label="Sides"
-        title="Centre line: one line with a width, edited with the width handles. Two sides: each side shaped on its own with the node tool (A). Switch at any time."
+        title="Centre line: one line with a width, edited with the width handles. Two sides: each side shaped on its own with the Node tool (A). Switch at any time."
       >
         {st.multi ? (
           <span className="stat">One line per column</span>
@@ -794,7 +799,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
             </button>
             <button
               className={o.paths.length > 1 ? "on" : ""}
-              title="Two sides, point for point: shape each side on its own with the node tool (A)"
+              title="Two sides, point for point: shape each side on its own with the Node tool (A)"
               onClick={() => {
                 if (o.paths.length !== 1) return;
                 const s = useStore.getState();
@@ -864,7 +869,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
             {st.centerWalk && (
               <Row label="Walk" title="Passes along the column (2 = there and back) and position across the width (50% = centre)">
                 <span className="dz-inline">
-                  <span title="Number of passes along the column (an even number)">
+                  <span title="Number of passes along the column — always even, so the walk ends back at the start">
                     <Num
                       value={st.centerWalkRepeats ?? 2}
                       step={2}
@@ -1086,7 +1091,7 @@ function AppliqueOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type:
           ? "Sews the placement line, stops so you can glue the fabric down, then covers the edge."
           : "Sews the placement line, stops so you can lay the fabric, tacks it down, stops so you can trim it, then covers the edge."}
       </p>
-      <Row label="Free edge" title="No tack-down: the placement line 5 mm inside, one stop to glue the fabric on, then the cover (Punch)">
+      <Row label="Free edge" title="Skip the tack-down: a placement line 5 mm inside the edge, one stop to glue the fabric on, then the cover">
         <Toggle on={!!st.freeEdge} onChange={(v) => up({ freeEdge: v })} />
       </Row>
       <Section
@@ -1105,7 +1110,7 @@ function AppliqueOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type:
               <Slider min={1} max={4} step={0.1} value={st.placementLength} unit="mm" {...sl("placementLength")} />
             </Row>
             {!st.freeEdge && (
-              <Row label="Inset" title="Distance of the placement line inside the edge (Punch: 1–1.5 mm), so the fabric laid on it covers it">
+              <Row label="Inset" title="How far inside the edge the placement line sits (1–1.5 mm is typical), so the fabric laid over it hides it">
                 <Slider min={0} max={3} step={0.05} value={st.placementInset ?? 0} unit="mm" onChange={(v) => up({ placementInset: v })} />
               </Row>
             )}
@@ -1232,16 +1237,16 @@ function TatamiPattern({ st, up }: { st: Extract<StitchParams, { type: "fill" }>
   const stagger = Array.from({ length: Math.max(1, st.staggers) }, (_, k) => Math.round((100 * k) / Math.max(1, st.staggers)));
   return (
     <Section title="Row pattern" defaultOpen={!!(st.lengthPattern?.length || st.rowOffsets?.length)}>
-      {(st.randomLength ?? 0) > 0 && <p className="hint">Random length is on: it decides the stitches instead.</p>}
+      {(st.randomLength ?? 0) > 0 && <p className="hint">Random length is on, so it sets the stitch lengths and this row pattern is ignored.</p>}
       <Presets
         items={[
-          ["Even", { lengthPattern: undefined, rowOffsets: undefined }, "Every stitch the max stitch length, the rows staggered (Ink/Stitch)"],
+          ["Even", { lengthPattern: undefined, rowOffsets: undefined }, "Every stitch the Max stitch length, the rows staggered — the standard tatami"],
           ["Long-short", LONG_SHORT, "4 and 2 mm in turn, the rows staggered: a woven look"],
         ]}
         value={{ lengthPattern: st.lengthPattern?.length ? st.lengthPattern : undefined, rowOffsets: st.rowOffsets?.length ? st.rowOffsets : undefined }}
         onPick={(v) => up(v)}
       />
-      <Row label="Lengths" title="Stitch lengths used in turn along each row, e.g. “4 2” for long-short. Empty: the max stitch length">
+      <Row label="Lengths" title="Stitch lengths sewn in turn along each row, e.g. “4 2” for long-short — leave empty to use Max stitch">
         <PatternInput
           value={st.lengthPattern}
           placeholder={`${st.maxStitchLength} (even)`}
@@ -1253,7 +1258,7 @@ function TatamiPattern({ st, up }: { st: Extract<StitchParams, { type: "fill" }>
       </Row>
       <Row
         label="Row offsets"
-        title="Where each row's pattern begins, as a share of the pattern's length, used in turn row after row, e.g. “0 33 67”. Empty: the staggers"
+        title="Where each row's pattern starts, as a % of the pattern length, row after row, e.g. “0 33 67” — leave empty to use Staggers"
       >
         <PatternInput
           value={offsetsShown}

@@ -101,7 +101,7 @@ export const CONVERSIONS: { id: ConvertId; label: string; menu: string; title: s
     id: "connectLines",
     label: "Connect lines",
     menu: "Connect lines…",
-    title: "Join line pieces into as few continuous lines as possible: ends that meet, small gaps bridged, straight on through crossings",
+    title: "Join loose line pieces into as few continuous lines as possible, so the machine sews them with fewer jumps and trims",
     icon: [{ d: "M4 22 L11 10", thin: true }, { d: "M13 9 L20 21", thin: true }, { d: "M22 21 L28 9", thin: true }, { d: "M4 26 L11 14 L20 25 L28 13" }],
   },
 ];
@@ -545,16 +545,19 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
           )}
           {id === "connectLines" && (
             <>
-              <Row label="Join ends within" title="Line ends closer than this meet (they move to their middle)">
+              <Row label="Join ends within" title="Line ends closer than this are snapped together at the point midway between them">
                 <Num value={o.connectLines.join} unit="mm" step={0.1} min={0.01} max={5} digits={2} onChange={(v) => set("connectLines", { join: v })} />
               </Row>
-              <Row label="Bridge gaps up to" title="Loose ends this close are joined by a short straight line (0: never)">
+              <Row label="Bridge gaps up to" title="Loose ends up to this far apart are joined by a short straight line of stitches — 0 never bridges a gap">
                 <Num value={o.connectLines.bridge} unit="mm" step={0.5} min={0} max={50} digits={1} onChange={(v) => set("connectLines", { bridge: v })} />
               </Row>
-              <Row label="Straight through" title="Where lines cross or branch, go on along the straightest one (else: any)">
+              <Row
+                label="Straight through"
+                title="On: at crossings and branches, carry on along the straightest line so the stitching flows smoothly · Off: take any branch"
+              >
                 <Toggle on={o.connectLines.straight} onChange={(v) => set("connectLines", { straight: v })} />
               </Row>
-              <Row label="Leave out doubled" title="Pieces lying on top of another piece are left out">
+              <Row label="Leave out doubled" title="Leave out pieces lying on top of another piece, so the same line isn't sewn twice">
                 <Toggle on={o.connectLines.dropDoubled} onChange={(v) => set("connectLines", { dropDoubled: v })} />
               </Row>
               <p className="hint">

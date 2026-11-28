@@ -90,7 +90,10 @@ export function MaterialSection() {
           </button>
         </div>
       </Row>
-      <Row label="Preset" title="Starting values for new satins and fills on this fabric. Ink/Stitch: no pull compensation unless you calibrate the fabric">
+      <Row
+        label="Preset"
+        title="Starting values for new satins and fills on this fabric — Ink/Stitch adds no pull compensation unless you calibrate the fabric"
+      >
         <div className="mt-fabric">
           <select className="select" value={preset ?? "none"} onChange={(e) => setPreset(e.target.value as PresetSet | "none")}>
             {PRESET_SETS.map((p) => (
@@ -169,7 +172,7 @@ function PresetSuggestion({ onDone }: { onDone: () => void }) {
   const apply = () => {
     const s = useStore.getState();
     s.commit((d) => applyPresetToObjects(d, calibratedDefaults(d.fabric)));
-    s.toast(`${off.length} object${off.length === 1 ? "" : "s"} updated`, "success");
+    s.toast(`Updated ${off.length} ${off.length === 1 ? "satin or fill" : "satins and fills"} to the new values`, "success");
     onDone();
   };
   return (

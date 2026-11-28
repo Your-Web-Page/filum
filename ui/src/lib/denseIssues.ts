@@ -79,7 +79,7 @@ export function denseIssues(doc: StitchDocument, plan: PlanData | null, before: 
       objId: o.id,
       level: "warning",
       title: "Too dense for the fabric",
-      detail: `${what}. The embroidery turns stiff, the thread frays and needles break. ${why}`,
+      detail: `${what}. The embroidery can turn stiff, the thread can fray and needles can break. ${why}`,
       at,
       ...(layered
         ? {

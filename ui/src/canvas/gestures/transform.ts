@@ -305,7 +305,7 @@ export function downSelect(c: CanvasCtx, tool: "select", s: StoreState, e: RPoin
               s.doc.objects.filter((o) => ids.includes(o.id)),
               s.doc.objects,
             );
-            if (t.held) s.toast("A lettering with locked letters stays in place: unlock it in Layers to move it");
+            if (t.held) s.toast("Lettering with locked letters stays in place — unlock the letters in Layers to move it");
             return t.objects;
           })(),
           all: s.doc.objects.filter((o) => ids.includes(o.id)),

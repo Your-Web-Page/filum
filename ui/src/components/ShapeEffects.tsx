@@ -388,13 +388,13 @@ export function simplifySelectionForStitching(ids?: string[]) {
   const before = objs.reduce((n, o) => n + nodeCount(o.paths), 0);
   const done = new Map(objs.map((o) => [o.id, o.paths.map((sp) => (sp.nodes.length >= 3 ? simplifyForStitching(sp) : sp))]));
   const after = [...done.values()].reduce((n, p) => n + nodeCount(p), 0);
-  if (after === before) return s.toast("Already clean: nothing to simplify");
+  if (after === before) return s.toast("Already clean — no nodes could be removed");
   s.commit((d) => {
     let next: StitchDocument = { ...d, objects: d.objects.map((o) => (done.has(o.id) ? { ...o, paths: done.get(o.id)! } : o)) };
     for (const o of next.objects) if (done.has(o.id)) next = syncGradientGeometry(next, o);
     return next;
   });
-  s.toast(`Simplified for stitching: ${before} → ${after} nodes`, "success");
+  s.toast(`Simplified for stitching: ${before - after} node${before - after === 1 ? "" : "s"} removed (${before} → ${after})`, "success");
 }
 
 /** Guided fill: the selected open line becomes the guide of the selected fill (and is removed). */

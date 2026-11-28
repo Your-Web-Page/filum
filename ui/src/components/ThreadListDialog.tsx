@@ -90,7 +90,7 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
       });
       s.toast(
         `Applied ${r.report.applied} of ${r.report.blocks} colour block${r.report.blocks === 1 ? "" : "s"} from ${file.name}` +
-          (shapes ? ` · ${shapes} lettering${shapes === 1 ? "" : "s"} got several colours for one font colour and became shapes` : ""),
+          (shapes ? ` · ${shapes} lettering${shapes === 1 ? " was" : "s were"} turned into shapes, as one font colour got several threads` : ""),
         "success",
       );
       onClose();

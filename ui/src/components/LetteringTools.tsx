@@ -579,7 +579,9 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                         className="row"
                         style={{ gridTemplateColumns: "34px 1fr" }}
                         title={
-                          v === undefined ? "Using default advance (0 px) — enter a value to override" : "Custom advance — set to 0 px to restore the default"
+                          v === undefined
+                            ? "Using the default advance — enter a value to change this character's spacing"
+                            : "Custom advance — set to 0 px to go back to the default"
                         }
                       >
                         <label className="mono" style={{ fontSize: "var(--fs-lg)" }}>

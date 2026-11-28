@@ -33,7 +33,10 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
   const setLayered = (p: Partial<LayeredOptions>) => up({ layered: { ...(layered ?? defaultLayered()), ...p } });
   return (
     <Section title="3D" defaultOpen={mode !== "none"}>
-      <Row label="Relief" title="Foam: sewn over a foam sheet laid at a stop. Layers: growing inner layers under the column">
+      <Row
+        label="Relief"
+        title="Raises the column off the fabric. Over 3D foam: sewn over a foam sheet you lay at a stop. Layered: built up from inner layers under it"
+      >
         <select
           className="select"
           style={{ width: "100%" }}
@@ -54,7 +57,10 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
             The machine stops first so you can lay the foam. No fill underlay: a straight-stitch contour (and a centre walk from 4 mm), a denser satin (
             {+(st.spacing / (foam.densityFactor || FOAM_DENSITY_FACTOR)).toFixed(2)} mm) and caps on the open ends. Sew it last.
           </p>
-          <Row label="Contour passes" title="The straight-stitch contour that perforates the foam: 1 pass, 2 at most">
+          <Row
+            label="Contour passes"
+            title="How often the straight-stitch outline goes round, perforating the foam so the excess tears away cleanly: 1 or 2 passes"
+          >
             <Num
               value={foam.contourPasses}
               step={1}
@@ -64,7 +70,10 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
               onChange={(v) => setFoam({ contourPasses: Math.min(FOAM_MAX_CONTOUR_PASSES, Math.max(1, Math.round(v))) })}
             />
           </Row>
-          <Row label="Denser by" title="The satin's spacing is divided by this over foam (1.45: Punch's 40–50 % heavier; check it at a stitch-out)">
+          <Row
+            label="Denser by"
+            title="Divides the satin's spacing over foam so the stitches cover it fully: higher is denser. 1.45 (40–50 % heavier) is a start; check on a test stitch-out"
+          >
             <Num value={foam.densityFactor} step={0.05} digits={2} min={1} max={2} unit="×" onChange={(v) => setFoam({ densityFactor: v })} />
           </Row>
           <Row label="Caps" title="Short satins across the open ends (T, L, E) on the shape's edge, so the foam doesn't stick out">
@@ -78,7 +87,7 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
             Inner layers are made from the column by themselves: a core over its underlay, then wider layers, then the column on top. Their edges are staggered,
             so no stitch falls within 0.3 mm of one in the layer below.
           </p>
-          <Row label="Inner layers" title="2 to 4 inner layers, plus the column on top">
+          <Row label="Inner layers" title="Inner layers under the column (2 to 4): more is higher">
             <Num
               value={layered.layers}
               step={1}
@@ -99,7 +108,10 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
               onChange={(v) => setLayered({ underlayZigzagSpacing: v })}
             />
           </Row>
-          <Row label="Step" title="How much narrower each inner layer is than the next, both sides together (at least 0.6 mm to stagger the edges by 0.3 mm)">
+          <Row
+            label="Step"
+            title="How much narrower each inner layer is than the next, both sides together: at least 0.6 mm, so the edges stagger by 0.3 mm a side"
+          >
             <Num
               value={layered.shrinkPerLayer}
               step={0.1}
@@ -112,7 +124,7 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
           </Row>
           <Row
             label="Inner thread"
-            title="The thread for the inner layers (under a metallic: polyester below, the metallic only on top). A colour change comes before the top layer"
+            title="Thread for the inner layers, e.g. polyester under a metallic so the metallic only sews on top. A colour change comes before the top layer"
           >
             <select
               className="select"
@@ -120,7 +132,7 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
               value={layered.baseThread ?? ""}
               onChange={(e) => setLayered({ baseThread: e.target.value || undefined })}
             >
-              <option value="">The object's own</option>
+              <option value="">Same as the column</option>
               {threads
                 .filter((t) => t.id !== o.thread)
                 .map((t) => (

@@ -30,7 +30,11 @@ export function HiddenStitchingSection() {
     <Section
       title="Hidden stitching"
       extra={
-        <Toggle on={o.removeOverlaps} title="Leave out stitching hidden under objects stacked on top" onChange={(v) => setOptions({ removeOverlaps: v })} />
+        <Toggle
+          on={o.removeOverlaps}
+          title="Leave out stitching hidden under objects stacked on top: less bulk, fewer needle holes and faster sewing"
+          onChange={(v) => setOptions({ removeOverlaps: v })}
+        />
       }
     >
       {!o.removeOverlaps ? (
@@ -43,14 +47,17 @@ export function HiddenStitchingSection() {
           <Summary report={report} show={show} />
 
           <h6 className="hs-sub">Overlap</h6>
-          <Row label="Under the top" title="How far a cut fill (or line) still reaches under the object on top, so no gap opens when the fabric pulls">
+          <Row
+            label="Under the top"
+            title="How far a cut fill (or line) still reaches under the object on top, so no gap opens when the fabric pulls. More is safer, less is flatter"
+          >
             <Num value={o.overlapMargin} unit="mm" step={0.1} min={0} max={3} onChange={(v) => setOptions({ overlapMargin: v })} />
           </Row>
           {Math.abs(o.overlapMargin - sug.value) > 0.05 && (
             <button
               className="hs-suggest"
               onClick={() => setOptions({ overlapMargin: sug.value })}
-              title={`The overlap practitioners suggest for ${fabric.label.toLowerCase()}: ${sug.why}`}
+              title={`Suggested overlap for ${fabric.label.toLowerCase()}: ${sug.why}. Click to use it`}
             >
               <Sparkles size={11} /> {sug.value} mm suggested for {fabric.label.toLowerCase()}
             </button>
@@ -63,10 +70,13 @@ export function HiddenStitchingSection() {
           >
             <Num value={o.coverMinWidth} unit="mm" step={0.5} min={0} max={10} onChange={(v) => setOptions({ coverMinWidth: v })} />
           </Row>
-          <Row label="Rows up to" title="Fills and satins with rows further apart than this are open and show what's under them (0: any spacing hides)">
+          <Row label="Rows up to" title="Fills and satins with rows further apart than this are open and show what's under them. Set 0 to let any spacing hide">
             <Num value={o.coverMaxSpacing} unit="mm" step={0.1} min={0} max={5} onChange={(v) => setOptions({ coverMaxSpacing: v })} />
           </Row>
-          <Row label="Textures" title="Stipple, meander, Hilbert and cross stitch fills leave the fabric showing; on: they hide what's under them anyway">
+          <Row
+            label="Textures"
+            title="Stipple, meander, maze and cross stitch fills leave the fabric showing, so they don't hide what's under them. On: they hide it anyway"
+          >
             <Toggle on={o.texturedCovers} onChange={(v) => setOptions({ texturedCovers: v })} />
           </Row>
           <Row label="Appliqué fabric" title="The fabric of an appliqué hides what's under it (its placement, tack-down and cover are never cut)">
@@ -80,7 +90,7 @@ export function HiddenStitchingSection() {
           <Row label="Running stitch" title="Lines under an object that hides them are cut too, reaching the overlap under it">
             <Toggle on={o.trimRunning} onChange={(v) => setOptions({ trimRunning: v })} />
           </Row>
-          <Row label="Underlay" title="Kept: the cut fill's underlay is sewn in full, so the fabric under the object on top stays steady">
+          <Row label="Underlay" title="Kept: the cut fill's underlay is sewn in full, so the fabric under the object on top stays steady. Cut too: less bulk">
             <div className="seg hs-seg">
               <button className={!o.keepUnderlay ? "on" : ""} onClick={() => setOptions({ keepUnderlay: false })}>
                 Cut too
@@ -112,7 +122,7 @@ export function HiddenStitchingSection() {
                   key={x.id}
                   className="chip sm hs-chip"
                   onClick={() => useStore.getState().select([x.id])}
-                  title="Select it (its own setting is in Selection ▸ Hidden stitching)"
+                  title="Select this object to change its own setting in Selection ▸ Hidden stitching"
                 >
                   <i style={{ background: doc.threads.find((t) => t.id === x.thread)?.color }} />
                   {x.name}
@@ -141,7 +151,7 @@ function Summary({ report, show }: { report: HiddenReport | null; show: boolean 
     <div className={`hs-summary ${report && saved === 0 ? "none" : ""}`}>
       <div className="hs-big">
         {report == null ? (
-          <span className="hs-wait">Working it out…</span>
+          <span className="hs-wait">Finding hidden stitching…</span>
         ) : saved > 0 ? (
           <>
             <b>−{saved.toLocaleString()}</b> stitches <span className="hs-pct">{pctOf(saved, report.before)} %</span>
@@ -178,7 +188,7 @@ function ObjectList({ report }: { report: HiddenReport | null }) {
   const doc = useStore((s) => s.doc);
   const selection = useStore((s) => s.selection);
   if (!report) return null;
-  if (!report.objects.length) return <p className="hs-note">No object loses stitches.</p>;
+  if (!report.objects.length) return <p className="hs-note">No object loses stitches: fills hidden under an object on top are listed here.</p>;
   return (
     <ul className="hs-list">
       {report.objects.map((r) => {
@@ -241,7 +251,7 @@ export function ObjectHiddenSection({ o }: { o: DesignObject }) {
       )}
       {canCover && (
         <>
-          <Row label="Hides" title="Whether stitching under this object is left out">
+          <Row label="Hides" title="Whether this object hides the stitching under it, so that stitching is left out. Auto: decided by the design's rules">
             <div className="seg hs-seg">
               {(["auto", "always", "never"] as const).map((m) => (
                 <button key={m} className={mode === m ? "on" : ""} onClick={() => set({ covers: m })}>
@@ -265,11 +275,11 @@ export function ObjectHiddenSection({ o }: { o: DesignObject }) {
           <Scissors size={11} />{" "}
           {mine
             ? mine.gone
-              ? "Hidden completely: it is left out."
+              ? "Hidden completely, so it isn't sewn at all."
               : `${(mine.before - mine.after).toLocaleString()} of its ${mine.before.toLocaleString()} stitches are hidden and left out (${pctOf(mine.before - mine.after, mine.before)} %).`
             : report
               ? "Nothing on top hides it."
-              : "Working it out…"}
+              : "Finding hidden stitching…"}
         </p>
       )}
     </Section>

@@ -322,7 +322,7 @@ export const FILL_STYLES: Style[] = [
     needs: (o) =>
       o.stitch.type === "fill" && o.stitch.flow
         ? null
-        : "Only available on fills created by Auto-digitize with Flow fill (they follow the picture's shading and contours). For a gradient, choose Flow under Rows in the Gradient settings.",
+        : "Only for fills made by Auto-digitize with Flow fill, which follow the picture's shading and contours. For a gradient, choose Flow under Rows in the Gradient settings.",
   },
   {
     id: "contour",
@@ -519,7 +519,7 @@ export function StylePicker({ o }: { o: DesignObject }) {
   const card = (s: Style) => {
     // shading, gradients and tartans are made on one shape at a time
     const special = many && typeof s.apply(o) === "string";
-    const missing = special ? "One object at a time" : (s.needs?.(o) ?? null);
+    const missing = special ? `${s.label} works on one object at a time — select just one to use it` : (s.needs?.(o) ?? null);
     return (
       <button
         key={s.id}
@@ -668,7 +668,7 @@ export function StitchDefaults({ o }: { o: DesignObject }) {
         </button>
       </div>
       {!on && (
-        <span className="stat" title="One or more stitch settings differ from Ink/Stitch's defaults">
+        <span className="stat" title="Some stitch settings differ from the Ink/Stitch defaults — click Ink/Stitch to reset them">
           Custom
         </span>
       )}

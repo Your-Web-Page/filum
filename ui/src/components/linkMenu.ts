@@ -19,14 +19,14 @@ export function linkMenu(id: string): MenuItem[] {
   if (!o) return [];
   const cur = linkChoiceOf(o);
   const conn = connectionAfter(s.plan, s.doc, id);
-  const now = conn ? describeConnection(conn) : "the last object, nothing follows";
+  const now = conn ? describeConnection(conn) : "the last object, nothing is sewn after it";
   return [
     { label: `After ${o.name}: ${now}`, disabled: true },
     ...LINK_CHOICES.map((c): MenuItem => ({ label: c.label, hint: c.hint, checked: cur === c.id, run: () => setLinkChoice([id], c.id) })),
     "-",
     {
       label: "Stop after",
-      hint: "A machine stop after it (appliqué, puff foam…); it trims too",
+      hint: "Pause the machine after this object, e.g. to place appliqué fabric or puff foam; the thread is trimmed too",
       checked: o.stopAfter,
       run: () => s.updateObject(id, { stopAfter: !o.stopAfter }),
     },

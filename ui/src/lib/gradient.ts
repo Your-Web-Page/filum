@@ -93,7 +93,12 @@ export function makeGradient(objId: string, from: Vec2, to: Vec2, opts: Partial<
   const s = store();
   const o = s.doc.objects.find((x) => x.id === objId);
   if (!o || !hasClosed(o) || o.text) {
-    s.toast(o?.text ? "Lettering can't be a gradient: convert it to shapes first" : "Gradients need a closed shape", "error");
+    s.toast(
+      o?.text
+        ? "Lettering can't be a gradient: click Convert to shapes in its lettering options first"
+        : "Gradients need a closed shape: pick a fill or close the outline first",
+      "error",
+    );
     return null;
   }
   const no = gradientRefusal(s.doc, o);
@@ -802,7 +807,12 @@ export function removeNodes(group: string, idx: number[]) {
 export function makeGradient2D(objId: string, click: Vec2, kind: "mesh" | "freeform"): string | null {
   const o = store().doc.objects.find((x) => x.id === objId);
   if (!o || !hasClosed(o) || o.text) {
-    store().toast(o?.text ? "Lettering can't be a gradient: convert it to shapes first" : "Gradients need a closed shape", "error");
+    store().toast(
+      o?.text
+        ? "Lettering can't be a gradient: click Convert to shapes in its lettering options first"
+        : "Gradients need a closed shape: pick a fill or close the outline first",
+      "error",
+    );
     return null;
   }
   const b = objectBounds(o) ?? { x: 0, y: 0, w: 10, h: 10 };

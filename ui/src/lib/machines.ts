@@ -839,14 +839,14 @@ export function exportChecks(opts: {
       level: "warn",
       title: `${n(cuts.uncut)} to snip by hand`,
       detail:
-        "The machine has no thread cutter: the preview shows these jump threads as thread. Snip them after sewing, or as you go where the hoop could catch them",
+        "Without a thread cutter these jumps stay on the fabric as loose threads (shown in the preview) — snip them after sewing, or as you go where the hoop could catch them",
     });
   else if (cuts && cuts.uncut > 0 && cuts.cutter.kind === "jumps")
     out.push({
       id: "hand-trims",
       level: "warn",
       title: `${n(cuts.uncut)} the machine won't cut`,
-      detail: `It cuts only jumps longer than ${cuts.cutter.over} mm (its jump trimming length): lower that length on the machine, or snip these by hand`,
+      detail: `The machine cuts only jumps longer than ${cuts.cutter.over} mm, so these stay as loose threads — lower its jump trimming length or snip them by hand`,
     });
   else if (cuts && cuts.cutter.kind === "trims" && cuts.brother > 0 && (format === "pes" || format === "pec"))
     // Brother machines cut a jump only from their "jump stitch trimming"
@@ -856,7 +856,7 @@ export function exportChecks(opts: {
       level: "warn",
       title: `${n(cuts.brother)} under 5 mm stay uncut on Brother machines`,
       detail:
-        "Brother and Baby Lock machines cut only jumps longer than their trimming length (5 mm by default): lower it on the machine or snip these by hand. Set the thread cutter in Machine settings to see them in the preview",
+        "Brother and Baby Lock machines cut only jumps longer than their trimming length (5 mm by default), so these stay as loose threads — lower it on the machine or snip them by hand. Set the thread cutter in Machine settings to see them in the preview",
     });
   if (format === "jef") {
     const j = jefHoop(w, h);

@@ -99,7 +99,7 @@ export const DIGITIZE_PRESETS: DigitizePreset[] = [
   {
     id: "logo",
     label: "Logo",
-    hint: "Flat colours, outlines as even satin on top, every enclosed area stitched, the outlines sewn as one network",
+    hint: "Logos and badges: flat colours, even satin outlines on top, every enclosed area filled and the outlines sewn as one connected run",
     opts: {
       colors: 6,
       denoise: 1,
@@ -125,7 +125,7 @@ export const DIGITIZE_PRESETS: DigitizePreset[] = [
   {
     id: "illustration",
     label: "Illustration",
-    hint: "More colours and finer detail; lines keep the width they are drawn with",
+    hint: "Illustrations: more colours and finer detail — lines keep the width they are drawn with",
     opts: {
       colors: 10,
       denoise: 1,
@@ -147,7 +147,7 @@ export const DIGITIZE_PRESETS: DigitizePreset[] = [
   {
     id: "drawing",
     label: "Line art",
-    hint: "Drawings and sketches: few colours, the lines as satin or running stitch along their centre",
+    hint: "Drawings and sketches: few colours, with the lines sewn as satin or as running stitch along their centre",
     opts: {
       colors: 3,
       denoise: 1,
@@ -168,7 +168,7 @@ export const DIGITIZE_PRESETS: DigitizePreset[] = [
   {
     id: "photo",
     label: "Photo",
-    hint: "Smoothed colours, gradient fills, rows that follow the picture",
+    hint: "Photos: smoothed colours and gradient fills whose rows follow the picture's shading",
     opts: {
       colors: 10,
       smoothing: 1,

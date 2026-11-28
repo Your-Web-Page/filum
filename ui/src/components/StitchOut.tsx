@@ -161,13 +161,13 @@ export async function recordVideo() {
   const total = s0.plan?.flags.length ?? 0;
   if (recording) return;
   if (!total || typeof MediaRecorder === "undefined") {
-    s0.toast("Video recording is not supported here", "error");
+    s0.toast(total ? "Video recording isn't available on this system" : "Nothing to record yet: the design has no stitches", "error");
     return;
   }
   // WebM where the webview records it, else MP4 (WebKit)
   const mime = ["video/webm;codecs=vp9", "video/webm", "video/mp4"].find((m) => MediaRecorder.isTypeSupported(m));
   if (!mime) {
-    s0.toast("Video recording is not supported here", "error");
+    s0.toast("Video recording isn't available on this system: it can't save WebM or MP4", "error");
     return;
   }
   const ext = mime.startsWith("video/mp4") ? "mp4" : "webm";
@@ -198,7 +198,7 @@ export async function recordVideo() {
     const bytes = new Uint8Array(await new Blob(chunks, { type: mime.split(";")[0] }).arrayBuffer());
     await saveFile(`${s0.doc.name || "design"}-stitchout.${ext}`, bytes, [{ name: ext === "mp4" ? "MP4 video" : "WebM video", extensions: [ext] }]);
   } catch (e) {
-    useStore.getState().toast(`Recording failed: ${(e as Error).message}`, "error");
+    useStore.getState().toast(`Couldn't record the video: ${(e as Error).message}`, "error");
   } finally {
     // the canvas stops copying its frames whatever happened
     stopCapture();
@@ -325,7 +325,12 @@ const Tracks = memo(function Tracks({ rows, total, gap }: { rows: RowInfo[]; tot
             ))}
           </div>
           {b.stops.map((t) => (
-            <span key={`s${t}`} className="so-mark stop" style={{ left: pct(t, total) }} title="The machine stops here">
+            <span
+              key={`s${t}`}
+              className="so-mark stop"
+              style={{ left: pct(t, total) }}
+              title="The machine stops here, for example to lay appliqué fabric or foam, and waits for you to restart it"
+            >
               <MachineStop size={11} />
             </span>
           ))}
@@ -333,7 +338,11 @@ const Tracks = memo(function Tracks({ rows, total, gap }: { rows: RowInfo[]; tot
             <span
               className={`so-mark ${b.ending === "color" ? "change" : "stop"}`}
               style={{ left: pct(b.end, total) }}
-              title={b.ending === "color" ? "Trim and change the thread" : "The machine stops"}
+              title={
+                b.ending === "color"
+                  ? "Trim and change to the next thread"
+                  : "The machine stops, for example to lay appliqué fabric or foam, and waits for you to restart it"
+              }
             >
               {b.ending === "color" ? <ColorChange size={11} /> : <MachineStop size={11} />}
             </span>
@@ -606,7 +615,7 @@ export function StitchOutPanel() {
             <span> / {stitches.toLocaleString()}</span>
           </span>
           <span className="so-pct">{Math.round((100 * at) / total)}%</span>
-          <span className="so-clock" title={`Machine time at ${doc.machine.spm} spm, with trims and thread changes`}>
+          <span className="so-clock" title={`Machine time at ${doc.machine.spm} stitches/min, including trims and thread changes`}>
             {fmtTime(tl.secondsAt[at])}
             <span> / {fmtTime(tl.secondsAt[total])}</span>
           </span>
@@ -650,7 +659,7 @@ export function StitchOutPanel() {
         >
           <FollowNeedle size={15} />
         </button>
-        <button className="icon-btn" title="Record a stitch-out video" onClick={recordVideo}>
+        <button className="icon-btn" title="Record a stitch-out video — plays from the start at this speed and saves it as a video file" onClick={recordVideo}>
           <Video size={15} />
         </button>
         <button className="icon-btn" title="Close (Esc)" onClick={closePlayer}>
@@ -660,7 +669,9 @@ export function StitchOutPanel() {
       <div className="so-body" ref={bodyRef} style={{ ["--rows" as string]: rows.length, gridTemplateColumns: `${LABEL_W}px ${trackW}px` }}>
         <div className="so-labels">
           <div className="so-corner">
-            <span title="Colour blocks">{rows.length} blocks</span>
+            <span title="Colour blocks, in sewing order: a new one starts at each thread change or stop">
+              {rows.length} block{rows.length === 1 ? "" : "s"}
+            </span>
             <span title="Thread cuts: trims and thread changes">
               <Trim size={11} /> {cuts}
             </span>

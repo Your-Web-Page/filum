@@ -140,8 +140,8 @@ export function patchTartan<T extends Pick<TartanParams, "palette" | "symmetry">
 /** Why a palette code can't be a tartan (nothing to sew), or null. */
 export function paletteProblem(code: string): string | null {
   const { warp, weft } = parsePalette(code);
-  if (!warp.length && !weft.length) return "No stripes in the code: write each as (colour)width, e.g. (#b71c1c)4";
-  if (!tartanColors(code).length) return "A tartan needs at least one sewn stripe";
+  if (!warp.length && !weft.length) return "No stripes found in the code — write each stripe as (colour)width, e.g. (#b71c1c)4";
+  if (!tartanColors(code).length) return "Every stripe is left out — a tartan needs at least one stripe that sews";
   return null;
 }
 

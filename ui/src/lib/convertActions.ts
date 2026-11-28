@@ -397,7 +397,9 @@ export async function planBreakApart(sel: DesignObject[], o: { method: "simple" 
   // a gradient's, tartan's or blend's layers share one shape: split together they'd fall apart
   const fills = sel.filter((x) => isFillObj(x) && !(x.stitch.type === "fill" && (x.stitch.gradient || x.stitch.tartan || x.stitch.ramp?.group)));
   if (!fills.length)
-    return sel.some(isFillObj) ? "Gradients, tartans and colour blends can't be broken apart: remove them first" : "Select one or more fill shapes";
+    return sel.some(isFillObj)
+      ? "Gradient, tartan and colour-blend fills can't be broken apart — turn the gradient, tartan or blend off first"
+      : "Select one or more fill shapes";
   const replace: Record<string, DesignObject[]> = {};
   const select: string[] = [];
   let valid = 0;
@@ -506,7 +508,7 @@ export function planConnectLines(sel: DesignObject[], o: ConnectOptions): Conver
     for (const x of rest) replace[x.id] = [];
     select.push(first.id);
   }
-  if (!select.length) return "These lines don't meet: nothing to connect (raise “Bridge gaps up to”)";
+  if (!select.length) return "These lines don't meet, so there is nothing to connect — raise “Bridge gaps up to” to join across the gaps";
   const extra = [bridged ? `${plural(bridged, "gap")} bridged` : "", doubled ? `${plural(doubled, "doubled piece")} left out` : ""].filter(Boolean).join(", ");
   return { replace, select, summary: `${plural(pieces, "piece")} → ${plural(made, "line")}${extra ? ` · ${extra}` : ""}` };
 }

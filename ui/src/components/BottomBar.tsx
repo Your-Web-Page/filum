@@ -118,7 +118,7 @@ export function BottomBar() {
             z === 1
               ? calibrated
                 ? "Zoom to 1× — actual physical size"
-                : "Zoom to 1× — assumes 96 dpi until you calibrate the screen (View ▸ Calibrate the screen…)"
+                : "Zoom to 1× — only roughly true size until you calibrate the screen (View ▸ Calibrate the screen…)"
               : `Zoom to ${z}× physical size`
           }
           onClick={() => fit(z)}
@@ -151,7 +151,7 @@ export function BottomBar() {
         className="btn sm"
         onClick={recordVideo}
         disabled={!total}
-        title={!total ? "Add stitches to record a stitch-out video" : "Record the animated stitch-out as a video file"}
+        title={!total ? "Add stitches to record a stitch-out video" : "Record the stitch-out from the start and save it as a video file"}
       >
         <Video size={14} /> <span className="bb-label">Video</span>
       </button>

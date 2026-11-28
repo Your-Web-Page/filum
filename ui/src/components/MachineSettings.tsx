@@ -136,7 +136,7 @@ export function MachineSettings() {
         <Row label="Trim jumps over" title="Jumps longer than this add a tie-off and thread cut instead of leaving a loose thread across the fabric">
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
         </Row>
-        <Row label="Thread cutter" title="What the machine cuts: jumps it leaves are shown as thread and counted as hand trims">
+        <Row label="Thread cutter" title="Which jumps your machine cuts by itself — the rest show as loose threads in the preview and count as hand trims">
           <select
             className="select"
             value={cut.kind}
@@ -151,7 +151,10 @@ export function MachineSettings() {
           </select>
         </Row>
         {cut.kind === "jumps" && (
-          <Row label="Cuts jumps over" title="The machine's jump stitch trimming length (Brother and Baby Lock: 5 mm by default, 5–50 mm)">
+          <Row
+            label="Cuts jumps over"
+            title="Match the jump trimming length set on your machine — shorter jumps stay as loose threads (Brother and Baby Lock: 5 mm by default, 5–50 mm)"
+          >
             <Num value={cut.over} unit="mm" step={1} min={0} max={50} digits={0} onChange={(v) => up({ cutOver: v })} />
           </Row>
         )}

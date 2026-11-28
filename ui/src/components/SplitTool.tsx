@@ -58,7 +58,7 @@ export function clearSplit(): boolean {
 export function applySplitDraft(): void {
   const s = useStore.getState();
   const d = s.splitDraft;
-  if (!d.id) return s.toast("Click a fill shape to split first");
+  if (!d.id) return s.toast("Click a fill shape first, then draw where to cut it");
   const r = applySplit(s.doc, { id: d.id, cuts: d.cuts, directions: d.directions });
   if (!r) return s.toast("Nothing to split here: the shape has no closed outline", "error");
   s.commit(() => r.doc);
@@ -70,7 +70,10 @@ export function applySplitDraft(): void {
   if (auto && d.directions.length)
     s.toast(`${auto} part${auto > 1 ? "s" : ""} without a direction line: sewn across ${auto > 1 ? "their columns" : "its column"}`);
   if (many)
-    s.toast(`${many} part${many > 1 ? "s are" : " is"} not one column across its direction: only the longest stretch is sewn. Add a cut there`, "error");
+    s.toast(
+      `${many} part${many > 1 ? "s are" : " is"} not one column across its direction: only the longest stretch is sewn. Add a cut line there so all of it sews`,
+      "error",
+    );
   s.set({ splitDraft: { ...EMPTY_SPLIT, draw: d.draw } });
   s.setTool("select");
 }
@@ -94,8 +97,8 @@ export function SplitToolBar() {
         value={draft.draw}
         options={
           [
-            ["cut", "Cut lines", "A drag draws a cut line: the shape is cut where it crosses it"],
-            ["direction", "Direction lines", "A drag draws a direction line: the part it lies in has a stitch along it there (or hold Alt)"],
+            ["cut", "Cut lines", "Drag to draw a cut line: the shape is split where the line crosses it"],
+            ["direction", "Direction lines", "Drag to draw a direction line: the part it lies in is stitched along it there (or Alt-drag with Cut lines)"],
           ] as const
         }
         onChange={(v) => setDraft({ draw: v })}
@@ -103,7 +106,7 @@ export function SplitToolBar() {
       {shape && (
         <span
           className="stat"
-          title={auto ? "A part without a direction line is sewn across its column (one with a counter: across its long side)" : undefined}
+          title={auto ? "A part without a direction line is sewn across its column (a part with a hole in it: across its long side)" : undefined}
         >
           {parts} part{parts === 1 ? "" : "s"}
           {auto ? ` · ${auto} automatic` : ""}
@@ -116,7 +119,12 @@ export function SplitToolBar() {
       <button className="icon-btn" title="Clear the lines (Esc)" disabled={!lines} onClick={() => setDraft({ cuts: [], directions: [], order: [] })}>
         <X size={15} />
       </button>
-      <button className="btn sm primary" disabled={!plan} onClick={applySplitDraft} title="Replace the shape with the satins (Enter)">
+      <button
+        className="btn sm primary"
+        disabled={!plan}
+        onClick={applySplitDraft}
+        title={plan ? "Replace the shape with the satins (Enter)" : "Click a fill shape to split first"}
+      >
         Make {parts > 1 ? `${parts} satins` : "satin"}
       </button>
       <span className="ctx-help">

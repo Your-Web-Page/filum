@@ -31,7 +31,7 @@ The **Design** tab's *Machine* section has presets for Baby Lock, Bernina, Broth
 
 Filum follows the usual machine-embroidery conventions:
 - **Gaps longer than *Trim jumps over*** (3 mm to start) are tied off, trimmed, jumped and tied in again, in that order. You can change the length for the whole design, or for a single object under its stitch options. With **Hide travel** on (see [Stitch processing](#stitch-processing)), a gap of up to 12 mm that later stitching covers all along is sewn across underneath instead.
-- **A shorter gap to the next object** is sewn straight across, as Ink/Stitch does, because a cut that short isn't worth a trim. The exception is a connecting stitch longer than 2 mm that nothing sewn later covers: that one would lie across the fabric, so it's trimmed as well (commercial digitizing software trims from 2 mm).
+- **A shorter gap to the next object** is sewn straight across, because a cut that short isn't worth a trim. The exception is a connecting stitch longer than 2 mm that nothing sewn later covers: that one would lie across the fabric, so it's trimmed as well.
 - **A colour change** is tied off but not trimmed first: the machine cuts the thread itself when it changes colour.
 - **Stops** (appliqué steps) and the end of the design are tied off and trimmed.
 - **Inside a fill**, travel runs under stitching still to come or along sewn rows. Where a part is walled in by rows already sewn, a straight travel may cross them for at most 2 mm; anything longer is trimmed rather than left on top of the finished rows.
@@ -64,8 +64,8 @@ Turn on **View → Show → Jump stitches** to check the trims: the jumps the ma
 Under **Design → Stitch processing**:
 
 - **Basting**, **Knockdown**: see below.
-- **Avoid holes** (on by default) keeps a fill's travel stitches off the needle holes the same fill made before. Travel runs through a narrow part of a shape again and again, and without it the needle goes down in the same holes each time, which tears the fabric and breaks needles. Travel stitches that would land on an old hole are left out where the stitch on stays on the route, or moved along the route by a fraction of a millimetre. Rows, underlay and satins don't change. Switch it off to sew stitch for stitch as Ink/Stitch.
-- **Hide travel** (on by default): a gap to the next object of up to 12 mm that what is sewn later covers all along is sewn straight across in running stitches of 2.5 mm, instead of being tied off, trimmed and tied in again. The travel ends up under the stitching, as the branching of commercial digitizing software does it: fewer trims and shorter sewing. Switch it off to trim there as Ink/Stitch does.
+- **Avoid holes** (on by default) keeps a fill's travel stitches off the needle holes the same fill made before. Travel runs through a narrow part of a shape again and again, and without it the needle goes down in the same holes each time, which tears the fabric and breaks needles. Travel stitches that would land on an old hole are left out where the stitch on stays on the route, or moved along the route by a fraction of a millimetre. Rows, underlay and satins don't change. Switch it off to sew every travel stitch exactly where the route puts it.
+- **Hide travel** (on by default): a gap to the next object of up to 12 mm that what is sewn later covers all along is sewn straight across in running stitches of 2.5 mm, instead of being tied off, trimmed and tied in again. The travel ends up under the stitching: fewer trims and shorter sewing. Switch it off to tie off and trim there instead.
 
 ## Hidden stitching
 

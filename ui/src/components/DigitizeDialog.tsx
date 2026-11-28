@@ -1503,10 +1503,10 @@ function StylePane({ v }: { v: Digitize }) {
         </Group>
       )}
       {output === "shapes" && !settings.photoZigzag && (
-        <Group title="Look" hint="Each control moves several settings of the tabs together; it shows Custom once those are changed by hand.">
+        <Group title="Look" hint="Quick controls that set several options in the other tabs at once; each shows Custom once you change those by hand.">
           <Row
             label="Outlines"
-            title="Lines of the picture: none, as wide as drawn, or one even satin width (clean logo outlines, sewn as one network; below 1 mm a triple running stitch)"
+            title="Dark lines in the picture: left out, sewn as wide as drawn, or as satin of one even width for clean logo outlines (under 1 mm: a triple stitch)"
           >
             <Seg<Outlines>
               full
@@ -1534,7 +1534,7 @@ function StylePane({ v }: { v: Digitize }) {
           </Row>
           <Row
             label="Background"
-            title="The background colour: left out around the design and in plain holes (the insides of letters), left out only around it (every enclosed area stitched, like a logo's white faces), or stitched everywhere"
+            title="Left out: no background outside the design or in holes like letter insides · Enclosed: left out only outside, so a logo's white faces sew · Stitched: sewn everywhere"
           >
             <Seg<Backdrop>
               full
@@ -1972,7 +1972,7 @@ function LinesPane({ v }: { v: Digitize }) {
             >
               <Slider min={0} max={60} step={5} digits={0} unit="°" value={settings.lineContinuity} onChange={(v) => set({ lineContinuity: v })} />
             </Row>
-            <Row label="Outline width" title="Dark lines (outlines, ink) as satin of one even width — 0: as wide as drawn">
+            <Row label="Outline width" title="Sew dark lines (outlines, ink) as satin of one even width — off: each line keeps its drawn width">
               <span className="dz-inline">
                 <Toggle on={settings.outlineLineMm > 0} onChange={(v) => set({ outlineLineMm: v ? OUTLINE_DEFAULT_MM : 0 })} />
                 {settings.outlineLineMm > 0 && (
@@ -1987,7 +1987,7 @@ function LinesPane({ v }: { v: Digitize }) {
             )}
             <Row
               label="One network"
-              title="Lines that meet are sewn in one go: each walks out under a running path its column covers on the way back — no trims between them"
+              title="Sew lines that meet in one go, with no trims: a running stitch travels out first and the satin covers it on the way back"
             >
               <Toggle on={settings.routeLines} onChange={(v) => set({ routeLines: v })} />
             </Row>

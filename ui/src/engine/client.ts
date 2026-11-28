@@ -92,7 +92,9 @@ class EngineClient {
     const giveUp = this.restarts.length > 3;
     if (!giveUp) this.spawn();
     else this.broken = true;
-    const msg = giveUp ? "The stitch engine keeps stopping: undo the last change, or reload the app" : "The stitch engine stopped and was restarted";
+    const msg = giveUp
+      ? "The stitch engine keeps stopping: undo the last change, or reload the app"
+      : "The stitch engine stopped and was restarted — try that again";
     for (const p of waiting) p.reject(new Error(msg));
     // after a pause it may try again (the design may have changed)
     if (giveUp)

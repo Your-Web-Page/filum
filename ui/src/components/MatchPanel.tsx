@@ -222,7 +222,7 @@ function MatchPanel({
         ) : (
           <span className="stat">
             {target.kind === "mine" && !mine.length
-              ? "My threads is empty — add spools under My threads or switch Fit threads to a chart"
+              ? "No spools in My threads yet — add the spools you own there, or fit to a thread chart instead"
               : "Calculating preview…"}
           </span>
         )}

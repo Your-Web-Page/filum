@@ -10,10 +10,18 @@ import type { Connection, DesignObject, PlanData, StitchDocument, Vec2 } from ".
 export type LinkChoice = "auto" | "trim" | "jump" | "sew";
 
 export const LINK_CHOICES: { id: LinkChoice; label: string; hint: string }[] = [
-  { id: "auto", label: "Automatic", hint: "Sewn through when the gap is short and hidden, trimmed otherwise (the minimum jump)" },
-  { id: "trim", label: "Trim", hint: "Locked and trimmed, whatever the distance" },
-  { id: "jump", label: "Jump", hint: "Locked, then a jump without a trim: the thread is snipped by hand or covered" },
-  { id: "sew", label: "Sew", hint: "Sewn through in running stitches, whatever the distance: no locks, no trim. For a connection that a later object covers" },
+  {
+    id: "auto",
+    label: "Automatic",
+    hint: "Filum decides — short, hidden gaps are sewn through; longer ones are locked and trimmed (Min. jump sets the limit)",
+  },
+  { id: "trim", label: "Trim", hint: "Always lock and cut the thread, however short the gap — no thread is left across the fabric" },
+  { id: "jump", label: "Jump", hint: "Lock, then jump to the next object without cutting — snip the thread by hand later, or cover it with a later object" },
+  {
+    id: "sew",
+    label: "Sew",
+    hint: "Sew across to the next object in running stitches, however far — no locks, no trim. Use it where a later object covers the line",
+  },
 ];
 
 /** The choice an object holds (trim after wins, as in the engine). */
@@ -53,7 +61,7 @@ export function describeConnection(c: Connection): string {
     case "sew":
       return `sewn through (${g})${c.visible ? ", and it shows" : ""}`;
     case "colorChange":
-      return "the colour changes: the machine cuts";
+      return "colour change — the machine cuts the thread";
   }
 }
 

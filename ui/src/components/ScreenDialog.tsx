@@ -56,7 +56,7 @@ export function ScreenDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           {validCalibration(saved) && (
-            <button className="btn ghost" onClick={reset} title="Go back to the 96 dpi browsers assume">
+            <button className="btn ghost" onClick={reset} title="Go back to the 96 dpi that browsers assume — 1× may no longer match real size">
               <RotateCcw size={14} /> Forget the calibration
             </button>
           )}
@@ -76,17 +76,21 @@ export function ScreenDialog({ onClose }: { onClose: () => void }) {
           <svg width={width + 2 * PAD} height={36} aria-label="Ruler, 10 cm">
             <g transform={`translate(${PAD},0)`}>{ticks}</g>
           </svg>
-          <div className="screen-cal-card" style={{ width: CARD_WIDTH_MM * px, height: 53.98 * px, marginLeft: PAD }} title="A bank card at this scale">
+          <div
+            className="screen-cal-card"
+            style={{ width: CARD_WIDTH_MM * px, height: 53.98 * px, marginLeft: PAD }}
+            title="A bank card at this scale — hold a real card against it to check"
+          >
             <span>Bank card</span>
           </div>
         </div>
         <label className="screen-cal-stretch">
           <span>Stretch</span>
           <input type="range" min={MIN_PX} max={MAX_PX} step={0.005} value={px} onChange={(e) => setPx(Number(e.target.value))} />
-          <button className="btn sm ghost" onClick={() => setPx((v) => Math.max(MIN_PX, v - 0.005))} title="A little shorter">
+          <button className="btn sm ghost" onClick={() => setPx((v) => Math.max(MIN_PX, v - 0.005))} title="Shrink the ruler a little">
             −
           </button>
-          <button className="btn sm ghost" onClick={() => setPx((v) => Math.min(MAX_PX, v + 0.005))} title="A little longer">
+          <button className="btn sm ghost" onClick={() => setPx((v) => Math.min(MAX_PX, v + 0.005))} title="Stretch the ruler a little">
             +
           </button>
         </label>

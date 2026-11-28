@@ -41,7 +41,11 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
           <button className="btn" onClick={retry}>
             Try again
           </button>
-          <button className="btn ghost" onClick={fresh} title="Forgets the autosaved design and starts with an empty one">
+          <button
+            className="btn ghost"
+            onClick={fresh}
+            title="Discards the autosaved copy of this design and reloads with an empty one — unsaved changes are lost"
+          >
             Start afresh
           </button>
         </div>

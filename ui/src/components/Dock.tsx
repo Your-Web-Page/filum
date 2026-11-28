@@ -85,14 +85,18 @@ export function ScenePanel() {
         <Row label="Custom size" title="Any frame: type its width and height above, or fit a hoop round the whole design">
           <button
             className="btn sm ghost"
-            title="A custom hoop round the whole design with a 10 mm margin, the design centred in it"
+            title={
+              doc.objects.length
+                ? "A custom hoop round the whole design with a 10 mm margin, the design centred in it"
+                : "Add something to the design first, then fit a hoop round it"
+            }
             onClick={fitHoopToDesign}
             disabled={!doc.objects.length}
           >
             Fit to design
           </button>
         </Row>
-        <Row label="Fabric inside" title="Fill the hoop with the fabric colour in the vector and stitch views (off: the hoop is an outline only)">
+        <Row label="Fabric inside" title="Fill the hoop with the fabric colour in the vector and stitch views. Off: the hoop is shown as an outline only">
           <Toggle on={fabricAll} onChange={(v) => useStore.getState().set({ fabricAll: v })} />
         </Row>
       </Section>
@@ -136,13 +140,13 @@ function DesignOptionsSection() {
       <KnockdownRow o={o} set={set} />
       <Row
         label="Avoid holes"
-        title="Travel stitches keep off the needle holes their object made before: fewer drops in one spot, fewer torn fabrics and broken needles. Off: stitch for stitch as Ink/Stitch"
+        title="A fill's travel stitches keep off needle holes it already made, so the needle doesn't strike one spot again and again: less torn fabric, fewer broken needles"
       >
         <Toggle on={o.avoidHoles ?? true} onChange={(v) => set({ avoidHoles: v })} />
       </Row>
       <Row
         label="Hide travel"
-        title="A gap to the next object up to 12 mm that later stitching covers all along is sewn through instead of trimmed: fewer trims, shorter sewing. Off: trimmed as Ink/Stitch does"
+        title="A gap of up to 12 mm to the next object that later stitching covers all along is sewn across instead of trimmed: fewer trims, faster sewing. Off: trimmed"
       >
         <Toggle on={o.hiddenTravel ?? true} onChange={(v) => set({ hiddenTravel: v })} />
       </Row>
@@ -282,7 +286,7 @@ function MultiStitchOptions({ objects }: { objects: DesignObject[] }) {
   if (!groups.size)
     return skipped ? (
       <Section title="Stitch options">
-        <p className="hint">Linked clones, locked objects, gradients and tartans are edited one at a time.</p>
+        <p className="hint">Linked clones, locked objects, gradients and tartans are edited one at a time: select just one to change its stitch options.</p>
       </Section>
     ) : null;
   return (
@@ -295,9 +299,9 @@ function MultiStitchOptions({ objects }: { objects: DesignObject[] }) {
             title={`Stitch options · ${TYPE_LABEL[type] ?? type}${groups.size > 1 || objs.length !== objects.length ? ` (${objs.length})` : ""}`}
           >
             <p className="hint" style={{ margin: "2px 0 6px" }}>
-              {objs.length > 1 ? `Changes apply to all ${objs.length}.` : "Changes apply to this one."}
+              {objs.length > 1 ? `Changes apply to all ${objs.length}.` : "Changes apply to this one only."}
               {differ.length > 0 &&
-                ` They differ in ${differ.slice(0, 5).map(settingLabel).join(", ")}${differ.length > 5 ? ` and ${differ.length - 5} more` : ""}: shown is the first one's.`}
+                ` They differ in ${differ.slice(0, 5).map(settingLabel).join(", ")}${differ.length > 5 ? ` and ${differ.length - 5} more` : ""}: the values shown are the first one's.`}
             </p>
             <EditTargets.Provider value={objs.map((o) => o.id)}>
               <StitchOptions o={objs[0]} />

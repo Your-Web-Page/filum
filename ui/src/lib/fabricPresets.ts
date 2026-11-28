@@ -27,10 +27,18 @@ export const PRESET_SETS: { id: PresetSet | "none"; label: string; hint: string 
   {
     id: "none",
     label: "Ink/Stitch (no compensation)",
-    hint: "Ink/Stitch's values: no pull compensation unless you calibrate the fabric. New fills get automatic underlay (none in a fill too narrow for one)",
+    hint: "Matches Ink/Stitch's stitch output — no pull compensation unless you calibrate the fabric; new fills get automatic underlay where they're wide enough",
   },
-  { id: "filum", label: "Filum", hint: "Filum's earlier values: centre-walk underlay, 0.4 mm rows, pull compensation by fabric" },
-  { id: "nova", label: "NOVAstitch", hint: "The NOVAstitch Designer presets: pull compensation and fill overlap by fabric, contour underlay on satins" },
+  {
+    id: "filum",
+    label: "Filum",
+    hint: "Filum's earlier defaults — centre-walk underlay on satins, 0.4 mm fill rows, and more pull compensation on stretchy and thick fabrics",
+  },
+  {
+    id: "nova",
+    label: "NOVAstitch",
+    hint: "Pull compensation and fill overlap tuned per fabric (more on stretchy fabrics and caps), contour underlay on satins 2 mm and wider",
+  },
 ];
 
 /** Filum: pull compensation the fabric added to satins (on top of 0.2 mm) and fills (mm). */
@@ -102,11 +110,11 @@ export function presetValues(set: PresetSet | undefined, fabric: Fabric, st: Sti
 export function presetSummary(set: PresetSet | undefined, fabric: Fabric): string {
   if (set === "filum") {
     const extra = FILUM_PULL[fabric];
-    return `Filum preset: ${(0.2 + extra).toFixed(2)} mm pull compensation on satins${extra ? `, ${extra.toFixed(2)} mm on fills` : ""}, centre-walk underlay, 0.4 mm rows`;
+    return `Filum preset: ${(0.2 + extra).toFixed(2)} mm pull compensation on satins${extra ? `, ${extra.toFixed(2)} mm on fills` : ""}, centre-walk underlay, 0.4 mm fill rows`;
   }
   if (set === "nova") {
     const n = NOVA[fabric];
-    return `NOVAstitch preset: ${n.pull ? `${n.pull} mm pull compensation, ` : "no pull compensation, "}fills ${n.overlap} mm under their neighbours, contour underlay on satins from ${NOVA_CONTOUR_FROM} mm`;
+    return `NOVAstitch preset: ${n.pull ? `${n.pull} mm pull compensation, ` : "no pull compensation, "}fills reach ${n.overlap} mm under their neighbours, contour underlay on satins from ${NOVA_CONTOUR_FROM} mm`;
   }
   return "";
 }

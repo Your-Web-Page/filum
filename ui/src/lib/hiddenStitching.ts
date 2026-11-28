@@ -66,23 +66,25 @@ export function coverVerdict(o: DesignObject, opts: Partial<DesignOptions> | und
   const mode = o.hidden?.covers ?? "auto";
   const st = o.stitch;
   if (st.type !== "fill" && st.type !== "satin" && st.type !== "applique") return { hides: "no", why: "Lines never hide what's under them." };
-  if (!o.visible) return { hides: "no", why: "Hidden objects aren't stitched." };
-  if (mode === "never") return { hides: "no", why: "Set to never hide." };
+  if (!o.visible) return { hides: "no", why: "Hidden objects aren't stitched, so it hides nothing." };
+  if (mode === "never") return { hides: "no", why: "Set to Never: what's under it is always sewn." };
   if (mode === "always") return { hides: "yes", why: "Set to always hide, even when thin or open." };
   const wide = `if any part is at least ${h.coverMinWidth} mm wide`;
   const open = (sp: number) => h.coverMaxSpacing > 0 && sp > h.coverMaxSpacing + 1e-9;
   if (st.type === "applique")
     return h.appliqueCovers
       ? { hides: "wide", why: `The appliqué fabric hides what's under it, ${wide}.` }
-      : { hides: "no", why: "Appliqué fabric is set not to hide." };
+      : { hides: "no", why: "Appliqué fabric is set not to hide (Design ▸ Hidden stitching)." };
   if (st.type === "satin")
     return open(st.spacing)
-      ? { hides: "no", why: `Open: rows ${st.spacing} mm apart (the limit is ${h.coverMaxSpacing} mm).` }
+      ? { hides: "no", why: `Too open to hide: rows ${st.spacing} mm apart, the limit is ${h.coverMaxSpacing} mm.` }
       : { hides: "wide", why: `Dense satin: hides ${wide}.` };
-  if (st.gradient || st.tartan) return { hides: "wide", why: "One colour of a gradient: the colours together hide what's under them, not each other." };
+  if (st.gradient || st.tartan)
+    return { hides: "wide", why: `One colour of a gradient or tartan: together the colours hide what's under them (not each other), ${wide}.` };
   if (st.ramp || (st.endRowSpacing ?? 0) > 0) return { hides: "no", why: "Its rows open up towards one end, so it shows what's under it." };
-  if (TEXTURES.has(st.method) && !h.texturedCovers) return { hides: "no", why: "A texture (stipple, meander, Hilbert, cross stitch) shows what's under it." };
-  if (open(st.rowSpacing)) return { hides: "no", why: `Open: rows ${st.rowSpacing} mm apart (the limit is ${h.coverMaxSpacing} mm).` };
+  if (TEXTURES.has(st.method) && !h.texturedCovers)
+    return { hides: "no", why: "A texture fill (stipple, meander, maze, cross stitch) leaves the fabric showing, so it doesn't hide what's under it." };
+  if (open(st.rowSpacing)) return { hides: "no", why: `Too open to hide: rows ${st.rowSpacing} mm apart, the limit is ${h.coverMaxSpacing} mm.` };
   return { hides: "wide", why: `Dense fill: hides ${wide}.` };
 }
 

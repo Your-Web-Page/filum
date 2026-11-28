@@ -26,8 +26,9 @@ function loadDoc(doc: StitchDocument, path: string | null) {
   const s = useStore.getState();
   // a design from a file: the fields every part of the app reads are there
   const checked = checkDoc(doc, emptyDoc());
-  if (!checked) throw new Error("not a Filum design");
-  if (checked.dropped) s.toast(`${checked.dropped} damaged object${checked.dropped === 1 ? " was" : "s were"} left out`, "error");
+  if (!checked) throw new Error("the file isn't a Filum design");
+  if (checked.dropped)
+    s.toast(`${checked.dropped} damaged object${checked.dropped === 1 ? " was" : "s were"} left out — the rest of the design opened`, "error");
   s.setDoc(checked.doc);
   s.set({
     filePath: path,
@@ -296,7 +297,7 @@ export function fitHoopToDesign() {
   const s = useStore.getState();
   const fit = hoopForDesign(s.doc);
   if (!fit) {
-    s.toast("Nothing to fit the hoop to", "info");
+    s.toast("Nothing to fit the hoop to — the design is empty", "info");
     return;
   }
   const box = unionBoxes(s.doc.objects.map(objectBounds))!;
@@ -312,7 +313,7 @@ function warnIfLargerThanHoop() {
   const { width, height } = s.doc.hoop;
   if (!box || (box.w <= width + 0.01 && box.h <= height + 0.01)) return;
   s.toast(
-    `The design (${Math.ceil(box.w)} × ${Math.ceil(box.h)} mm) is larger than the ${width} × ${height} mm hoop: choose a larger hoop, or Fit to design (Design ▸ Hoop)`,
+    `The design (${Math.ceil(box.w)} × ${Math.ceil(box.h)} mm) is larger than the ${width} × ${height} mm hoop — choose a larger hoop, or use Fit to design (Design ▸ Hoop)`,
     "error",
   );
 }

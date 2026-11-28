@@ -70,7 +70,7 @@ function buildShortcuts(nudge: number, nudgeBig: number, nodeNudge: number, node
       group: "View",
       rows: [
         ["1 / 2 / 3", "Vector · Stitch · Realistic view"],
-        ["4", "Finished piece: without the jump threads you snip off and the basting"],
+        ["4", "Finished piece — hides the jump threads you snip off and the basting"],
         ["0 / Shift+0", "Fit hoop / fit design"],
         ["+ / − · wheel / pinch", "Zoom at the pointer"],
         ["Space + drag · middle mouse", "Pan the canvas"],
@@ -80,7 +80,7 @@ function buildShortcuts(nudge: number, nudgeBig: number, nodeNudge: number, node
     {
       group: "Stitch-out player",
       rows: [
-        ["Animate (bottom bar)", "Open the player (Play sews the design out)"],
+        ["Animate (bottom bar)", "Open the player — Play sews the design out stitch by stitch"],
         ["← / →", "One stitch back / forward"],
         ["Shift+← / Shift+→", "Previous / next colour block"],
         ["Home / End", "Jump to the start / the end"],
@@ -104,7 +104,7 @@ function buildShortcuts(nudge: number, nudgeBig: number, nodeNudge: number, node
         ["Ctrl+G / Ctrl+Shift+G", "Group / ungroup (groups can hold groups; ungroup opens one level)"],
         ["Ctrl+J", "Join: close an open path, or join open paths at their nearest ends"],
         ["Ctrl+Alt+J", "Average: move the selected points to their average position (Node tool)"],
-        ["Ctrl+8 / Ctrl+Alt+Shift+8", "Make / release a compound path"],
+        ["Ctrl+8 / Ctrl+Alt+Shift+8", "Make / release a compound path (several outlines sewn as one shape, inner ones as holes)"],
         ["Ctrl+Shift+C / Ctrl+Shift+V", "Copy / paste stitch properties"],
         ["[ / ] with a selection", "Rotate fill angle by 5° · adjust satin width (Shift: larger step)"],
         ["Double-click an object", "Edit its points (lettering: edit text)"],
@@ -140,7 +140,7 @@ function buildShortcuts(nudge: number, nudgeBig: number, nodeNudge: number, node
       group: "Node tool",
       rows: [
         ["Click a segment / Alt-click a point", "Add a point / delete it (on one side of a two-sided satin; Ctrl: on both sides)"],
-        ["Alt-click a satin's orientation line", "Delete it"],
+        ["Alt-click a satin's direction guide", "Delete it"],
         ["Click · Shift-click · drag a box", "Select points · drag to move (Shift: straight, Ctrl: disable snapping)"],
         ["Del / Shift+Del", "Delete points while keeping the curve's shape / plain delete"],
         ["Arrows (Shift)", `Nudge selected points ${nodeNudge} mm (Shift: ${nodeNudgeBig} mm)`],

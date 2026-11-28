@@ -403,7 +403,7 @@ export function groupSelection() {
     return pruneGroups({ ...d, objects, groupParents: parents, groupNames: { ...d.groupNames, [g]: nextGroupName(d) } });
   });
   s.select([...sel]);
-  s.toast(`Grouped ${groups.length + loose.length} items · ${modClick} picks one inside`);
+  s.toast(`Grouped ${groups.length + loose.length} items — ${modClick} selects one inside`);
 }
 
 /** Ungroup (Ctrl+Shift+G). Gradient colour layers stay one gradient. */

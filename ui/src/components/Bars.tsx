@@ -74,12 +74,15 @@ export function TitleBar() {
         {saved ? <CircleCheck size={13} /> : <Circle size={11} />}
         {saved ? "Saved" : "Edited"}
       </span>
-      <label className="sel-icon" title="Fabric preset — tunes stitch density and underlay for this fabric; calibrate it to set pull compensation">
+      <label
+        className="sel-icon"
+        title="Fabric preset — tunes stitch density and underlay for this fabric; calibrate it with a sewn swatch to set pull compensation"
+      >
         <FabricIcon size={14} />
         <select
           className="select"
           aria-label="Fabric preset"
-          title="Fabric preset — tunes stitch density and underlay for this fabric; calibrate it to set pull compensation"
+          title="Fabric preset — tunes stitch density and underlay for this fabric; calibrate it with a sewn swatch to set pull compensation"
           value={doc.fabric}
           onChange={(e) => useStore.getState().setFabric(e.target.value as Fabric)}
         >

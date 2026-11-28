@@ -50,7 +50,7 @@ export function IssuesPanel() {
       </span>
       <button
         className="btn sm"
-        title="Remove all tiny or empty objects in one step (Undo brings them back)"
+        title="Remove all tiny or empty objects in one step — they sew as lumps or not at all (Undo brings them back)"
         onClick={() => {
           const s = useStore.getState();
           const n = cleanupDocument(s.commit, s.doc);

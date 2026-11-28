@@ -314,7 +314,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         kbd: `${mod}V`,
         run: () => pasteClipboard(),
         disabled: !hasClipboard(),
-        hint: "Paste copied objects slightly offset",
+        hint: "Paste copied objects, offset slightly so they don't hide the originals",
         disabledHint: "Copy or cut an object first",
       },
       {
@@ -518,7 +518,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         icon: FlipHorizontal2,
         run: () => mirrorSelection("h"),
         disabled: !hasSel,
-        hint: "Flip left-to-right (converts editable lettering to shapes)",
+        hint: "Flip left to right — editable lettering becomes shapes (Undo restores it)",
         disabledHint: "Select one or more objects first",
       },
       {
@@ -526,7 +526,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         icon: FlipVertical2,
         run: () => mirrorSelection("v"),
         disabled: !hasSel,
-        hint: "Flip top-to-bottom (converts editable lettering to shapes)",
+        hint: "Flip top to bottom — editable lettering becomes shapes (Undo restores it)",
         disabledHint: "Select one or more objects first",
       },
       {
@@ -610,21 +610,21 @@ export function buildMenus(): Record<string, MenuItem[]> {
             run: () => combineShapes("minusFront"),
             disabled: !many,
             hint: "Cut the upper shapes out of the bottom shape",
-            disabledHint: "Select at least 2 shapes",
+            disabledHint: "Select at least 2 shapes to subtract",
           },
           {
             label: "Intersect",
             run: () => combineShapes("intersect"),
             disabled: !many,
             hint: "Keep only the area where all selected shapes overlap",
-            disabledHint: "Select at least 2 shapes",
+            disabledHint: "Select at least 2 shapes to intersect",
           },
           {
             label: "Exclude",
             run: () => combineShapes("exclude"),
             disabled: !many,
-            hint: "Keep areas that don't overlap (punches holes where shapes cross)",
-            disabledHint: "Select at least 2 shapes",
+            hint: "Keep only the areas that don't overlap — punches holes where the shapes cross",
+            disabledHint: "Select at least 2 shapes to exclude their overlap",
           },
           "-",
           {
@@ -673,9 +673,15 @@ export function buildMenus(): Record<string, MenuItem[]> {
             run: compoundSelection,
             disabled: !many,
             hint: "Combine the selected shapes into one object — shapes inside others become holes",
-            disabledHint: "Select at least 2 shapes",
+            disabledHint: "Select at least 2 shapes to combine",
           },
-          { label: "Release", kbd: `${mod}Alt+⇧8`, run: releaseSelection, disabled: !hasSel, hint: "Split each path of the object into a separate object" },
+          {
+            label: "Release",
+            kbd: `${mod}Alt+⇧8`,
+            run: releaseSelection,
+            disabled: !hasSel,
+            hint: "Split a compound path back into separate objects, one per path",
+          },
         ],
       },
       {
@@ -867,7 +873,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         label: "Optimise stitch order",
         icon: SewOrder,
         run: optimizeOrder,
-        hint: "Reorder objects to reduce colour changes, jumps and trims — choose which steps may run from the arrow beside the Optimise button",
+        hint: "Reorder objects to reduce colour changes, jumps and trims — choose the steps from the arrow beside Optimise in the top bar",
       },
       "-",
       toggle(
@@ -882,7 +888,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         s.showHidden,
         () => s.set({ showHidden: !s.showHidden }),
         undefined,
-        "Mark what is left out on the canvas (Design ▸ Hidden stitching)",
+        "Mark on the canvas the stitching left out under objects on top — works while Remove hidden stitching is on",
       ),
       {
         label: "Clean up tiny objects",
@@ -902,7 +908,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         hint: "Map every design colour to the closest spool in your personal thread stash",
         run: async () => {
           const r = await fitThreads({ kind: "mine" });
-          if (!r) return s.toast("My threads is empty — add your spools in Thread colours… ▸ My threads");
+          if (!r) return s.toast("No spools in My threads yet — add the spools you own in Thread colours ▸ My threads, then fit again", "info");
           s.toast(
             `Fitted ${r.fitted} thread${r.fitted === 1 ? "" : "s"} to your spools${r.shared ? ` · ${r.shared} sharing a spool` : ""}${r.far.length ? ` · ${r.far.length} without a close spool` : ""}`,
             r.far.length ? "info" : "success",
@@ -984,7 +990,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         kbd: "4",
         run: () => s.set({ finished: !s.finished }),
         checked: s.finished,
-        hint: "Show the piece as it leaves the hoop — without the jump threads you snip by hand or the basting",
+        hint: "Preview the piece as it comes out of the hoop — jump threads snipped and basting removed",
       },
       "-",
       {
@@ -1233,7 +1239,9 @@ export function contextMenu(onObject: boolean): MenuItem[] {
     ...find("Edit", "Cut", "Copy", "Paste", "Duplicate", "Delete"),
     "-",
     ...find("Object", "Stitch order", "Align", "Rotate", "Mirror horizontally", "Mirror vertically"),
-    ...(after ? ([{ label: "After it", hint: "Automatic, trim, jump or sew to the next object", sub: linkMenu(after) }] as MenuItem[]) : []),
+    ...(after
+      ? ([{ label: "After it", hint: "Choose how the thread gets to the next object sewn: automatic, trim, jump or sew", sub: linkMenu(after) }] as MenuItem[])
+      : []),
     "-",
     ...find("Object", "Group", "Ungroup", "Hide", "Lock"),
     "-",

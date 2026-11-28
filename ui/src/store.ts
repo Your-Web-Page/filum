@@ -637,7 +637,7 @@ export function flushAutosave(): boolean {
   localStorage.removeItem(DOC_KEY);
   if (!autosaveWarned) {
     autosaveWarned = true;
-    s.toast("The design is too big to autosave: save it to a file", "error");
+    s.toast("The design is too big to autosave — save it to a file so your changes aren't lost", "error");
   }
   return false;
 }
