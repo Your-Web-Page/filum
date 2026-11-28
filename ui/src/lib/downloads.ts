@@ -1,5 +1,5 @@
-// Optional downloads (Preferences ▸ Downloads): fonts and thread charts whose
-// licences don't let Filum ship them. The user reads the licence and
+// Optional downloads (Edit ▸ Preferences ▸ Downloads): fonts and thread charts
+// whose licences don't let Filum ship them. The user reads the licence and
 // accepts it; the files then come straight from the author's repository
 // (pinned to the commit the manifest was made from), are checked against the
 // manifest, converted on this device exactly like the bundling scripts do,
@@ -28,10 +28,28 @@ export function loadPacks(): Promise<DownloadPack[]> {
 
 const encodePath = (p: string) => p.split("/").map(encodeURIComponent).join("/");
 
+function friendlyHttpError(file: string, status: number): string {
+  if (status === 404) return `“${file}” wasn't found on the server — this download pack may need an update`;
+  if (status === 429) return "Too many download requests — wait a minute and try again";
+  if (status >= 500) return "The download server is temporarily unavailable — please try again shortly";
+  return `Could not download “${file}” (server returned ${status})`;
+}
+
 /** Fetch one file, reporting bytes as they arrive; checks its size against the manifest. */
 async function fetchFile(url: string, size: number, onBytes: (n: number) => void, signal: AbortSignal): Promise<Uint8Array> {
-  const r = await fetch(url, { signal, cache: "no-store" });
-  if (!r.ok) throw new Error(`${decodeURIComponent(url.split("/").pop() ?? url)}: HTTP ${r.status}`);
+  const file = decodeURIComponent(url.split("/").pop() ?? url);
+  let r: Response;
+  try {
+    r = await fetch(url, { signal, cache: "no-store" });
+  } catch (e) {
+    if ((e as Error).name === "AbortError") throw e;
+    throw new Error(
+      typeof navigator !== "undefined" && !navigator.onLine
+        ? "You're offline — reconnect to the internet and try again"
+        : "Couldn't reach the download server — check your internet connection and try again",
+    );
+  }
+  if (!r.ok) throw new Error(friendlyHttpError(file, r.status));
   const parts: Uint8Array[] = [];
   let n = 0;
   if (r.body) {
@@ -49,8 +67,7 @@ async function fetchFile(url: string, size: number, onBytes: (n: number) => void
     n = b.length;
     onBytes(n);
   }
-  if (size && n !== size)
-    throw new Error(`${decodeURIComponent(url.split("/").pop() ?? url)}: expected ${size} bytes, got ${n} — the download may be incomplete`);
+  if (size && n !== size) throw new Error(`“${file}” finished early (got ${formatBytes(n)} of ${formatBytes(size)}) — please try again`);
   const out = new Uint8Array(n);
   let o = 0;
   for (const p of parts) {
@@ -120,7 +137,7 @@ export async function installPack(pack: DownloadPack, onProgress: (p: Progress) 
       const xml = dec.decode(mine[0].bytes);
       const { name } = corelTitle(xml, it.name);
       const entries = corelEntries(xml);
-      if (!entries.length) throw new Error(`${it.name}: no colours in the chart`);
+      if (!entries.length) throw new Error(`${it.name}: no colours found in the chart`);
       changes.push({ store: "charts", key: it.id, value: gplText(`Embroidery Nerds: ${name}`, entries) });
     }
     // let the interface breathe between items

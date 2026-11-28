@@ -46,7 +46,7 @@ export function BottomBar() {
           return (
             <button
               key={t.id}
-              title={`${i + 1}. ${threadTitle(t)}${u && u.stitches ? `\n${u.stitches.toLocaleString()} stitches · ${u.metres.toFixed(1)} m${n > 1 ? ` · sewn in ${n} blocks` : ""}` : ""}\nClick: select its objects${colorFocus ? " and show only this colour" : ""} · double-click: thread colours`}
+              title={`${i + 1}. ${threadTitle(t)}${u && u.stitches ? `\n${u.stitches.toLocaleString()} stitches · ${u.metres.toFixed(1)} m top thread${n > 1 ? ` · sewn in ${n} separate blocks` : ""}` : ""}\nClick: select its objects${colorFocus ? " and show only this colour" : ""} · Double-click: open Thread colours`}
               className={`${activeThread === t.id ? "active" : ""} ${colorFocus && activeThread !== t.id ? "dim" : ""}`}
               style={{ background: t.color }}
               onClick={() => {
@@ -65,7 +65,15 @@ export function BottomBar() {
         <button
           className={`icon-btn ${colorFocus ? "on" : ""}`}
           style={{ border: 0, width: 24 }}
-          title="Show only the active colour (dim the others)"
+          aria-label="Focus active colour"
+          aria-pressed={colorFocus}
+          title={
+            !activeThread
+              ? "Click a thread swatch first to focus on one colour"
+              : colorFocus
+                ? "Showing only the active colour — click to show all colours"
+                : "Show only the active colour (dim all others)"
+          }
           disabled={!activeThread}
           onClick={() => set({ colorFocus: !colorFocus })}
         >
@@ -74,7 +82,8 @@ export function BottomBar() {
         <select
           className="select stitch-colors"
           value={stitchColors}
-          title="Colour the stitches by"
+          aria-label="Colour stitches by"
+          title="Diagnostic view — colour stitches by thread, stitch length, sew order or object"
           onChange={(e) => set({ stitchColors: e.target.value as typeof stitchColors })}
         >
           {STITCH_COLORS.map((c) => (
@@ -83,15 +92,21 @@ export function BottomBar() {
             </option>
           ))}
         </select>
-        <button className="icon-btn" style={{ border: 0, width: 24 }} title="Thread colours…" onClick={() => useStore.getState().setDialog("threads")}>
+        <button
+          className="icon-btn"
+          style={{ border: 0, width: 24 }}
+          aria-label="Thread colours"
+          title="Open Thread colours — match spools and manage My threads"
+          onClick={() => useStore.getState().setDialog("threads")}
+        >
           <Spool size={15} />
         </button>
       </div>
       <div className="vsep" />
-      <button className="btn sm" title="Fit design (Shift+0)" onClick={() => fit("design")}>
+      <button className="btn sm" title="Zoom to fit the whole design (Shift+0)" onClick={() => fit("design")}>
         Fit
       </button>
-      <button className="icon-btn" title="Fit hoop (0)" onClick={() => fit("hoop")}>
+      <button className="icon-btn" aria-label="Fit hoop" title="Zoom to fit the embroidery hoop (0)" onClick={() => fit("hoop")}>
         <Hoop size={15} />
       </button>
       {zooms.map((z) => (
@@ -102,9 +117,9 @@ export function BottomBar() {
           title={
             z === 1
               ? calibrated
-                ? "Zoom 1× (actual size)"
-                : "Zoom 1×: actual size once the screen is calibrated (View ▸ Calibrate the screen…); now it assumes 96 dpi"
-              : `Zoom ${z}×`
+                ? "Zoom to 1× — actual physical size"
+                : "Zoom to 1× — assumes 96 dpi until you calibrate the screen (View ▸ Calibrate the screen…)"
+              : `Zoom to ${z}× physical size`
           }
           onClick={() => fit(z)}
         >
@@ -112,24 +127,32 @@ export function BottomBar() {
         </button>
       ))}
       <div className="vsep" />
-      <span className="stat">
+      <span className="stat" title="Total stitches, design dimensions and estimated sewing time at the configured machine speed">
         {(stats?.stitches ?? 0).toLocaleString()} stitches
-        {stats && <span className="bb-more">{` · ${stats.width.toFixed(0)}×${stats.height.toFixed(0)} mm · ${fmtTime(stats.seconds)}`}</span>}
+        {stats && <span className="bb-more">{` · ${stats.width.toFixed(0)} × ${stats.height.toFixed(0)} mm · ${fmtTime(stats.seconds)}`}</span>}
       </span>
       <div className="spacer" />
       <button
         className={`btn sm ${playerOpen ? "primary" : ""}`}
         disabled={!total}
         onClick={() => (playerOpen ? closePlayer() : openPlayer())}
+        aria-pressed={playerOpen}
         title={
-          playerOpen
-            ? "Close the stitch-out player (Esc)"
-            : "Open the stitch-out player: a timeline of the colour blocks and the objects in them (Play sews it out)"
+          !total
+            ? "Add stitches to preview the stitch-out"
+            : playerOpen
+              ? "Close the stitch-out player (Esc)"
+              : "Open the stitch-out player — a timeline of the colour blocks and their objects; press Play to watch the machine sew it"
         }
       >
         <StitchOut size={14} /> <span className="bb-label">Animate</span>
       </button>
-      <button className="btn sm" onClick={recordVideo} disabled={!total} title="Record a stitch-out video">
+      <button
+        className="btn sm"
+        onClick={recordVideo}
+        disabled={!total}
+        title={!total ? "Add stitches to record a stitch-out video" : "Record the animated stitch-out as a video file"}
+      >
         <Video size={14} /> <span className="bb-label">Video</span>
       </button>
     </div>

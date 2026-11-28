@@ -2,12 +2,13 @@
 // machine (everyday frames first, special ones — cap, cylinder … — apart).
 
 import { MACHINE_BRANDS, MACHINES, SETTINGS_PRESETS, type Frame } from "../lib/machines";
+import { shapeLabel } from "../lib/materials";
 
 function FrameButton({ f, on, onPick }: { f: Frame; on: boolean; onPick: (f: Frame) => void }) {
   return (
     <button
       className={on ? "on" : ""}
-      title={`${f.width} × ${f.height} mm${f.shape === "oval" ? " (round / oval)" : ""}${f.note ? ` — ${f.note}` : ""}`}
+      title={`${f.width} × ${f.height} mm${f.shape === "oval" ? ` (${shapeLabel(f)})` : ""}${f.note ? ` — ${f.note}` : ""}`}
       onClick={() => onPick(f)}
     >
       <i className={f.shape === "oval" ? "oval" : ""} style={{ aspectRatio: `${f.width} / ${f.height}` }} />
@@ -39,7 +40,7 @@ export function FrameButtons({
       </div>
       {special.length > 0 && (
         <details className="xp-special" open={special.some(isOn)}>
-          <summary>
+          <summary title="Frames for caps, sleeves, shoes or thick items — require special hooping or accessories and aren't picked automatically">
             Special frames <span className="stat">{special.length}</span>
           </summary>
           <div className={`xp-frames ${className}`}>

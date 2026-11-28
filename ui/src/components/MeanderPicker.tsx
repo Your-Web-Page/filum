@@ -1,6 +1,6 @@
-// Meander fill pattern: Filum's three lattices or one of the 75
-// Ink/Stitch meander tiles (bundled in the engine). Previews are drawn from
-// the tiles' segments, repeated along their two repeat vectors.
+// Meander fill pattern: three basic grids or decorative meander tiles
+// (bundled in the engine). Previews are drawn from the tiles' segments,
+// repeated along their two repeat vectors.
 
 import { ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -30,7 +30,7 @@ function useTiles(): MeanderTile[] | null {
   return tiles;
 }
 
-// the built-in lattices as tiles (2.5 mm cells, as at the default scale)
+// the built-in basic grids as tiles (2.5 mm cells, as at the default scale)
 const A = 2.5;
 const H = (A * Math.sqrt(3)) / 2;
 type Lattice = MeanderTile & { pattern: MeanderPattern; title: string };
@@ -39,7 +39,7 @@ const LATTICES: Lattice[] = [
     pattern: "square",
     id: "square",
     name: "Square",
-    title: "Right-angle turns — classic meander",
+    title: "Square grid — crisp right-angle turns for a classic meander",
     shift0: [A, 0],
     shift1: [0, A],
     lines: [
@@ -51,7 +51,7 @@ const LATTICES: Lattice[] = [
     pattern: "triangle",
     id: "triangle",
     name: "Triangle",
-    title: "Angular, zig-zagging walk",
+    title: "Triangle grid — angular, zig-zagging quilting texture",
     shift0: [A, 0],
     shift1: [A / 2, H],
     lines: [
@@ -64,7 +64,7 @@ const LATTICES: Lattice[] = [
     pattern: "hexagon",
     id: "hexagon-lattice",
     name: "Honeycomb",
-    title: "Organic, cell-like walk",
+    title: "Honeycomb grid — organic, cell-like quilting pattern",
     shift0: [Math.sqrt(3) * A, 0],
     shift1: [(Math.sqrt(3) * A) / 2, 1.5 * A],
     lines: [
@@ -104,7 +104,7 @@ export function TilePreview({ tile, size = 44 }: { tile: MeanderTile; size?: num
   );
 }
 
-/** Pick the meander pattern: a lattice (`tile` undefined) or an Ink/Stitch tile. */
+/** Pick the meander pattern: a basic grid (`tile` undefined) or a decorative tile. */
 export function MeanderPicker({
   pattern,
   tile,
@@ -124,11 +124,11 @@ export function MeanderPicker({
         type="button"
         ref={btn}
         className={`meander-pick ${open ? "on" : ""}`}
-        title="Meander pattern: Filum lattices and the Ink/Stitch tile library"
+        title="Choose a meander quilting pattern — basic grids or decorative tiles"
         onClick={() => setOpen((v) => !v)}
       >
         {cur ? <TilePreview tile={cur} size={26} /> : <span className="tile-preview" style={{ width: 26, height: 26 }} />}
-        <span className="mp-name">{tile ? `Ink/Stitch ${tile}` : (cur?.name ?? "Square")}</span>
+        <span className="mp-name">{cur?.name ?? tile ?? "Square"}</span>
         <ChevronDown size={13} />
       </button>
       {open && btn.current && (
@@ -187,7 +187,7 @@ function MeanderMenu({
         <Search size={13} />
         <input className="input" autoFocus placeholder={`Search ${tiles.length + LATTICES.length} patterns`} value={q} onChange={(e) => setQ(e.target.value)} />
         {q && (
-          <button type="button" className="icon-btn" onClick={() => setQ("")} title="Clear">
+          <button type="button" className="icon-btn" onClick={() => setQ("")} title="Clear search" aria-label="Clear search">
             <X size={12} />
           </button>
         )}
@@ -195,7 +195,7 @@ function MeanderMenu({
       <div className="mm-scroll">
         {lattices.length > 0 && (
           <>
-            <div className="cm-head">Lattices</div>
+            <div className="cm-head">Basic grids</div>
             <div className="mm-grid">
               {lattices.map((l) => (
                 <button
@@ -214,13 +214,13 @@ function MeanderMenu({
         )}
         {shown.length > 0 && (
           <>
-            <div className="cm-head">Ink/Stitch tiles · {shown.length}</div>
+            <div className="cm-head">Decorative tiles · {shown.length}</div>
             <div className="mm-grid">
               {shown.map((t) => (
                 <button
                   type="button"
                   key={t.id}
-                  title={`Ink/Stitch meander tile ${t.name}`}
+                  title={`${t.name} — decorative meander tile`}
                   className={tile === t.id ? "on" : ""}
                   onClick={() => onPick({ tile: t.id })}
                 >

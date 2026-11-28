@@ -43,9 +43,16 @@ export function FabricLookRows() {
   const weave = useStore((s) => s.fabricWeave);
   const fabric = useStore((s) => s.doc.fabric);
   const set = useStore((s) => s.set);
+  const noTexture = texture === "none";
+  const weaveTitle = noTexture
+    ? "Unavailable while Texture is set to None — choose a weave texture first"
+    : "Draw the weave coarse enough to see when zoomed out (off shows true thread size, visible only close up)";
   return (
     <>
-      <Row label="Fabric colour" title="The fabric on the canvas (only the view — not exported)">
+      <Row
+        label="Fabric colour"
+        title={"Canvas background colour — never exported as stitches\nUsed as the default knockdown colour and for fabric-contrast checks"}
+      >
         <span className="fl-swatches">
           {SWATCHES.map(([hex, name]) => (
             <button
@@ -62,12 +69,17 @@ export function FabricLookRows() {
             className="fl-custom"
             value={color}
             onChange={(e) => set({ fabricColor: e.target.value })}
-            title="Any colour"
+            title="Pick any custom fabric colour"
             aria-label="Custom fabric colour"
           />
         </span>
       </Row>
-      <Row label="Texture" title="The weave in the realistic view">
+      <Row
+        label="Texture"
+        title={
+          "Fabric weave shown in Realistic view — visual preview only\nDoes not alter stitch settings; change the fabric preset in Design ▸ Fabric & thread"
+        }
+      >
         <select className="select" style={{ width: "100%" }} value={texture} onChange={(e) => set({ fabricTexture: e.target.value as typeof texture })}>
           <option value="auto">Auto — {fabricInfo(fabric).label}</option>
           {TEXTURES.map(([id, label]) => (
@@ -77,10 +89,17 @@ export function FabricLookRows() {
           ))}
         </select>
       </Row>
-      <Row label="Visible weave" title="Draw the weave coarse enough to see when zoomed out (off: true thread size, visible only close up)">
-        <Toggle on={weave} onChange={(v) => set({ fabricWeave: v })} />
+      <Row label="Visible weave" title={weaveTitle}>
+        <button
+          type="button"
+          className={`toggle ${weave ? "on" : ""}`}
+          disabled={noTexture}
+          aria-pressed={weave}
+          title={weaveTitle}
+          onClick={() => set({ fabricWeave: !weave })}
+        />
       </Row>
-      <Row label="In every view" title="Show the fabric colour in the vector and stitch views too">
+      <Row label="In every view" title="Show the fabric colour behind Vector view and Stitch view too, not only Realistic view">
         <Toggle on={all} onChange={(v) => set({ fabricAll: v })} />
       </Row>
     </>

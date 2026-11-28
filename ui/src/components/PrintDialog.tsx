@@ -1,7 +1,7 @@
-// Print / PDF (Ink/Stitch "Print PDF"): client and operator views of the
-// design with the job's details, per-colour estimates and notes, previewed
-// page by page and printed from an iframe — "Save as PDF" in the system print
-// dialog makes the PDF. Layout, branding and time factors are kept as defaults.
+// Print / PDF: client and operator views of the design with the job's details,
+// per-colour estimates and notes, previewed page by page and printed from an
+// iframe — "Save as PDF" in the system print dialog makes the PDF. Layout,
+// branding and time factors are kept as defaults.
 
 import { FileImage, Printer } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,11 +17,11 @@ import { safeSetItem } from "../lib/storage";
 const KEY = "filum.print";
 const VIEWS: [PrintView, string, string][] = [
   ["clientOverview", "Client overview", "The design, its colours and a line for the client's signature"],
-  ["clientDetailed", "Client detailed view", "A page per colour"],
+  ["clientDetailed", "Client detailed view", "One page per colour"],
   ["operatorOverview", "Operator overview", "Job details, estimated time, fabric and stabiliser"],
   ["operatorDetailed", "Operator detailed view", "Every colour block with thread, stitches, time, trims, stops and your notes"],
-  ["pattern", "Full page pattern", "The design as large as the page"],
-  ["info", "Information sheet", "A page of your own text (care instructions, contact, …)"],
+  ["pattern", "Full page pattern", "The design printed as large as the page allows"],
+  ["info", "Information sheet", "A page of your own text (care instructions, contact details, terms…)"],
 ];
 
 function loadSettings(): PrintSettings {
@@ -34,15 +34,16 @@ function loadSettings(): PrintSettings {
 }
 
 /** Keep everything but the machine speed and time factors, which come from the design's machine. */
-function saveSettings(s: PrintSettings) {
+function saveSettings(s: PrintSettings): boolean {
   const { spm: _a, timeTrim: _b, timeColorChange: _c, ...rest } = s;
   void _a;
   void _b;
   void _c;
   try {
-    safeSetItem(KEY, JSON.stringify(rest));
+    return safeSetItem(KEY, JSON.stringify(rest));
   } catch {
     /* a large logo may not fit */
+    return false;
   }
 }
 
@@ -66,7 +67,10 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   const set = (p: Partial<PrintSettings>) =>
     setS((x) => {
       const n = { ...x, ...p };
-      saveSettings(n);
+      const saved = saveSettings(n);
+      if (!saved && p.logo) {
+        useStore.getState().toast("Logo applied for this session, but it's too large to remember across sessions — try a smaller image");
+      }
       return n;
     });
 
@@ -155,6 +159,11 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
   };
   if (!plan) return null;
   const pages = VIEWS.filter(([v]) => s.views[v]).length;
+  const printTitle = !pages
+    ? "Select at least one layout on the left to print"
+    : !html
+      ? "The design has no stitches to print yet"
+      : "Opens the system print dialog — choose “Save as PDF” there to save a PDF";
 
   return (
     <Dialog
@@ -164,14 +173,14 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <span className="stat">
-            {blocks.length} colour block{blocks.length === 1 ? "" : "s"} · {duration(jobSeconds(blocks, s))} at {s.spm} spm
+          <span className="stat" title={`Estimated sew time at ${s.spm} stitches per minute`}>
+            {blocks.length} colour block{blocks.length === 1 ? "" : "s"} · {duration(jobSeconds(blocks, s))} at {s.spm} stitches/min
           </span>
           <div className="spacer" />
           <button className="btn" onClick={onClose}>
             Close
           </button>
-          <button className="btn primary" disabled={!pages || !html} onClick={print} title="Opens the print dialog — choose “Save as PDF” there for a PDF">
+          <button className="btn primary" disabled={!pages || !html} onClick={print} title={printTitle}>
             <Printer size={14} /> Print / Save as PDF
           </button>
         </>
@@ -186,19 +195,19 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
                 {l}
               </label>
             ))}
-            <Row label="Paper">
+            <Row label="Paper" title="Page size for the print preview and PDF output">
               <Seg
                 value={s.paper}
                 options={
                   [
-                    ["a4", "A4"],
-                    ["letter", "Letter"],
+                    ["a4", "A4", "International A4 (210 × 297 mm)"],
+                    ["letter", "Letter", "US Letter (8.5 × 11 in)"],
                   ] as const
                 }
                 onChange={(v) => set({ paper: v })}
               />
             </Row>
-            <Row label="Pictures" title="Realistic: as sewn · Stitches: every stitch as a line">
+            <Row label="Pictures" title="Realistic: shows the embroidery as sewn · Stitches: draws every stitch as a crisp line">
               <Seg
                 value={!!s.realistic}
                 options={
@@ -211,7 +220,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
               />
             </Row>
             {s.views.operatorDetailed && (
-              <Row label="Thumbnails" title="Size of the colour pictures in the operator detailed view (Ink/Stitch 15–110 mm)">
+              <Row label="Thumbnails" title="Size of each colour preview in the operator detailed view (10–110 mm)">
                 <Num value={s.thumbnail} unit="mm" step={5} min={10} max={110} digits={0} onChange={(v) => set({ thumbnail: v })} />
               </Row>
             )}
@@ -247,13 +256,13 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
           )}
           <Section title="Estimated time" defaultOpen={false}>
             {/* the design's own values (Design ▸ Time estimates): one place, saved with the design */}
-            <Row label="Speed" title="Stitches per minute — saved with the design (Design ▸ Time estimates)">
+            <Row label="Speed" title="Rated machine speed in stitches per minute — saved with the design (Design ▸ Time estimates)">
               <Num value={s.spm} unit="spm" step={50} min={100} max={2000} digits={0} onChange={(v) => (set({ spm: v }), machine({ spm: v }))} />
             </Row>
-            <Row label="Trim time" title="Seconds for every trim — saved with the design">
+            <Row label="Trim time" title="Estimated seconds added for every thread trim — saved with the design">
               <Num value={s.timeTrim} unit="s" step={1} min={0} max={120} digits={0} onChange={(v) => (set({ timeTrim: v }), machine({ trimSeconds: v }))} />
             </Row>
-            <Row label="Colour change" title="Seconds for every colour change — saved with the design">
+            <Row label="Colour change" title="Estimated seconds added for every colour change — saved with the design">
               <Num
                 value={s.timeColorChange}
                 unit="s"
@@ -264,28 +273,28 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
                 onChange={(v) => (set({ timeColorChange: v }), machine({ colorChangeSeconds: v }))}
               />
             </Row>
-            <Row label="Add to total" title="Preparing the machine, thread breaks, bobbin changes…">
+            <Row label="Add to total" title="Extra time for hooping, preparing the machine, thread breaks or bobbin changes">
               <Num value={s.timeAdditional} unit="s" step={30} min={0} max={36000} digits={0} onChange={(v) => set({ timeAdditional: v })} />
             </Row>
-            <Row label="Client pages" title="Show the estimated time on the client pages too">
+            <Row label="Client pages" title="Include the estimated sew time on the client pages as well">
               <Toggle on={s.clientTimes} onChange={(v) => set({ clientTimes: v })} />
             </Row>
           </Section>
           <Section title="Branding" defaultOpen={false}>
-            <Row label="Logo">
+            <Row label="Logo" title="Studio or company logo printed in the header of each page">
               <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 {s.logo && <img src={s.logo} alt="" style={{ maxHeight: 24, maxWidth: 70 }} />}
-                <button className="btn sm" onClick={pickLogo}>
+                <button className="btn sm" onClick={pickLogo} title="Choose a logo image to print in the page header">
                   <FileImage size={12} /> Choose…
                 </button>
                 {s.logo && (
-                  <button className="btn sm ghost" onClick={() => set({ logo: "" })}>
+                  <button className="btn sm ghost" onClick={() => set({ logo: "" })} title="Remove the header logo">
                     Remove
                   </button>
                 )}
               </span>
             </Row>
-            <Row label="Footer">
+            <Row label="Footer" title="Print a custom footer line (such as your website or contact details) at the bottom of each page">
               <Toggle on={s.showFooter} onChange={(v) => set({ showFooter: v })} />
             </Row>
             {s.showFooter && <input className="input" value={s.footer} onChange={(e) => set({ footer: e.target.value })} placeholder="Contact, website…" />}
@@ -303,7 +312,16 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
           </Section>
         </div>
         <div className="pr-preview" ref={box}>
-          <iframe ref={frame} title="Print preview" />
+          {!pages ? (
+            <p className="hint" style={{ padding: 24, textAlign: "center" }}>
+              Select at least one layout on the left to preview and print your production sheet.
+            </p>
+          ) : !html ? (
+            <p className="hint" style={{ padding: 24, textAlign: "center" }}>
+              Add stitched objects to the design to preview and print a production sheet.
+            </p>
+          ) : null}
+          <iframe ref={frame} title="Print preview" style={{ display: pages && html ? undefined : "none" }} />
         </div>
       </div>
     </Dialog>

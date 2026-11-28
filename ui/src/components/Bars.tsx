@@ -68,17 +68,18 @@ export function TitleBar() {
         onChange={(e) => useStore.getState().liveUpdate((d) => ({ ...d, name: e.target.value }))}
         spellCheck={false}
         aria-label="Design name"
+        title="Design name — used as the default file name when saving and exporting"
       />
-      <span className={`saved ${saved ? "" : "dirty"}`}>
+      <span className={`saved ${saved ? "" : "dirty"}`} title={saved ? "All changes saved" : "Unsaved changes — press Ctrl+S / ⌘S to save"}>
         {saved ? <CircleCheck size={13} /> : <Circle size={11} />}
         {saved ? "Saved" : "Edited"}
       </span>
-      <label className="sel-icon" title="Fabric — adjusts density and underlay (calibrate it for pull compensation)">
+      <label className="sel-icon" title="Fabric preset — tunes stitch density and underlay for this fabric; calibrate it to set pull compensation">
         <FabricIcon size={14} />
         <select
           className="select"
           aria-label="Fabric preset"
-          title="Fabric — adjusts density and underlay (calibrate it for pull compensation)"
+          title="Fabric preset — tunes stitch density and underlay for this fabric; calibrate it to set pull compensation"
           value={doc.fabric}
           onChange={(e) => useStore.getState().setFabric(e.target.value as Fabric)}
         >
@@ -89,12 +90,12 @@ export function TitleBar() {
           ))}
         </select>
       </label>
-      <label className="sel-icon" title={`Hoop: ${doc.hoop.name} — ${doc.hoop.width} × ${doc.hoop.height} mm`}>
+      <label className="sel-icon" title={`Hoop: ${doc.hoop.name} (${doc.hoop.width} × ${doc.hoop.height} mm) — your design must fit inside this sewing area`}>
         <Hoop size={14} />
         <select
           className="select"
           aria-label="Hoop"
-          title={`Hoop: ${doc.hoop.name} — ${doc.hoop.width} × ${doc.hoop.height} mm`}
+          title={`Hoop: ${doc.hoop.name} (${doc.hoop.width} × ${doc.hoop.height} mm) — your design must fit inside this sewing area`}
           value={hoopIdx >= 0 ? hoopIdx : "custom"}
           onChange={(e) => {
             if (e.target.value === "fit") return fitHoopToDesign();
@@ -113,17 +114,27 @@ export function TitleBar() {
       </label>
       <div className="spacer" />
       <OptimizeButton />
-      <button className="btn primary" onClick={() => setDialog("export")}>
+      <button className="btn primary" onClick={() => setDialog("export")} title="Run pre-flight checks and export stitch files for your embroidery machine">
         Export
       </button>
     </div>
   );
 }
 
-const TYPES: { id: StitchType; icon: React.ReactNode; title: string }[] = [
-  { id: "running", icon: <StitchRunning size={14} />, title: "Running stitch" },
-  { id: "satin", icon: <StitchSatin size={14} />, title: "Satin column" },
-  { id: "fill", icon: <StitchFill size={14} />, title: "Fill" },
+const TYPES: { id: StitchType; icon: React.ReactNode; title: string; tip: string }[] = [
+  {
+    id: "running",
+    icon: <StitchRunning size={14} />,
+    title: "Running stitch",
+    tip: "Line stitch — crisp single or triple running stitch for outlines and fine details",
+  },
+  {
+    id: "satin",
+    icon: <StitchSatin size={14} />,
+    title: "Satin column",
+    tip: "Satin column — tight side-to-side stitches for smooth, shiny borders and lettering",
+  },
+  { id: "fill", icon: <StitchFill size={14} />, title: "Fill", tip: "Fill — rows of stitches to cover solid areas" },
 ];
 
 export function ContextBar() {
@@ -144,7 +155,7 @@ export function ContextBar() {
   if (tool === "rect") return <ShapeToolBar />;
   if (textGroup) return <TextBar group={textGroup} />;
   const sel = doc.objects.filter((o) => selection.includes(o.id));
-  if (!sel.length) return <div className="contextbar">Select an object to edit its stitch settings</div>;
+  if (!sel.length) return <div className="contextbar">Select an object on the canvas to edit its stitch settings</div>;
   if (sel.length > 1)
     return (
       <div className="contextbar">
@@ -159,7 +170,7 @@ export function ContextBar() {
           <>
             <button
               className="btn sm"
-              title="Lay the lettering along the selected line (Ink/Stitch lettering along path)"
+              title="Curve the selected lettering so it follows along the selected line"
               onClick={() => {
                 void textOnPath().then((err) => err && useStore.getState().toast(err, "error"));
               }}
@@ -174,7 +185,7 @@ export function ContextBar() {
           <>
             <button
               className="btn sm"
-              title="Auto-route: join the lines into as few continuous paths as possible, travelling along lines already sewn (Ink/Stitch auto-route running stitch)"
+              title="Join the selected lines into as few continuous paths as possible, retracing already-sewn lines to avoid jump stitches"
               onClick={() => {
                 const err = autoRouteSelection();
                 if (err) useStore.getState().toast(err, "error");
@@ -184,13 +195,13 @@ export function ContextBar() {
             </button>
             <button
               className="btn sm ghost"
-              title="Redwork: every line sewn exactly twice, out and back — one path without jumps that ends where it began (Ink/Stitch redwork)"
+              title="Out-and-back (redwork): sews every line twice in one continuous path without jumps, ending where it started"
               onClick={() => {
                 const err = autoRouteSelection(true);
                 if (err) useStore.getState().toast(err, "error");
               }}
             >
-              Redwork
+              Out &amp; back
             </button>
             <div className="vsep" />
           </>
@@ -200,7 +211,7 @@ export function ContextBar() {
           {TYPES.map((t) => (
             <button
               key={t.id}
-              title={`Make all ${t.title.toLowerCase()}`}
+              title={`Switch all selected objects to ${t.title.toLowerCase()}`}
               className={sel.every((o) => o.stitch.type === t.id) ? "on" : ""}
               onClick={() => {
                 useStore.getState().checkpoint();
@@ -224,25 +235,32 @@ export function ContextBar() {
       </span>
       <div className="seg" role="group" aria-label="Stitch type">
         {TYPES.map((t) => (
-          <button key={t.id} title={t.title} className={st.type === t.id ? "on" : ""} onClick={() => updateStitch(o.id, { type: t.id })}>
+          <button key={t.id} title={t.tip} className={st.type === t.id ? "on" : ""} onClick={() => updateStitch(o.id, { type: t.id })}>
             {t.icon}
           </button>
         ))}
       </div>
       {st.type === "fill" && (
         <>
-          <label className="ctx-field" title="Fill angle">
+          <label className="ctx-field" title="Fill angle — direction of the stitch rows (changes how light reflects off the thread; press [ or ] to nudge)">
             <StitchAngle size={13} />
             <span className="sr-only">Fill angle</span>
             <Num value={st.angle} onChange={(v) => updateStitch(o.id, { angle: normAngle(v) })} unit="°" step={5} digits={1} />
           </label>
-          <label className="ctx-field" title="Row spacing">
+          <label className="ctx-field" title="Row spacing — distance between fill rows (smaller is denser and covers more fabric; larger is lighter)">
             <RowSpacing size={13} />
             <span className="sr-only">Row spacing</span>
             <Num value={st.rowSpacing} onChange={(v) => updateStitch(o.id, { rowSpacing: v })} unit="mm" step={0.05} min={0.1} />
           </label>
           <div className="vsep" />
-          <div className="seg" title={st.underlayAuto ? "Underlay: automatic (by the shape and the fabric)" : "Underlay"}>
+          <div
+            className="seg"
+            title={
+              st.underlayAuto
+                ? "Underlay is automatic — foundation stitches chosen for this shape and fabric to prevent shifting"
+                : "Underlay — foundation stitches sewn first beneath the fill to steady the fabric"
+            }
+          >
             <button
               className={st.underlay || st.underlayAuto ? "on" : ""}
               onClick={() => updateStitch(o.id, st.underlay || st.underlayAuto ? { underlay: false, underlayAuto: false } : { underlay: true })}
@@ -255,25 +273,29 @@ export function ContextBar() {
       {st.type === "satin" && (
         <>
           {o.paths.length === 1 && (
-            <label className="ctx-field" title="Column width">
+            <label className="ctx-field" title="Satin column width — press [ or ] to nudge (keep under ~8 mm so stitches don't snag)">
               <MoveHorizontal size={13} />
               <span className="sr-only">Column width</span>
               <Num value={st.width} onChange={(v) => updateStitch(o.id, { width: v })} unit="mm" step={0.2} min={0.5} max={12} />
             </label>
           )}
-          <label className="ctx-field" title="Zig-zag spacing">
+          <label className="ctx-field" title="Zig-zag spacing — smaller packs stitches tighter for fuller shine; larger is lighter">
             <RowSpacing size={13} />
             <span className="sr-only">Zig-zag spacing</span>
             <Num value={st.spacing} onChange={(v) => updateStitch(o.id, { spacing: v })} unit="mm" step={0.05} min={0.1} />
           </label>
-          <label className="ctx-field" title="Pull compensation">
+          <label className="ctx-field" title="Pull compensation — widens the column slightly so thread tension doesn't pull it narrower than drawn">
             <PullCompensation size={13} />
             <span className="sr-only">Pull compensation</span>
             <Num value={st.pullComp} onChange={(v) => updateStitch(o.id, { pullComp: v })} unit="mm" step={0.05} />
           </label>
           <button
             className={`icon-btn ${st.reverse ? "on" : ""}`}
-            title={st.reverse ? "Direction reversed (click to restore)" : "Reverse direction"}
+            title={
+              st.reverse
+                ? "Sewing direction reversed — click to stitch from the original start"
+                : "Reverse sewing direction — stitch from the other end to shorten jump threads"
+            }
             aria-pressed={!!st.reverse}
             onClick={() => updateStitch(o.id, { reverse: !st.reverse })}
           >
@@ -283,23 +305,31 @@ export function ContextBar() {
       )}
       {st.type === "running" && (
         <>
-          <label className="ctx-field" title="Stitch length">
+          <label className="ctx-field" title="Stitch length — shorter follows tight curves smoothly, longer sews faster">
             <StitchLength size={13} />
             <span className="sr-only">Stitch length</span>
             <Num value={st.length} onChange={(v) => updateStitch(o.id, { length: v })} unit="mm" step={0.1} min={0.5} max={6} />
           </label>
-          <div className="seg" title="Passes along the line">
-            <button className={st.beanRepeats < 2 ? "on" : ""} title="Single running stitch" onClick={() => updateStitch(o.id, { beanRepeats: 0 })}>
+          <div className="seg" title="Number of thread passes along the line">
+            <button
+              className={st.beanRepeats < 2 ? "on" : ""}
+              title="Single running stitch — crisp, fine outline"
+              onClick={() => updateStitch(o.id, { beanRepeats: 0 })}
+            >
               Run
             </button>
             <button
               className={st.beanRepeats >= 2 && st.beanRepeats < 4 ? "on" : ""}
-              title="Triple (bean) stitch"
+              title="Triple stitch — three passes per step for a bold, hand-stitched look"
               onClick={() => updateStitch(o.id, { beanRepeats: 2 })}
             >
               Triple
             </button>
-            <button className={st.beanRepeats >= 4 ? "on" : ""} title="Five passes — very bold line" onClick={() => updateStitch(o.id, { beanRepeats: 4 })}>
+            <button
+              className={st.beanRepeats >= 4 ? "on" : ""}
+              title="Heavy stitch — five passes per step for an extra-bold line"
+              onClick={() => updateStitch(o.id, { beanRepeats: 4 })}
+            >
               Heavy
             </button>
           </div>
@@ -307,7 +337,9 @@ export function ContextBar() {
       )}
       <ConvertMenuButton objects={sel} />
       <div className="spacer" />
-      <span className="stat">{statFor(o.id)}</span>
+      <span className="stat" title="Stitches generated for this object">
+        {statFor(o.id)}
+      </span>
     </div>
   );
 }
@@ -323,37 +355,37 @@ function statFor(id: string) {
 }
 
 const RAIL: ({ tool: Tool; title: string } | "-")[] = [
-  { tool: "select", title: "Select (V)" },
-  { tool: "pan", title: "Pan (H / Space)" },
-  { tool: "ruler", title: "Ruler (M)" },
-  { tool: "node", title: "Edit nodes (A)" },
-  { tool: "cut", title: "Cutter (C) — click a line to split it, drag across a fill to cut it where the line crosses it" },
+  { tool: "select", title: "Select (V) — move, resize, rotate and skew objects" },
+  { tool: "pan", title: "Pan (H or hold Space) — move around the canvas" },
+  { tool: "ruler", title: "Ruler (M) — drag to measure distance and angle in mm" },
+  { tool: "node", title: "Edit nodes (A) — move, add, delete or smooth shape points" },
+  { tool: "cut", title: "Cutter (C) — click a line to split it, or drag across a fill to cut it in two where the line crosses it" },
   {
     tool: "split",
-    title: "Split into satins (K): on a fill, drag cut lines across it and Alt-drag direction lines; Enter turns each part into a satin sewn that way",
+    title: "Split into satins (K) — drag cut lines across a fill and Alt-drag direction lines; Enter turns each part into a satin sewn that way",
   },
   "-",
-  { tool: "pen", title: "Pen (P) — click for corners, drag for curves; click first point to close" },
-  { tool: "curve", title: "Curvature (U) — click points, the path curves smoothly through them; double-click a point for a corner" },
-  { tool: "freehand", title: "Freehand (F)" },
-  { tool: "satin", title: "Satin column (S) — click / drag for curves, scroll or [ ] for width, Enter to finish" },
+  { tool: "pen", title: "Pen (P) — click for corners, drag for curves; click the first point to close" },
+  { tool: "curve", title: "Curvature (U) — click points and the path curves smoothly through them; double-click a point for a corner" },
+  { tool: "freehand", title: "Freehand (F) — sketch by hand with automatic curve smoothing" },
+  { tool: "satin", title: "Satin column (S) — draw borders and strokes; scroll or press [ ] for width, Enter to finish" },
   {
     tool: "guides",
     title:
-      "Stitch direction (D): drag across a satin to guide its stitch angle, drag an end to turn it, click a line and press Delete (or Alt-click) to delete it",
+      "Stitch direction (D) — drag across a satin column to steer its stitch angle; drag an end to turn it; select a line and press Delete (or Alt-click) to remove it",
   },
-  { tool: "rect", title: "Rectangle (R)" },
-  { tool: "ellipse", title: "Ellipse (E)" },
+  { tool: "rect", title: "Rectangle (R) — draw rectangles, polygons and stars" },
+  { tool: "ellipse", title: "Ellipse (E) — draw ellipses (hold Shift for a circle)" },
   "-",
-  { tool: "text", title: "Lettering (T): click to place, type, then drag the handles" },
-  { tool: "gradient", title: "Gradient (G): colour gradients, density gradients and colour blends — drag across a shape" },
-  { tool: "builder", title: "Shape builder (B): drag across overlapping regions to merge them, Alt to delete" },
+  { tool: "text", title: "Lettering (T) — click to place text in stitched embroidery fonts or regular fonts" },
+  { tool: "gradient", title: "Gradient (G) — drag across a fill for colour gradients, shading or two-colour blends" },
+  { tool: "builder", title: "Shape builder (B) — drag across overlapping shapes to merge regions, or hold Alt to delete" },
 ];
 
 function RailButton({ tool, title, on, onClick }: { tool: Tool; title: string; on: boolean; onClick: () => void }) {
   const Icon = TOOL_ICONS[tool];
   return (
-    <button className={`icon-btn ${on ? "on" : ""}`} title={title} aria-pressed={on} onClick={onClick}>
+    <button className={`icon-btn ${on ? "on" : ""}`} title={title} aria-label={title.split(" — ")[0]} aria-pressed={on} onClick={onClick}>
       <Icon size={17} />
     </button>
   );
@@ -373,13 +405,18 @@ export function ToolRail() {
         ),
       )}
       <div className="grp-sep" />
-      <button className="icon-btn" title="Import artwork or embroidery file" onClick={importFile}>
+      <button className="icon-btn" aria-label="Import" title="Import SVG artwork, an embroidery file or a picture" onClick={importFile}>
         <Import size={17} />
       </button>
-      <button className="icon-btn" title="Digitize a picture" onClick={() => setDialog("digitize")}>
+      <button className="icon-btn" aria-label="Auto-digitize" title="Auto-digitize a picture into embroidery stitches" onClick={() => setDialog("digitize")}>
         <Digitize size={17} />
       </button>
-      <button className="icon-btn" title="Thread colours" onClick={() => setDialog("threads")}>
+      <button
+        className="icon-btn"
+        aria-label="Thread colours"
+        title="Thread colours — match spools, manage My threads and merge similar colours"
+        onClick={() => setDialog("threads")}
+      >
         <Spool size={17} />
       </button>
     </nav>
@@ -392,7 +429,7 @@ function AutoSatinBar() {
     <>
       <button
         className="btn sm"
-        title="Auto-route satins: one sewing order through the selected satin columns — cut where the route turns, running underpaths hidden beneath them instead of jumps (Ink/Stitch auto-route satin columns). Running lines in the selection show where to travel."
+        title="Plan one continuous sewing order through the selected satin columns, hiding connecting travel lines underneath instead of leaving jumps (include running lines to guide where it travels)"
         onClick={() => {
           const err = autoRouteSatins();
           if (err) useStore.getState().toast(err, "error");
@@ -400,7 +437,12 @@ function AutoSatinBar() {
       >
         <Route size={13} /> Auto-route satins
       </button>
-      <button className="icon-btn" title="Options: trim, keep order, keep originals" onClick={() => openRoute("satin")}>
+      <button
+        className="icon-btn"
+        aria-label="Auto-route options"
+        title="Auto-route options — trims, keeping stitch order and keeping originals"
+        onClick={() => openRoute("satin")}
+      >
         <SlidersHorizontal size={14} />
       </button>
       <div className="vsep" />

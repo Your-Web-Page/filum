@@ -1,6 +1,5 @@
-// Cutwork: split cut lines for the cutwork needles (knives that each cut
-// in a range of directions), Ink/Stitch cutwork segmentation. The needle
-// ranges and colours are remembered.
+// Cutwork: split cut lines for cutwork needles (knives that each cut in a
+// range of directions). The needle ranges and colours are remembered.
 
 import { useState } from "react";
 import { CUTWORK_SECTORS, cutworkSegmentation, type CutworkSector } from "../lib/cutwork";
@@ -19,13 +18,23 @@ export function cutworkSettings(): { sectors: CutworkSector[]; sortByNeedle: boo
 export function runCutwork(ids: string[]) {
   const s = useStore.getState();
   const o = cutworkSettings();
+  if (!o.sectors.some((sec) => sec.start !== sec.end)) {
+    s.toast("All cutwork needles are off — set different start and end angles for at least one needle", "info");
+    return;
+  }
   const before = s.doc.objects.length;
+  const removed = o.keepOriginals ? 0 : s.doc.objects.filter((x) => ids.includes(x.id) && x.paths.length).length;
   s.commit((d) => cutworkSegmentation(d, ids, o.sectors, o));
-  const made = useStore.getState().doc.objects.length - before + (o.keepOriginals ? 0 : ids.length);
-  s.toast(`Cutwork: ${made} piece${made === 1 ? "" : "s"}, one colour per needle`);
+  const made = useStore.getState().doc.objects.length - before + removed;
+  if (made <= 0) {
+    s.toast("No cutwork pieces created — check that the needle angle ranges cover the selected lines", "info");
+    return;
+  }
+  s.toast(`Cutwork: ${made} piece${made === 1 ? "" : "s"}, one colour per needle`, "success");
 }
 
 export function CutworkSection({ o }: { o: DesignObject }) {
+  const selection = useStore((s) => s.selection);
   const [cfg, setCfg] = useState(cutworkSettings);
   const save = (next: typeof cfg) => {
     setCfg(next);
@@ -34,34 +43,72 @@ export function CutworkSection({ o }: { o: DesignObject }) {
   const setSector = (i: number, patch: Partial<CutworkSector>) => save({ ...cfg, sectors: cfg.sectors.map((s, k) => (k === i ? { ...s, ...patch } : s)) });
   if (o.stitch.type !== "running" || o.stitch.ripple) return null;
   const needle = o.stitch.cutworkNeedle;
+  const targetIds = selection.length ? selection : [o.id];
+  const count = targetIds.length;
+  const activeNeedles = cfg.sectors.filter((s) => s.start !== s.end).length;
+  const splitTitle = !activeNeedles
+    ? "Enable at least one needle by giving it different start and end angles"
+    : `${
+        cfg.keepOriginals
+          ? "Split by cut direction into one colour per knife — keeps the original line hidden"
+          : "Replaces the selected lines with cutwork pieces (turn on Keep original to keep a hidden copy; Undo restores them)"
+      }${needle ? `\nNote: this line is already a cutwork piece for needle ${needle}` : ""}`;
   return (
     <Section title="Cutwork" defaultOpen={!!needle}>
       {needle ? (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
-          Cut by needle {needle}.
+          Already a cutwork piece for needle {needle}. Splitting it again will subdivide it further — use Undo or re-split the hidden original instead.
         </p>
       ) : (
         <p className="hint" style={{ margin: "2px 0 6px" }}>
-          Split this line by direction for cutwork needles — each knife cuts in its own range of angles (overlapping ranges overlap the pieces).
+          Split cut lines by direction for cutwork knives — each needle cuts its own range of angles, using separate colours so the machine pauses for knife
+          swaps.
         </p>
       )}
-      {cfg.sectors.map((s, i) => (
-        <Row key={i} label={`Needle ${i + 1}`} title="Angles this knife cuts (0–180°; the same start and end leaves the needle out)">
-          <span className="dz-inline">
-            <input type="color" value={s.color} onChange={(e) => setSector(i, { color: e.target.value })} />
-            <Num value={s.start} step={1} min={0} max={180} digits={0} unit="°" onChange={(v) => setSector(i, { start: Math.round(v) })} />
-            <Num value={s.end} step={1} min={0} max={180} digits={0} unit="°" onChange={(v) => setSector(i, { end: Math.round(v) })} />
-          </span>
-        </Row>
-      ))}
-      <Row label="By needle" title="Sew all pieces of one needle together (fewer needle changes)">
+      {cfg.sectors.map((s, i) => {
+        const off = s.start === s.end;
+        return (
+          <Row
+            key={i}
+            label={`Needle ${i + 1}`}
+            title={
+              off
+                ? "Needle disabled (start angle equals end angle) — change either angle to include this knife"
+                : "Angle range this knife cuts (0–180°). Overlapping ranges overlap pieces cleanly; equal start and end disables the needle"
+            }
+          >
+            <span className="dz-inline" style={off ? { opacity: 0.45 } : undefined}>
+              <input
+                type="color"
+                value={s.color}
+                aria-label={`Needle ${i + 1} colour`}
+                title="Colour assigned to this needle — machines use colour changes to pause so you can swap cutwork knives"
+                onChange={(e) => setSector(i, { color: e.target.value })}
+              />
+              <span title="Start angle (0–180°) of this knife's cutting range">
+                <Num value={s.start} step={1} min={0} max={180} digits={0} unit="°" onChange={(v) => setSector(i, { start: Math.round(v) })} />
+              </span>
+              <span className="stat">to</span>
+              <span title="End angle (0–180°) of this knife's cutting range — smaller than start wraps past 180°">
+                <Num value={s.end} step={1} min={0} max={180} digits={0} unit="°" onChange={(v) => setSector(i, { end: Math.round(v) })} />
+              </span>
+              {off && (
+                <span className="stat" title="Start equals end — this needle is skipped">
+                  off
+                </span>
+              )}
+            </span>
+          </Row>
+        );
+      })}
+      <Row label="Group by needle" title="Cut every piece for one knife before switching to the next — minimises knife swaps at the machine">
         <Toggle on={cfg.sortByNeedle} onChange={(v) => save({ ...cfg, sortByNeedle: v })} />
       </Row>
-      <Row label="Keep original" title="Keep the line (hidden) to split it again">
+      <Row label="Keep original" title="Keep a hidden copy of the original line so you can adjust needle angles and split it again">
         <Toggle on={cfg.keepOriginals} onChange={(v) => save({ ...cfg, keepOriginals: v })} />
       </Row>
-      <button className="btn sm" onClick={() => runCutwork(useStore.getState().selection.length ? useStore.getState().selection : [o.id])}>
-        Split for cutwork needles
+      <button className="btn sm" disabled={!activeNeedles} title={splitTitle} onClick={() => runCutwork(targetIds)}>
+        {count === 1 ? "Split line for cutwork" : `Split ${count} lines for cutwork`}
       </button>
     </Section>
   );

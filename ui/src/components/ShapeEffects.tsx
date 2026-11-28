@@ -8,7 +8,7 @@ import { syncGradientGeometry } from "../lib/gradient";
 import { nodeCount, simplifyForStitching } from "../lib/stitchSimplify";
 import { flattenSubPath } from "../lib/bezier";
 import { objectBounds, unionBoxes } from "../lib/geometry";
-import { applyEffect, DEFAULT_EFFECTS, WARPS, type Box, type EffectId, type EffectParams } from "../lib/shapeOps";
+import { applyEffect, DEFAULT_EFFECTS, WARPS, type Box, type EffectId, type EffectParams, type WarpStyle } from "../lib/shapeOps";
 import { useStore } from "../store";
 import type { DesignObject, StitchDocument, SubPath } from "../types";
 import { Dialog, Row, Seg, Slider, Toggle } from "./ui";
@@ -24,20 +24,38 @@ export function openEffect(id: EffectId) {
 }
 
 export const EFFECTS: { id: EffectId; label: string; title: string }[] = [
-  { id: "corners", label: "Round corners", title: "Round, inverted (scalloped) or chamfered corners" },
-  { id: "pucker", label: "Pucker & bloat", title: "Pull anchors in and push curves out (bloat), or the reverse (pucker)" },
-  { id: "zigzag", label: "Zig-zag", title: "Ridges along the path — sharp or wavy" },
-  { id: "roughen", label: "Roughen", title: "Random jagged or wobbly edges" },
-  { id: "twist", label: "Twist", title: "Rotate more at the centre than at the edges" },
-  { id: "warp", label: "Warp", title: "Envelope warps: arc, arch, bulge, flag, wave, fish, rise, inflate, squeeze" },
+  { id: "corners", label: "Round corners", title: "Round, scalloped (inverted) or flat bevelled (chamfered) corners" },
+  { id: "pucker", label: "Pucker & bloat", title: "Push curves out into puffs (bloat), or pull them inwards into points (pucker)" },
+  { id: "zigzag", label: "Zig-zag", title: "Add regular sharp or wavy ridges along the path" },
+  { id: "roughen", label: "Roughen", title: "Add random jagged or wobbly edges for a hand-drawn look" },
+  { id: "twist", label: "Twist", title: "Swirl the shape more at the centre than at the outer edges" },
+  { id: "warp", label: "Warp", title: "Bend the shape into an arc, arch, bulge, flag, wave, fish, rise, inflate or squeeze" },
   {
     id: "simplify",
     label: "Simplify",
-    title: "Fit clean curves: fewer anchor points, straight runs as lines, corners kept (tidy up traced or imported paths)",
+    title: "Fit clean curves with fewer anchor points while keeping straight lines and crisp corners — tidies up traced or imported paths",
   },
-  { id: "smooth", label: "Smooth", title: "Turn corners into smooth curves" },
-  { id: "anchors", label: "Add anchors", title: "Split every segment (more points to edit or distort)" },
+  { id: "smooth", label: "Smooth", title: "Turn sharp corners into flowing curves" },
+  { id: "anchors", label: "Add anchors", title: "Split every segment in half to add anchor points for finer editing or distortion" },
 ];
+
+const CORNER_STYLES: { id: "round" | "inverted" | "chamfer"; label: string; title: string }[] = [
+  { id: "round", label: "Round", title: "Smooth circular curve at each corner" },
+  { id: "inverted", label: "Inverted", title: "Inward-curving scalloped notch at each corner" },
+  { id: "chamfer", label: "Chamfer", title: "Flat bevelled corner cut straight across the tip" },
+];
+
+const WARP_TITLES: Record<WarpStyle, string> = {
+  arc: "Arc — bends the shape like a fan, curving one side more than the other",
+  arch: "Arch — curves the whole shape smoothly into an arch",
+  bulge: "Bulge — swells the middle outwards (or pinches it inwards with negative bend)",
+  flag: "Flag — ripples the shape in an S-wave like a waving banner",
+  wave: "Wave — pinches and swells in an alternating wave along the shape",
+  fish: "Fish — flares one end wide while tapering the other",
+  rise: "Rise — lifts one side smoothly upwards like a ribbon",
+  inflate: "Inflate — puffs the centre outwards in all directions like a pillow",
+  squeeze: "Squeeze — pulls the middle inwards into a waist",
+};
 
 function loadParams(): EffectParams {
   try {
@@ -149,7 +167,7 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
       wide
       footer={
         <>
-          <label className="fx-preview">
+          <label className="fx-preview" title="Preview the effect live on the canvas before applying">
             <Toggle on={preview} onChange={setPreview} /> Preview
           </label>
           <span className="stat">
@@ -159,7 +177,12 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!orig.length} onClick={apply}>
+          <button
+            className="btn primary"
+            disabled={!orig.length}
+            title={!orig.length ? "Select one or more shapes first" : "Apply effect to selected shapes (one undo step)"}
+            onClick={apply}
+          >
             Apply
           </button>
         </>
@@ -185,49 +208,49 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
             <p className="hint">{EFFECTS.find((e) => e.id === id)?.title}.</p>
             {id === "corners" && (
               <>
-                <Row label="Style">
+                <Row label="Style" title="Corner shape applied at sharp bends">
                   <div className="seg">
-                    {(["round", "inverted", "chamfer"] as const).map((k) => (
-                      <button key={k} className={p.corners.style === k ? "on" : ""} onClick={() => set("corners", { style: k })}>
-                        {k === "round" ? "Round" : k === "inverted" ? "Inverted" : "Chamfer"}
+                    {CORNER_STYLES.map((cs) => (
+                      <button key={cs.id} title={cs.title} className={p.corners.style === cs.id ? "on" : ""} onClick={() => set("corners", { style: cs.id })}>
+                        {cs.label}
                       </button>
                     ))}
                   </div>
                 </Row>
-                <Row label="Radius">
+                <Row label="Radius" title="Size of the rounded, scalloped or bevelled corner cut">
                   <Slider min={0} max={30} step={0.1} unit="mm" value={p.corners.radius} onChange={(v) => set("corners", { radius: v })} />
                 </Row>
-                <Row label="Only corners over" title="Corners that turn less than this stay as they are">
+                <Row label="Only corners over" title="Corners turning less sharply than this stay untouched">
                   <Slider min={1} max={170} step={1} digits={0} unit="°" value={p.corners.minTurn} onChange={(v) => set("corners", { minTurn: v })} />
                 </Row>
-                <p className="hint">Tip: with the node tool (A), drag the corner widgets to round single corners.</p>
+                <p className="hint">Tip: with the Node tool (A), drag individual corner widgets to round a single corner.</p>
               </>
             )}
             {id === "pucker" && (
               <>
-                <Row label="Amount" title="Negative: pucker (star-like) · positive: bloat (puffy)">
+                <Row label="Amount" title="Negative pulls points inwards (star-like pucker); positive pushes curves outwards (puffy bloat)">
                   <Slider min={-100} max={100} step={1} digits={0} unit="%" value={p.pucker.amount} onChange={(v) => set("pucker", { amount: v })} />
                 </Row>
-                <Row label="Extra points" title="Anchor points added per segment first (more petals)">
+                <Row label="Extra points" title="Anchor points inserted per segment first — adds more petals or spikes">
                   <Slider min={0} max={6} step={1} digits={0} value={p.pucker.detail} onChange={(v) => set("pucker", { detail: Math.round(v) })} />
                 </Row>
               </>
             )}
             {id === "zigzag" && (
               <>
-                <Row label="Size">
+                <Row label="Size" title="Height of each ridge extending outwards from the path">
                   <Slider min={0.1} max={10} step={0.1} unit="mm" value={p.zigzag.size} onChange={(v) => set("zigzag", { size: v })} />
                 </Row>
-                <Row label="Ridges / segment">
+                <Row label="Ridges / segment" title="Number of peaks and valleys placed along each path segment">
                   <Slider min={1} max={40} step={1} digits={0} value={p.zigzag.ridges} onChange={(v) => set("zigzag", { ridges: Math.round(v) })} />
                 </Row>
-                <Row label="Points">
+                <Row label="Points" title="Choose wavy rounded peaks or crisp pointed zig-zag teeth">
                   <Seg
                     value={!!p.zigzag.smooth}
                     options={
                       [
-                        [true, "Smooth"],
-                        [false, "Corner"],
+                        [true, "Smooth", "Smooth, wavy ridges"],
+                        [false, "Corner", "Sharp, pointed zig-zag corners"],
                       ] as const
                     }
                     onChange={(v) => set("zigzag", { smooth: v })}
@@ -237,33 +260,33 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
             )}
             {id === "roughen" && (
               <>
-                <Row label="Size">
+                <Row label="Size" title="Maximum random displacement distance from the original edge">
                   <Slider min={0.1} max={6} step={0.1} unit="mm" value={p.roughen.size} onChange={(v) => set("roughen", { size: v })} />
                 </Row>
-                <Row label="Detail" title="Points per centimetre">
+                <Row label="Detail" title="Number of roughened points added per centimetre of path">
                   <Slider min={0.5} max={20} step={0.5} unit="/cm" value={p.roughen.detail} onChange={(v) => set("roughen", { detail: v })} />
                 </Row>
-                <Row label="Points">
+                <Row label="Points" title="Choose soft wobbly curves or sharp jagged edges">
                   <Seg
                     value={!!p.roughen.smooth}
                     options={
                       [
-                        [true, "Smooth"],
-                        [false, "Corner"],
+                        [true, "Smooth", "Soft, wobbly hand-drawn curves"],
+                        [false, "Corner", "Sharp, jagged torn corners"],
                       ] as const
                     }
                     onChange={(v) => set("roughen", { smooth: v })}
                   />
                 </Row>
-                <Row label="Variation">
-                  <button className="btn sm" onClick={() => set("roughen", { seed: (p.roughen.seed % 9973) + 1 })}>
+                <Row label="Variation" title="Generate a different random edge pattern using the same size and detail">
+                  <button className="btn sm" title="Pick a new random edge variation" onClick={() => set("roughen", { seed: (p.roughen.seed % 9973) + 1 })}>
                     Shuffle
                   </button>
                 </Row>
               </>
             )}
             {id === "twist" && (
-              <Row label="Angle">
+              <Row label="Angle" title="How far the centre twists relative to the outer edges — positive twists clockwise, negative counter-clockwise">
                 <Slider min={-360} max={360} step={1} digits={0} unit="°" value={p.twist.angle} onChange={(v) => set("twist", { angle: v })} />
               </Row>
             )}
@@ -271,7 +294,7 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
               <>
                 <div className="fx-warps">
                   {WARPS.map((w) => (
-                    <button key={w.id} className={p.warp.style === w.id ? "on" : ""} onClick={() => set("warp", { style: w.id })}>
+                    <button key={w.id} title={WARP_TITLES[w.id]} className={p.warp.style === w.id ? "on" : ""} onClick={() => set("warp", { style: w.id })}>
                       <svg viewBox="0 0 32 32">
                         <path d={thumbPath("warp", { ...p.warp, style: w.id, bend: 50 })} />
                       </svg>
@@ -279,16 +302,16 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
                     </button>
                   ))}
                 </div>
-                <Row label="Bend">
+                <Row label="Bend" title="Strength and direction of the warp — negative bends in the opposite direction">
                   <Slider min={-100} max={100} step={1} digits={0} unit="%" value={p.warp.bend} onChange={(v) => set("warp", { bend: v })} />
                 </Row>
-                <Row label="Direction">
+                <Row label="Direction" title="Axis the warp bends along">
                   <Seg
                     value={!!p.warp.vertical}
                     options={
                       [
-                        [false, "Horizontal"],
-                        [true, "Vertical"],
+                        [false, "Horizontal", "Bend across the width of the shape"],
+                        [true, "Vertical", "Bend along the height of the shape"],
                       ] as const
                     }
                     onChange={(v) => set("warp", { vertical: v })}
@@ -298,29 +321,29 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
             )}
             {id === "simplify" && (
               <>
-                <Row label="Tolerance" title="How far the curve may move (mm)">
+                <Row label="Tolerance" title="How far the simplified curve may stray from the original path — higher removes more points">
                   <Slider min={0.02} max={3} step={0.02} unit="mm" value={p.simplify.tolerance} onChange={(v) => set("simplify", { tolerance: v })} />
                 </Row>
-                <Row label="Corner angle" title="Turns sharper than this stay corners">
+                <Row label="Corner angle" title="Turns sharper than this stay crisp corners instead of being rounded">
                   <Slider min={10} max={170} step={1} digits={0} unit="°" value={p.simplify.corner} onChange={(v) => set("simplify", { corner: v })} />
                 </Row>
-                <Row label="Straight lines" title="Straight runs become straight segments (logos, lettering)">
+                <Row label="Straight lines" title="Keep flat stretches as straight segments (ideal for logos and lettering)">
                   <Toggle on={p.simplify.lines ?? true} onChange={(v) => set("simplify", { lines: v })} />
                 </Row>
               </>
             )}
             {id === "smooth" && (
               <>
-                <Row label="Tension">
+                <Row label="Tension" title="How tightly smoothed curves hug the original path — lower is softer, higher is tighter">
                   <Slider min={0.2} max={1.6} step={0.05} value={p.smooth.tension} onChange={(v) => set("smooth", { tension: v })} />
                 </Row>
-                <Row label="Keep corners over" title="Corners turning more than this stay sharp (180° = smooth all)">
+                <Row label="Keep corners over" title="Corners turning more sharply than this stay sharp (180° smooths all corners)">
                   <Slider min={10} max={180} step={1} digits={0} unit="°" value={p.smooth.keep} onChange={(v) => set("smooth", { keep: v })} />
                 </Row>
               </>
             )}
             {id === "anchors" && (
-              <Row label="Times" title="Each pass splits every segment in half">
+              <Row label="Times" title="Each pass splits every path segment in half, doubling the anchor points">
                 <Slider min={1} max={4} step={1} digits={0} value={p.anchors.times} onChange={(v) => set("anchors", { times: Math.round(v) })} />
               </Row>
             )}
@@ -389,5 +412,5 @@ export function lineAsFillGuide() {
       .map((o) => (o.id === fill.id && o.stitch.type === "fill" ? { ...o, stitch: { ...o.stitch, method: "guided" as const, guide } } : o)),
   }));
   s.select([fill.id]);
-  s.toast("Guided fill: the rows follow the line");
+  s.toast("Guided fill applied — the open line became the fill's guide (Undo restores it)", "success");
 }

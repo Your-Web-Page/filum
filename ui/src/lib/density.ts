@@ -5,7 +5,7 @@
 //   covering fill or satin is too open and the fabric shows, green normal,
 //   amber heavy, red / magenta beyond what the fabric takes.
 // - Needle holes per mm²: perforation (the common 10 / 17 / 25 tiers,
-//   Ink/Stitch's 0.5 mm neighbourhood), what tears sheer fabric and leather.
+//   0.5 mm neighbourhood), what tears sheer fabric and leather.
 // - Stiffness: thread weight added to the fabric (g/m²) against the fabric's
 //   own weight — where a light fabric turns into a board.
 //
@@ -18,9 +18,17 @@ import { FABRICS } from "../generated/engine";
 export type DensityMode = "coverage" | "holes" | "stiffness";
 
 export const DENSITY_MODES: { id: DensityMode; label: string; title: string }[] = [
-  { id: "coverage", label: "Coverage", title: "Layers of thread: 1 = the fabric just covered (40 wt rows every 0.25 mm, Ink/Stitch's default fill)" },
-  { id: "holes", label: "Needle holes", title: "Needle penetrations per mm² — what perforates and tears delicate fabric" },
-  { id: "stiffness", label: "Stiffness", title: "Weight of thread added to the fabric (top + bobbin) against the fabric's own weight" },
+  {
+    id: "coverage",
+    label: "Coverage",
+    title: "Layers of thread: 1 = the fabric just covered (standard 40 wt fill with 0.25 mm row spacing). Blue means fabric may show through.",
+  },
+  { id: "holes", label: "Needle holes", title: "Needle penetrations per mm² — high counts perforate and tear delicate fabric or leather" },
+  {
+    id: "stiffness",
+    label: "Stiffness",
+    title: "Thread weight added (top + bobbin) relative to the fabric's own weight — 1× fabric doubles the weight and can make light fabrics feel stiff",
+  },
 ];
 
 type RGBA = [number, number, number, number];

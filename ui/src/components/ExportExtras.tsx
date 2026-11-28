@@ -1,6 +1,5 @@
-// Export dialog building blocks: frame out on stops (Ink/Stitch stop
-// position), repeats (Ink/Stitch ZIP "panelization"), picture options (PNG
-// realistic / simple) with a live preview, and the file list of a ZIP.
+// Export dialog building blocks: frame out on stops, repeats (grid of copies),
+// picture options (PNG realistic / simple) with a live preview, and the file list of a ZIP.
 
 import { FileArchive, Image as ImageIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,7 +12,7 @@ import type { ExportOptions, PlanData } from "../types";
 import { Num } from "./ui";
 import "../output.css";
 
-/** Ink/Stitch "stop position": where the frame moves before every stop. */
+/** Where the frame moves before every stop so the user can place appliqué fabric or foam. */
 export function StopPositionChoice({ stops }: { stops: number }) {
   const at = useStore((s) => s.doc.options?.stopPosition);
   const hoop = useStore((s) => s.doc.hoop);
@@ -21,27 +20,25 @@ export function StopPositionChoice({ stops }: { stops: number }) {
   const set = (p: [number, number] | undefined) => commit((d) => ({ ...d, options: { ...(d.options ?? defaultDesignOptions()), stopPosition: p } }));
   return (
     <>
-      <h4 title="Ink/Stitch stop position (frame out): before every stop the frame moves the design away from the needle, so you can place appliqué fabric or foam, then it comes back">
-        Frame out on stops
-      </h4>
+      <h4 title="Before every stop, move the hoop away from the needle so you can place appliqué fabric or foam, then return to stitch">Frame out on stops</h4>
       <div className="seg seg-full">
-        <button className={!at ? "on" : ""} onClick={() => set(undefined)} title="The frame stays where the stop happens">
+        <button className={!at ? "on" : ""} onClick={() => set(undefined)} title="Keep the hoop in place when a stop happens">
           Stay
         </button>
         <button
           className={at ? "on" : ""}
           onClick={() => set(at ?? [+(hoop.width / 2).toFixed(1), 0])}
-          title="The needle goes to this point of the hoop before every stop: by default the top centre, which brings the design towards you"
+          title="Move the needle to this hoop coordinate before every stop — top centre by default, bringing the hoop towards you"
         >
           Move to point
         </button>
       </div>
       {at && (
         <div className="xp-origin">
-          <label className="ctx-field">
+          <label className="ctx-field" title="Horizontal stop position in hoop coordinates (mm from left edge)">
             X <Num value={at[0]} unit="mm" step={1} onChange={(v) => set([v, at[1]])} />
           </label>
-          <label className="ctx-field">
+          <label className="ctx-field" title="Vertical stop position in hoop coordinates (mm from top edge)">
             Y <Num value={at[1]} unit="mm" step={1} onChange={(v) => set([at[0], v])} />
           </label>
         </div>
@@ -49,7 +46,7 @@ export function StopPositionChoice({ stops }: { stops: number }) {
       {at && (
         <p className="hint">
           {stops
-            ? `${stops} stop${stops === 1 ? "" : "s"}: the needle goes to ${at[0].toFixed(0)}, ${at[1].toFixed(0)} mm (hoop coordinates) before each.`
+            ? `${stops} stop${stops === 1 ? "" : "s"}: the needle moves to ${at[0].toFixed(0)}, ${at[1].toFixed(0)} mm (hoop coordinates) before each.`
             : "The design has no stops yet (Stop after, appliqué) — nothing changes."}
         </p>
       )}
@@ -57,51 +54,50 @@ export function StopPositionChoice({ stops }: { stops: number }) {
   );
 }
 
-/** Ink/Stitch ZIP "panelization": the design repeated in a grid. */
+/** Repeat the design in a grid inside one stitch file. */
 export function RepeatOptions({ opts, set, width, height }: { opts: ExportOptions; set: (o: ExportOptions) => void; width: number; height: number }) {
   const xr = opts.xRepeats ?? 1;
   const yr = opts.yRepeats ?? 1;
   const on = xr > 1 || yr > 1;
+  const overlaps = (Math.abs(opts.xSpacing ?? 100) < width && xr > 1) || (Math.abs(opts.ySpacing ?? 100) < height && yr > 1);
   return (
     <>
-      <h4 title="Ink/Stitch panelization: the design several times side by side and below each other in one file — for patches and labels sewn in one hooping">
+      <h4 title="Repeat the design side by side and below each other in one stitch file — ideal for sewing multiple patches or labels in one hooping">
         Repeats
       </h4>
       <div className="xp-repeat">
-        <label className="ctx-field" title="Copies side by side (Ink/Stitch horizontal repeats)">
+        <label className="ctx-field" title="Number of copies across (columns)">
           ↔ <Num value={xr} step={1} min={1} max={20} digits={0} onChange={(v) => set({ ...opts, xRepeats: Math.round(v) })} />
         </label>
-        <label className="ctx-field" title="Distance from one copy to the next, left edge to left edge (Ink/Stitch horizontal spacing)">
-          <Num value={opts.xSpacing ?? 100} unit="mm" step={1} min={-1000} max={1000} onChange={(v) => set({ ...opts, xSpacing: v })} />
+        <label className="ctx-field" title="Horizontal pitch: distance from one copy to the next, left edge to left edge">
+          Step <Num value={opts.xSpacing ?? 100} unit="mm" step={1} min={-1000} max={1000} onChange={(v) => set({ ...opts, xSpacing: v })} />
         </label>
-        <label className="ctx-field" title="Copies below each other (Ink/Stitch vertical repeats)">
+        <label className="ctx-field" title="Number of copies down (rows)">
           ↕ <Num value={yr} step={1} min={1} max={20} digits={0} onChange={(v) => set({ ...opts, yRepeats: Math.round(v) })} />
         </label>
-        <label className="ctx-field" title="Distance from one copy to the next, top edge to top edge (Ink/Stitch vertical spacing)">
-          <Num value={opts.ySpacing ?? 100} unit="mm" step={1} min={-1000} max={1000} onChange={(v) => set({ ...opts, ySpacing: v })} />
+        <label className="ctx-field" title="Vertical pitch: distance from one copy to the next, top edge to top edge">
+          Step <Num value={opts.ySpacing ?? 100} unit="mm" step={1} min={-1000} max={1000} onChange={(v) => set({ ...opts, ySpacing: v })} />
         </label>
       </div>
       <p className="hint">
         {on ? (
           <>
             {xr * yr} copies · each colour sews all copies before the next colour
-            {(Math.abs(opts.xSpacing ?? 100) < width && xr > 1) || (Math.abs(opts.ySpacing ?? 100) < height && yr > 1)
-              ? " · the copies overlap: spacing below the design size"
-              : ""}
             {" · "}
             <button className="link" onClick={() => set({ ...opts, xRepeats: 1, yRepeats: 1 })}>
               Reset
             </button>
           </>
         ) : (
-          "1 × 1: the design once."
+          "1 × 1: exports the design once."
         )}
       </p>
+      {overlaps && <p className="hint warn">Copies overlap — increase the step distance above the design size.</p>}
     </>
   );
 }
 
-/** PNG options (Ink/Stitch: DPI, simple line width) and the background. */
+/** PNG picture options (DPI, simple line width) and background. */
 export function PictureOptionsPanel({ kinds, pics, set }: { kinds: string[]; pics: PictureSettings; set: (p: PictureSettings) => void }) {
   const realistic = kinds.includes("png_realistic");
   const simple = kinds.includes("png_simple");
@@ -111,7 +107,10 @@ export function PictureOptionsPanel({ kinds, pics, set }: { kinds: string[]; pic
     [600, "600"],
   ];
   const dpiRow = (value: number, put: (v: number) => void, label: string) => (
-    <label className="xp-dpi" title="Pixels per inch: 300 prints sharp at the real size; 150 for screens and e-mail (Ink/Stitch DPI, 100–2000)">
+    <label
+      className="xp-dpi"
+      title="Resolution in pixels per inch (100–2000 dpi) — 300 dpi prints sharp at actual size; 150 dpi is plenty for screens and email"
+    >
       <span>{label}</span>
       <div className="seg">
         {dpis.map(([v, l]) => (
@@ -129,17 +128,17 @@ export function PictureOptionsPanel({ kinds, pics, set }: { kinds: string[]; pic
       {realistic && dpiRow(pics.dpiRealistic, (v) => set({ ...pics, dpiRealistic: v }), simple ? "Realistic" : "Resolution")}
       {simple && dpiRow(pics.dpiSimple, (v) => set({ ...pics, dpiSimple: v }), realistic ? "Simple" : "Resolution")}
       {simple && (
-        <label className="xp-dpi" title="Width of the stitch lines in the simple picture (Ink/Stitch line width, 0.3 mm)">
+        <label className="xp-dpi" title="Thickness of the stitch lines in the simple picture (default 0.3 mm)">
           <span>Line width</span>
           <Num value={pics.lineWidth} unit="mm" step={0.05} min={0.01} max={5} onChange={(v) => set({ ...pics, lineWidth: v })} />
         </label>
       )}
-      <div className="seg seg-full" title="Behind the stitches">
+      <div className="seg seg-full" title="Background behind the stitches">
         {(
           [
-            ["transparent", "Transparent", "No background — place it on anything (Ink/Stitch)"],
-            ["white", "White", "A white background"],
-            ["fabric", "Fabric", "The fabric colour of the realistic view"],
+            ["transparent", "Transparent", "No background — easy to place over mock-ups or product photos"],
+            ["white", "White", "Solid white background"],
+            ["fabric", "Fabric", "Uses the current fabric colour from Realistic view"],
           ] as const
         ).map(([v, l, t]) => (
           <button key={v} className={pics.background === v ? "on" : ""} title={t} onClick={() => set({ ...pics, background: v })}>
@@ -157,13 +156,23 @@ export function PicturePreview({ kind, pics, opts }: { kind: string; pics: Pictu
   const fabricColor = useStore((s) => s.fabricColor);
   const ref = useRef<HTMLDivElement>(null);
   const [plan, setPlan] = useState<PlanData | null>(null);
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
     let live = true;
+    setLoading(true);
     const t = setTimeout(() => {
       engine
         .exportPlan(doc, opts)
-        .then((p) => live && setPlan(p))
-        .catch(() => live && setPlan(null));
+        .then((p) => {
+          if (!live) return;
+          setPlan(p);
+          setLoading(false);
+        })
+        .catch(() => {
+          if (!live) return;
+          setPlan(null);
+          setLoading(false);
+        });
     }, 150);
     return () => {
       live = false;
@@ -175,7 +184,11 @@ export function PicturePreview({ kind, pics, opts }: { kind: string; pics: Pictu
   const size = useMemo(() => (plan ? pictureSize(plan, { dpi }) : null), [plan, dpi]);
   useEffect(() => {
     const box = ref.current;
-    if (!box || !plan || !size) return;
+    if (!box) return;
+    if (!plan || !size) {
+      box.replaceChildren();
+      return;
+    }
     // the preview at about the box size, line width to scale
     const f = Math.min(1, 560 / Math.max(size.w, size.h));
     const c = renderPicture(plan, {
@@ -193,7 +206,12 @@ export function PicturePreview({ kind, pics, opts }: { kind: string; pics: Pictu
     <div className="xp-pic">
       <div className={`xp-pic-box ${pics.background === "transparent" ? "checker" : ""}`} ref={ref} />
       <p className="hint">
-        <ImageIcon size={12} /> {size ? `${size.w.toLocaleString()} × ${size.h.toLocaleString()} px at ${dpi} dpi` : "Nothing to show yet"}
+        <ImageIcon size={12} />{" "}
+        {loading
+          ? "Rendering preview…"
+          : size
+            ? `${size.w.toLocaleString()} × ${size.h.toLocaleString()} px at ${dpi} dpi`
+            : "Nothing to preview — the design has no stitches yet."}
         {size && Math.max(size.w, size.h) > 16000 && " — scaled down to 16,000 px"}
       </p>
     </div>
@@ -219,7 +237,7 @@ export function ZipFileList({ targets, name, onRemove }: { targets: string[]; na
             <span className="stat">
               {isPicture(t) ? "picture" : t === "threadlist" ? "thread list" : t === "svg" ? "Ink/Stitch SVG" : t === "filum" ? "project" : "stitch file"}
             </span>
-            <button className="mini" title="Leave out" onClick={() => onRemove(t)}>
+            <button className="mini" title="Remove from ZIP" aria-label={`Remove ${targetFileName(t, name, true)} from ZIP`} onClick={() => onRemove(t)}>
               ×
             </button>
           </div>

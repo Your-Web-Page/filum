@@ -1,6 +1,6 @@
-// Knockdown (laydown stitch; knockdown fill in Ink/Stitch): a light net sewn
-// first that flattens the pile of towels, fleece and fur so the embroidery
-// doesn't sink in. One tool, two scopes:
+// Knockdown (laydown stitch): a light netting sewn first that flattens the pile
+// of towels, fleece and faux fur so the embroidery doesn't sink in. One tool,
+// two scopes:
 //
 // - Whole design: automatic — the engine lays the net under everything and it
 //   follows every edit (a design setting, saved with the design).
@@ -32,23 +32,24 @@ const loadSelection = (): KnockdownSelectionOptions => {
   return loadMerged(KEY, DEFAULT_KNOCKDOWN);
 };
 
-const JOINS: [JoinStyle, string][] = [
-  ["round", "Round"],
-  ["mitre", "Mitre"],
-  ["bevel", "Bevel"],
+const JOINS: [JoinStyle, string, string][] = [
+  ["round", "Round", "Rounded outer corners — smooth and gentle on soft fabrics"],
+  ["mitre", "Mitre", "Sharp pointed corners (clipped if longer than the mitre limit)"],
+  ["bevel", "Bevel", "Flat-cut corners — avoids bulky points on tight turns"],
 ];
 
 function ColourRow({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
   const fabricColor = useStore((s) => s.fabricColor);
   const color = value || fabricColor;
+  const matches = color.toLowerCase() === fabricColor.toLowerCase();
   return (
-    <Row label="Colour" title="Usually the fabric's colour, so the knockdown disappears">
+    <Row label="Colour" title="Thread colour for the knockdown net — usually matched to the fabric so it blends in">
       <div className="kd-color">
-        <input type="color" value={color} onChange={(e) => onChange(e.target.value)} />
+        <input type="color" value={color} onChange={(e) => onChange(e.target.value)} title="Choose knockdown thread colour" />
         <button
           className="btn sm ghost"
-          disabled={color.toLowerCase() === fabricColor.toLowerCase()}
-          title="Use the fabric colour"
+          disabled={matches}
+          title={matches ? "Already matches the current fabric colour" : "Match the current fabric colour so the net blends in"}
           onClick={() => onChange(fabricColor)}
         >
           Fabric
@@ -64,34 +65,37 @@ export function DesignKnockdownFields({ o, set }: { o: DesignOptions; set: (p: P
   const on = !!o.knockdown;
   return (
     <>
-      <Row label="Knockdown" title="A light net sewn first under the whole design — it follows every edit">
+      <Row
+        label="Knockdown"
+        title="A light netting sewn first under the whole design to flatten fluffy fabrics like towels, fleece or faux fur — updates automatically as you edit"
+      >
         <Toggle on={on} onChange={(v) => set(v ? { knockdown: true, knockdownColor: o.knockdownColor || fabricColor } : { knockdown: false })} />
       </Row>
       {on && (
         <>
-          <Row label="Reach" title="How far the net reaches beyond the design">
+          <Row label="Reach" title="How far the net extends beyond the edges of the design">
             <Num value={o.knockdownOffset ?? 2} unit="mm" step={0.5} min={0} max={15} onChange={(v) => set({ knockdownOffset: v })} />
           </Row>
-          <Row label="Keep holes" title="Leave the pile standing inside the design's holes (letter counters, gaps)">
+          <Row label="Keep holes" title="Leave the fabric pile standing inside open holes (such as the insides of letters and gaps)">
             <Toggle on={!!o.knockdownHoles} onChange={(v) => set({ knockdownHoles: v })} />
           </Row>
-          <Row label="Net" title="One layer, or two crossing at 90° for deep pile">
+          <Row label="Net" title="Single: one light layer. Crossed: two layers at 90° to hold down deep pile">
             <Seg
               value={o.knockdownLayers ?? 2}
               onChange={(v) => set({ knockdownLayers: v })}
               options={[
-                [1, "Single"],
-                [2, "Crossed"],
+                [1, "Single", "One light layer of stitches — faster for short pile"],
+                [2, "Crossed", "Two layers crossing at 90° — holds down deep towels and fleece"],
               ]}
             />
           </Row>
-          <Row label="Spacing" title="Row distance of the net: 1.5–2 mm for deep pile, 2–2.5 mm for medium">
+          <Row label="Spacing" title="Distance between rows — 1.5–2 mm for deep pile, 2–2.5 mm for medium pile">
             <Num value={o.knockdownSpacing ?? 2} unit="mm" step={0.25} min={0.5} max={6} onChange={(v) => set({ knockdownSpacing: v })} />
           </Row>
-          <Row label="Stitch length" title="Long stitches lie over the loops (about 4 mm)">
+          <Row label="Stitch length" title="Longer stitches (around 4 mm) bridge over fabric loops smoothly without sinking in">
             <Num value={o.knockdownLength ?? 4} unit="mm" step={0.5} min={1} max={8} onChange={(v) => set({ knockdownLength: v })} />
           </Row>
-          <Row label="Angle">
+          <Row label="Angle" title="Direction of the knockdown rows — 45° lies smoothly across most fabric weaves">
             <Num value={o.knockdownAngle ?? 45} unit="°" step={15} onChange={(v) => set({ knockdownAngle: v })} />
           </Row>
           <ColourRow value={o.knockdownColor ?? ""} onChange={(v) => set({ knockdownColor: v })} />
@@ -101,51 +105,54 @@ export function DesignKnockdownFields({ o, set }: { o: DesignOptions; set: (p: P
   );
 }
 
-/** A knockdown object under the selection (Ink/Stitch knockdown fill). */
+/** A knockdown object under the selection. */
 function SelectionKnockdownFields({ o, set }: { o: KnockdownSelectionOptions; set: (p: Partial<KnockdownSelectionOptions>) => void }) {
   return (
     <>
-      <Row label="Reach" title="How far the knockdown reaches beyond the selection (negative: inside)">
+      <Row label="Reach" title="How far the knockdown extends beyond the selected objects (negative shrinks it inside)">
         <Num value={o.offset} unit="mm" step={0.5} min={-50} max={50} onChange={(v) => set({ offset: v })} />
       </Row>
-      <Row label="Keep holes" title="Leave the pile standing inside the design's holes (letter counters, gaps)">
+      <Row label="Keep holes" title="Leave the fabric pile standing inside open holes (such as the insides of letters and gaps)">
         <Toggle on={o.keepHoles} onChange={(v) => set({ keepHoles: v })} />
       </Row>
-      <Row label="Corners" title="Corner style of the grown outline">
+      <Row label="Corners" title="Corner shape of the expanded knockdown outline">
         <Seg value={o.join} onChange={(v) => set({ join: v })} options={JOINS} />
       </Row>
       {(o.join === "mitre" || (o.frame === "rect" && o.frameJoin === "mitre")) && (
-        <Row label="Mitre limit" title="Sharp mitred corners reaching further than this many times the reach are cut off">
+        <Row label="Mitre limit" title="Clips sharp pointed corners if they stick out further than this multiple of Reach — prevents long spikes">
           <Num value={o.mitreLimit} step={0.5} min={0.1} max={50} onChange={(v) => set({ mitreLimit: v })} />
         </Row>
       )}
-      <Row label="Shape" title="Follow the design, or a rectangle / circle around it with the design cut out (an embossed look)">
+      <Row label="Shape" title="Follow the design's outline, or place a rectangle or circle around it for an embossed frame look">
         <Seg
           value={o.frame}
           onChange={(v) => set({ frame: v })}
           options={[
-            ["none", "Design"],
-            ["rect", "Rectangle"],
-            ["circle", "Circle"],
+            ["none", "Design", "Follow the outline of the selected objects"],
+            ["rect", "Rectangle", "Place a rectangular knockdown patch around the selection"],
+            ["circle", "Circle", "Place a circular knockdown patch around the selection"],
           ]}
         />
       </Row>
       {o.frame !== "none" && (
         <>
-          <Row label="Shape margin" title="Margin between the design's outline and the rectangle / circle">
+          <Row label="Shape margin" title="Extra space between the design outline and the outer rectangle or circle">
             <Num value={o.frameOffset} unit="mm" step={0.5} min={0} max={50} onChange={(v) => set({ frameOffset: v })} />
           </Row>
           {o.frame === "rect" && (
-            <Row label="Shape corners">
+            <Row label="Shape corners" title="Corner style of the outer rectangle">
               <Seg value={o.frameJoin} onChange={(v) => set({ frameJoin: v })} options={JOINS} />
             </Row>
           )}
-          <Row label="Cut out design" title="Off: the whole rectangle / circle is flattened, the design included">
+          <Row
+            label="Cut out design"
+            title="On: knocks down only the frame around the design for an embossed look. Off: flattens the entire shape including beneath the design"
+          >
             <Toggle on={!o.frameOnly} onChange={(v) => set({ frameOnly: !v })} />
           </Row>
         </>
       )}
-      <Row label="Stitch length" title="Long stitches lie over the loops; the rows are √3⁄2 of it apart, with a ±60° underlay (Ink/Stitch)">
+      <Row label="Stitch length" title="Long stitches bridge over fabric loops smoothly — rows are spaced automatically with a criss-cross underlay beneath">
         <Num value={o.stitchLength} unit="mm" step={0.5} min={0.5} max={10} onChange={(v) => set({ stitchLength: v })} />
       </Row>
       <ColourRow value={o.color} onChange={(v) => set({ color: v })} />
@@ -174,8 +181,13 @@ export function KnockdownDialog({ onClose }: { onClose: () => void }) {
     setBusy(true);
     try {
       const n = await createKnockdown(kd);
-      if (n) useStore.getState().toast(`Knockdown with ${n} outline${n > 1 ? "s" : ""} created — sewn before the selection`, "success");
-      onClose();
+      if (n) {
+        useStore.getState().toast(`Knockdown with ${n} outline${n > 1 ? "s" : ""} created — sewn before the selection`, "success");
+        onClose();
+      } else {
+        useStore.getState().toast("No knockdown outline could be created from the selected objects", "error");
+        setBusy(false);
+      }
     } catch (e) {
       useStore.getState().toast(String((e as Error).message ?? e), "error");
       setBusy(false);
@@ -200,7 +212,18 @@ export function KnockdownDialog({ onClose }: { onClose: () => void }) {
             <button className="btn" onClick={onClose}>
               Cancel
             </button>
-            <button className="btn primary" disabled={!hasSel || busy} onClick={create}>
+            <button
+              className="btn primary"
+              disabled={!hasSel || busy}
+              onClick={create}
+              title={
+                !hasSel
+                  ? "Select one or more objects on the canvas first"
+                  : busy
+                    ? "Building knockdown fill…"
+                    : "Create an editable knockdown fill sewn beneath the selection"
+              }
+            >
               {busy ? "Working…" : "Create knockdown"}
             </button>
           </>
@@ -213,8 +236,8 @@ export function KnockdownDialog({ onClose }: { onClose: () => void }) {
         value={scope}
         options={
           [
-            ["design", "Whole design", "Automatic: under everything, following every edit"],
-            ["selection", "Under the selection", "An editable object under the selected objects"],
+            ["design", "Whole design", "Automatic light netting under the entire design — updates with every edit"],
+            ["selection", "Under the selection", "Creates an editable fill object sewn beneath the selected objects"],
           ] as const
         }
         onChange={(v) => setScope(v)}
@@ -222,13 +245,15 @@ export function KnockdownDialog({ onClose }: { onClose: () => void }) {
       {scope === "design" ? (
         <>
           <DesignKnockdownFields o={options} set={setDesign} />
-          <p className="hint">Saved with the design and redone with every edit. For towels, fleece and fur.</p>
+          <p className="hint">
+            A light netting sewn first to flatten fluffy fabrics like towels, fleece or faux fur. Saved with the design and updated with every edit.
+          </p>
         </>
       ) : (
         <>
           {!hasSel && <p className="hint warn">Select the objects to knock down first.</p>}
           <SelectionKnockdownFields o={kd} set={setSelection} />
-          <p className="hint">An editable fill under the selection, sewn before it — reorder, reshape or recolour it like any object.</p>
+          <p className="hint">Creates an editable fill sewn beneath the selection — reorder, reshape or recolour it like any other object.</p>
         </>
       )}
     </Dialog>

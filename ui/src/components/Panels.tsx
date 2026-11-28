@@ -52,6 +52,8 @@ import { FoldAllGroups, LayersPanel } from "./LayersPanel";
 import { ElementInfoSection } from "./ElementInfo";
 import { followPointer, openSection, SectionScope } from "./ui";
 
+const isMac = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
+
 /* ---------------- layout ---------------- */
 
 export function Workspace({ rail, center }: { rail: ReactNode; center: ReactNode }) {
@@ -119,6 +121,7 @@ function WidthSash({ prop, edge, mainRef }: { prop: "outlineW" | "inspectorW"; e
       orientation="vertical"
       className={`sash-${edge}`}
       label={prop === "outlineW" ? "Resize the layers panel" : "Resize the properties panel"}
+      tip="Drag to resize · drag past minimum to hide · double-click for default width"
       value={value}
       min={limits[0]}
       max={limits[1]}
@@ -144,6 +147,7 @@ function SplitSash({ mainRef }: { mainRef: MainRef }) {
     <Sash
       orientation="horizontal"
       label="Resize the layers and properties panels"
+      tip="Drag to adjust the split · double-click for default height"
       value={Math.round(split * 100)}
       min={LIMITS.split[0] * 100}
       max={LIMITS.split[1] * 100}
@@ -162,6 +166,7 @@ function SplitSash({ mainRef }: { mainRef: MainRef }) {
 function Sash({
   orientation,
   label,
+  tip,
   value,
   min,
   max,
@@ -173,6 +178,7 @@ function Sash({
 }: {
   orientation: "vertical" | "horizontal";
   label: string;
+  tip?: string;
   value: number;
   min: number;
   max: number;
@@ -193,7 +199,7 @@ function Sash({
       aria-valuemin={min}
       aria-valuemax={max}
       tabIndex={0}
-      title={`${label} — double-click: default size`}
+      title={tip ?? `${label} — double-click for default size`}
       className={`sash ${orientation} ${className} ${drag ? "dragging" : ""} ${drag === "collapse" ? "collapse" : ""}`}
       onDoubleClick={onReset}
       onKeyDown={(e) => {
@@ -233,7 +239,7 @@ function PanelEdge({ side, label, onOpen, offset }: { side: "left" | "right"; la
   return (
     <button
       className={`panel-edge ${side}${offset ? " offset" : ""}`}
-      title={`${label} (${navigator.platform.toLowerCase().includes("mac") ? "⌘" : "Ctrl+"}\\ shows all panels)`}
+      title={`${label} (${isMac ? "⌘" : "Ctrl+"}\\ toggles all panels)`}
       aria-label={label}
       onClick={onOpen}
     >
@@ -287,17 +293,26 @@ function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRef: Main
         value={tab}
         onChange={(v) => set({ outlineTab: v })}
         tabs={[
-          { id: "layers", label: <>Layers{count > 0 && <span className="ptab-n">{count}</span>}</> },
+          {
+            id: "layers",
+            label: <>Layers{count > 0 && <span className="ptab-n">{count}</span>}</>,
+            title: "Every object in stitch order — bottom sews first, top sews last on top",
+          },
           {
             id: "issues",
             label: <>Issues{issues > 0 && <span className="count">{issues}</span>}</>,
-            title: "Problems that would sew badly — markers show on the canvas while this tab is open",
+            title: "Checks for potential sewing problems — warning markers appear on the canvas while this tab is open",
           },
         ]}
         actions={
           <>
             {tab === "layers" && <FoldAllGroups />}
-            <button className="icon-btn" title="Hide the layers panel" onClick={() => useStore.getState().setLayout({ showOutline: false })}>
+            <button
+              className="icon-btn"
+              aria-label="Hide layers panel"
+              title="Hide the Layers panel"
+              onClick={() => useStore.getState().setLayout({ showOutline: false })}
+            >
               <Close size={14} />
             </button>
           </>
@@ -369,17 +384,23 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
 
   const sections = useSections(bodyRef, query, tab);
   const icons: Record<string, LucideIcon> = { ...SECTION_ICONS, "Stitch options": (stitchType && TYPE_ICONS[stitchType]) || StitchRunning };
+  const otherTab = tab === "selection" ? "Design" : "Selection";
   return (
     <section className="side-panel inspector" aria-label="Properties">
       <PanelTabs
         value={tab}
         onChange={(v) => set({ inspectorTab: v })}
         tabs={[
-          { id: "selection", label: <>Selection{nSel > 1 && <span className="ptab-n">{nSel}</span>}</>, title: "The selected objects' settings" },
-          { id: "design", label: "Design", title: "Hoop, fabric, machine and stitch-out — saved with the design" },
+          { id: "selection", label: <>Selection{nSel > 1 && <span className="ptab-n">{nSel}</span>}</>, title: "Settings for the currently selected objects" },
+          { id: "design", label: "Design", title: "Hoop, fabric, machine and stitch-out settings — saved with the design" },
         ]}
         actions={
-          <button className="icon-btn" title="Hide the properties panel" onClick={() => useStore.getState().setLayout({ showInspector: false })}>
+          <button
+            className="icon-btn"
+            aria-label="Hide properties panel"
+            title="Hide the Properties panel"
+            onClick={() => useStore.getState().setLayout({ showInspector: false })}
+          >
             <PanelRightClose size={14} />
           </button>
         }
@@ -389,7 +410,7 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
         <input
           ref={searchRef}
           type="search"
-          placeholder="Search properties"
+          placeholder="Search properties…"
           aria-label="Search properties"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -401,11 +422,11 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
           }}
         />
         {query ? (
-          <button className="icon-btn" title="Clear (Esc)" onClick={() => setQuery("")}>
+          <button className="icon-btn" aria-label="Clear search" title="Clear search (Esc)" onClick={() => setQuery("")}>
             <X size={13} />
           </button>
         ) : (
-          <kbd className="insp-kbd">{navigator.platform.toLowerCase().includes("mac") ? "⌘" : "Ctrl"} F</kbd>
+          <kbd className="insp-kbd">{isMac ? "⌘F" : "Ctrl+F"}</kbd>
         )}
       </div>
       <div className="insp">
@@ -416,7 +437,7 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
               <button
                 key={s.title}
                 className={`sec-tab${sections.active === s.title ? " on" : ""}${s.dim ? " dim" : ""}`}
-                title={s.title}
+                title={s.dim ? `${s.title} — no matching properties for “${query}”` : s.title}
                 aria-label={s.title}
                 disabled={s.dim}
                 onClick={() => {
@@ -442,7 +463,14 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
               </>
             )}
           </SectionScope.Provider>
-          {query && sections.none && <div className="hint insp-none">No property matches “{query}”.</div>}
+          {query && sections.none && (
+            <div className="hint insp-none">
+              No property in {tab === "selection" ? "Selection" : "Design"} matches “{query}”.{" "}
+              <button className="btn sm ghost" style={{ marginTop: 6 }} onClick={() => set({ inspectorTab: tab === "selection" ? "design" : "selection" })}>
+                Check {otherTab} tab
+              </button>
+            </div>
+          )}
         </div>
       </div>
       {!stacked && <WidthSash prop="inspectorW" edge="left" mainRef={mainRef} />}

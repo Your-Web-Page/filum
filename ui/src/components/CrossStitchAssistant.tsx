@@ -1,7 +1,7 @@
-// Cross stitch for shapes (Ink/Stitch cross-stitch assistant): fill shapes
-// get cross stitch settings and can be snapped to the grid, and the canvas
-// grid goes on the cells. Pictures become cross stitch in the digitizer
-// (Cross stitch output), which shares the colour work of every other style.
+// Cross stitch for shapes: fill shapes get cross stitch settings and can be
+// snapped to the grid, and the canvas grid goes on the cells. Pictures become
+// cross stitch in Auto-digitize (Cross stitch output), which shares the colour
+// work of every other style.
 
 import { ImageUp } from "lucide-react";
 import { useState } from "react";
@@ -13,11 +13,11 @@ import type { CrossKind, DesignObject, FillParams } from "../types";
 import { Dialog, Num, Row, Seg, Slider, Toggle } from "./ui";
 
 export const CROSS_KINDS: [CrossKind, string, string][] = [
-  ["cross", "×", "Both diagonals"],
-  ["half", "/", "Half cross"],
-  ["upright", "+", "Upright cross"],
-  ["double", "✳", "Double cross"],
-  ["smyrna", "⁜", "Smyrna cross"],
+  ["cross", "×", "Regular cross (×) — both diagonals; classic full cross-stitch coverage"],
+  ["half", "/", "Half cross (/) — single diagonal; lighter density and half the thread"],
+  ["upright", "+", "Upright cross (+) — vertical and horizontal arms; medium density with a woven look"],
+  ["double", "✳", "Double cross — diagonal plus upright cross; denser, fuller coverage"],
+  ["smyrna", "⁜", "Smyrna cross — regular cross topped with a raised upright cross; heaviest, most textured coverage"],
 ];
 
 export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
@@ -38,6 +38,7 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
   const apply = () => {
     const s = useStore.getState();
     const ids = fills.map((o) => o.id);
+    let dropped = 0;
     if (!pixel) {
       s.commit((d) => ({
         ...d,
@@ -49,6 +50,7 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
       const g = gridOver(b.x, b.y, b.w, b.h, sx, cellY);
       const shapes = fills.map((o) => ({ rings: o.paths.filter((p) => p.closed).map((p) => flatten(p, 12)) }));
       const cut = pixelate(shapes, g, coverage, noOverlap);
+      dropped = cut.filter((c) => !c.length).length;
       s.commit((d) => ({
         ...d,
         objects: d.objects
@@ -61,7 +63,17 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
       }));
     }
     if (grid) s.set({ showGrid: true, gridStep: sx });
-    s.toast(`${fills.length} shape${fills.length === 1 ? "" : "s"} set as cross stitch${pixel ? ", snapped to the grid" : ""}`);
+    if (dropped > 0) {
+      const kept = fills.length - dropped;
+      s.toast(
+        kept
+          ? `${kept} shape${kept === 1 ? "" : "s"} set as cross stitch, snapped to the grid (${dropped} tiny shape${dropped === 1 ? "" : "s"} dropped — smaller than one cell)`
+          : `All ${dropped} shape${dropped === 1 ? "" : "s"} were smaller than one cell and dropped — undo and try a smaller cell size or lower coverage`,
+        "info",
+      );
+    } else {
+      s.toast(`${fills.length} shape${fills.length === 1 ? "" : "s"} set as cross stitch${pixel ? ", snapped to the grid" : ""}`, "success");
+    }
     onClose();
   };
 
@@ -73,7 +85,7 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
         <>
           <button
             className="btn ghost"
-            title="Pictures become cross stitch in the digitizer"
+            title="Convert a photo or artwork into cross stitch in Auto-digitize"
             onClick={() => {
               onClose();
               openDigitizer("cross");
@@ -85,35 +97,62 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!fills.length} onClick={apply}>
-            Make cross stitch
+          <button
+            className="btn primary"
+            disabled={!fills.length}
+            title={
+              !fills.length
+                ? "Select at least one closed fill shape on the canvas first"
+                : `Convert ${fills.length} closed fill shape${fills.length === 1 ? "" : "s"} to cross stitch${pixel ? " and snap to the grid" : ""}`
+            }
+            onClick={apply}
+          >
+            {fills.length ? `Make cross stitch (${fills.length})` : "Make cross stitch"}
           </button>
         </>
       }
     >
-      {!fills.length && <p className="hint">Select fill shapes to stitch as crosses — or make cross stitch from a picture in the digitizer.</p>}
-      <Row label="Cell" title="Size of one cross (Ink/Stitch pattern size)">
+      {!fills.length && <p className="hint">Select one or more closed fill shapes to stitch as crosses — or convert a picture in Auto-digitize.</p>}
+      <Row label="Cell size" title="Physical width and height of one cross-stitch cell in millimetres — larger cells use fewer, bolder crosses">
         <span className="dz-inline">
-          <Num value={sx} step={0.1} min={0.8} max={12} unit="mm" onChange={setSx} />
-          {!square && <Num value={sy} step={0.1} min={0.8} max={12} unit="mm" onChange={setSy} />}
-          <Toggle on={square} onChange={setSquare} title="Square cells" />
+          <span title={square ? "Width and height of each square cross cell" : "Cell width (horizontal size of each cross)"}>
+            <Num value={sx} step={0.1} min={0.8} max={12} unit="mm" onChange={setSx} />
+          </span>
+          {!square && (
+            <>
+              <span className="stat">×</span>
+              <span title="Cell height (vertical size of each cross)">
+                <Num value={sy} step={0.1} min={0.8} max={12} unit="mm" onChange={setSy} />
+              </span>
+            </>
+          )}
+          <span className="stat" title="Lock cell width and height together for square crosses">
+            Square
+          </span>
+          <Toggle on={square} onChange={setSquare} title="Lock cell width and height together for square crosses" />
         </span>
       </Row>
-      <Row label="Stitches">
+      <Row label="Stitches" title="Cross stitch pattern — denser styles cover more fabric and use more thread">
         <Seg value={kind} options={CROSS_KINDS} onChange={(k) => setKind(k)} />
       </Row>
-      <Row label="Coverage" title="How much of a cell must be inside a shape to get a cross">
+      <p className="hint" style={{ margin: "2px 0 4px" }}>
+        {CROSS_KINDS.find(([k]) => k === kind)?.[2]}
+      </p>
+      <Row
+        label="Coverage"
+        title="How much of a grid cell must sit inside a shape to receive a cross — lower includes more edge cells, higher trims jagged edges"
+      >
         <Slider min={10} max={100} step={5} digits={0} unit="%" value={Math.round(coverage * 100)} onChange={(v) => setCoverage(v / 100)} />
       </Row>
-      <Row label="Snap to grid" title="Replace the outlines by the grid cells they cover — what will be sewn, editable as shapes (Ink/Stitch pixelize)">
+      <Row label="Snap to grid" title="Replace smooth outlines with the exact grid cells that will be sewn — makes each cross area editable as stepped shapes">
         <Toggle on={pixel} onChange={setPixel} />
       </Row>
       {pixel && (
-        <Row label="No overlaps" title="A cell covered by several shapes goes to the one in front">
+        <Row label="No overlaps" title="When shapes overlap on the same grid cell, keep only the one in front — prevents double-dense stacked crosses">
           <Toggle on={noOverlap} onChange={setNoOverlap} />
         </Row>
       )}
-      <Row label="Grid on the cells" title="Show the canvas grid at the cell size">
+      <Row label="Grid on the cells" title="Turn on the canvas grid at this cell size so you can align and edit crosses cleanly">
         <Toggle on={grid} onChange={setGrid} />
       </Row>
     </Dialog>

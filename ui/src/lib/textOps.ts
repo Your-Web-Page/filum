@@ -78,7 +78,7 @@ export async function createTextAt(p: Vec2, content = "Text", patch: Partial<Tex
   let objs = await generateText(await withPalette(spec));
   if (!objs.length && spec.font !== DEFAULT_FONT) {
     // the remembered font has no glyphs for this text (e.g. a Hebrew-only font)
-    useStore.getState().toast(`${fontLabel(spec.font)} has no letters for “${content}” — using ${fontLabel(DEFAULT_FONT)}`);
+    useStore.getState().toast(`${fontLabel(spec.font)} doesn't have characters for “${content}” — using ${fontLabel(DEFAULT_FONT)}`);
     objs = await generateText(await withPalette({ ...spec, font: DEFAULT_FONT, palette: undefined }));
   }
   useStore.getState().addObjects(objs);
@@ -261,7 +261,7 @@ async function layoutEdit(group: string, { patch, live, also }: Edit, again: boo
     spec = await withPalette(spec);
     [objs, base] = await Promise.all([generateText(spec), layoutOf(group, cur)]);
   } catch (e) {
-    useStore.getState().toast(`Lettering: ${(e as Error).message}`, "error");
+    useStore.getState().toast(`Could not update lettering: ${(e as Error).message}`, "error");
     return false;
   }
   const s = useStore.getState();
@@ -276,7 +276,7 @@ async function layoutEdit(group: string, { patch, live, also }: Edit, again: boo
   }
   if (!objs.length) {
     // nothing to stitch (font lacks these letters): keep the current lettering
-    if (spec.content.trim() && !live) s.toast(`${fontLabel(spec.font)} has no letters for this text`, "error");
+    if (spec.content.trim() && !live) s.toast(`${fontLabel(spec.font)} doesn't have characters for this text`, "error");
     return false;
   }
   lastLayout.set(group, { key: specKey(spec), objs });
@@ -323,16 +323,15 @@ export async function createLettering(content: string, anchor: Vec2, size: numbe
 }
 
 /**
- * Lettering along a path: the selected lettering follows the selected line
- * (Ink/Stitch "Lettering along path"). The line becomes the lettering's
- * guide and is no longer stitched itself.
+ * Lettering along a path: the selected lettering follows the selected path.
+ * The path becomes the lettering's guide and is no longer stitched itself.
  */
 export async function textOnPath(): Promise<string | null> {
   const s = useStore.getState();
   const sel = s.doc.objects.filter((o) => s.selection.includes(o.id));
   const group = sel.find((o) => o.text)?.text?.group;
   const line = sel.find((o) => !o.text && o.paths.some((sp) => sp.nodes.length >= 2));
-  if (!group || !line) return "Select a lettering and a line";
+  if (!group || !line) return "Select lettering and a path to place it on";
   const sp = line.paths.find((p) => p.nodes.length >= 2)!;
   const path = flattenSubPath(sp, 0.1);
   // one undo step, once the lettering is on the line: the line goes with it
@@ -360,9 +359,9 @@ export async function refreshLetterings(fontKey: string): Promise<number> {
 }
 
 /**
- * A sample sheet of a font (Ink/Stitch's Font Sampling): every glyph as one
- * editable lettering, lines broken at `maxWidth` mm, placed at the top of
- * the hoop. Returns the lettering's group, or null if the font has no glyphs.
+ * A sample sheet of a font: every glyph as one editable lettering, lines broken
+ * at `maxWidth` mm, placed at the top of the hoop. Returns the lettering's
+ * group, or null if the font has no glyphs.
  */
 export async function insertFontSample(fontKey: string, opts: { size: number; maxWidth: number; variant?: string }): Promise<string | null> {
   const font = await loadFont(fontKey);
@@ -376,10 +375,10 @@ export async function insertFontSample(fontKey: string, opts: { size: number; ma
 }
 
 /**
- * Batch lettering (Ink/Stitch's batch_lettering.py): the lettering `group`
- * as the template — font, size, spacing, alignment, colours, a path it runs
- * along — filled in with each text; the rest of the design is kept. Every
- * text is exported in every format; returns the files for a ZIP.
+ * Batch lettering: the lettering `group` as the template — font, size, spacing,
+ * alignment, colours, a path it runs along — filled in with each text; the rest
+ * of the design is kept. Every text is exported in every format; returns the
+ * files for a ZIP.
  */
 export async function batchLettering(
   group: string,
@@ -399,7 +398,7 @@ export async function batchLettering(
     progress?.(i, texts.length);
     try {
       const objs = await generateText({ ...spec, content: text, role: undefined, colorIndex: undefined });
-      if (!objs.length) throw new Error("no letters");
+      if (!objs.length) throw new Error("font doesn't have these characters");
       const one = { ...doc, name: text.split("\n")[0], objects: [...rest.slice(0, at), ...objs, ...rest.slice(at)] };
       for (const fmt of formats) files.push({ name: batchFileName(index, text, fmt), bytes: await engine.export(one, fmt) });
     } catch (e) {

@@ -20,7 +20,7 @@ export type Confidence = "agreed" | "conflict" | "inferred";
 export interface FabricInfo {
   id: Fabric;
   label: string;
-  /** What the fabric preset does to the stitches (Settings ▸ fabric profile). */
+  /** What the fabric preset does to the stitches (Design ▸ Fabric). */
   effect: string;
   backing: string;
   topping: string;
@@ -93,7 +93,7 @@ export const FABRICS: FabricInfo[] = [
     effect: "Denser, underlay always on",
     backing: "Tear-away",
     topping: "Water-soluble film — essential, or the loops swallow the stitches",
-    needle: "75/11",
+    needle: "75/11 universal",
     confidence: "agreed",
   },
   {
@@ -127,11 +127,11 @@ export const FABRICS: FabricInfo[] = [
     id: "leather",
     label: "Leather / Vinyl",
     effect: "Lower density, minimal underlay — every needle hole stays",
-    backing: "Sticky cut-away, floated instead of hooped (or tear-away)",
+    backing: "Sticky cut-away — press onto hooped stabiliser (floated) instead of clamping in the hoop, so hoop rings don't mark it",
     topping: "None",
     needle: "Sharp 75/11–90/14",
     confidence: "conflict",
-    note: "Makers disagree on cutting (wedge) points: Groz-Beckert advises against them, Organ offers a narrow wedge.",
+    note: "Needle makers disagree on leather-point (wedge-tip) needles that slice tiny slits: Groz-Beckert advises against them for embroidery, while Organ offers a narrow wedge.",
   },
   {
     id: "felt",
@@ -162,7 +162,7 @@ export interface ThreadWeightInfo {
   /** Satin spacing for this weight (mm) — the density guide's value. */
   spacing: number;
   needle: string;
-  /** Smallest lettering (cap height, mm). */
+  /** Smallest lettering (capital-letter height, mm). */
   minText: number;
   minTextSource: string;
   /** Linear density (tex): Madeira Polyneon data sheets (75 / 60 / 40), Schmetz's table for No. 30 / 12. */

@@ -65,10 +65,10 @@ function useEmbroideryFont(key: string | undefined): EmbroideryFont | null {
 }
 
 const STYLES: { id: TextStyle; label: string; title: string }[] = [
-  { id: "fill", label: "Fill", title: "Tatami fill" },
-  { id: "border", label: "Satin edge", title: "Satin column around every letter" },
-  { id: "fillBorder", label: "Fill + edge", title: "Fill with a satin border on top" },
-  { id: "outline", label: "Outline", title: "Triple running stitch outline" },
+  { id: "fill", label: "Fill", title: "Tatami fill — staggered rows of stitches across each letter (best for larger lettering)" },
+  { id: "border", label: "Satin edge", title: "Satin column stitched around every letter outline" },
+  { id: "fillBorder", label: "Fill + edge", title: "Tatami fill finished with a crisp satin border on top" },
+  { id: "outline", label: "Outline", title: "Triple running stitch outline for a light, hand-stitched look" },
 ];
 
 const FILL_NAMES: Partial<Record<FillParams["method"], string>> = {
@@ -94,7 +94,7 @@ function LetterFill({ group, spec, fontFill, fontScales }: { group: string; spec
   const grow = spec.crossScale ?? !!fontScales;
   return (
     <>
-      <Row label="Fill" title="The fill of the letters' filled areas: as the font is digitized, or another fill">
+      <Row label="Fill" title="Fill pattern for the filled areas of these letters — keep the font's own fill or switch to another">
         <select className="select" style={{ width: "100%" }} value={cur} onChange={(e) => updateText(group, { fill: e.target.value as TextSpec["fill"] })}>
           <option value="font">Font's own · {FILL_NAMES[fontFill] ?? fontFill}</option>
           {LETTER_FILLS.filter((m) => m !== fontFill).map((m) => (
@@ -107,14 +107,14 @@ function LetterFill({ group, spec, fontFill, fontScales }: { group: string; spec
       {crosses && cur === "font" && (
         <Row
           label="Crosses"
-          title={`Keep the font's cross size (more crosses on bigger letters) or grow the crosses with the letters (the designed pattern at every size). This font: ${fontScales ? "grow with the letters" : "keep their size"} (Ink/Stitch's scale cross stitch pattern).`}
+          title={`Keep the font's fixed cross size (more crosses on bigger letters) or scale crosses with the letter size. This font's default: ${fontScales ? "grow with the letters" : "keep the font size"}`}
         >
           <Seg
             value={!!grow}
             options={
               [
-                [false, "Font size"],
-                [true, "Grow with letters"],
+                [false, "Font size", "Keep the font's designed cross size — bigger letters use more crosses"],
+                [true, "Grow with letters", "Scale crosses proportionally with letter size — preserves the exact pattern at any size"],
               ] as const
             }
             onChange={(v) => updateText(group, { crossScale: v })}
@@ -133,10 +133,14 @@ function FontButton({ spec }: { spec: TextSpec }) {
       .catch(() => {});
   }, []);
   return (
-    <button className="btn sm font-btn" title="Choose font" onClick={() => useStore.getState().setDialog("fonts")}>
+    <button className="btn sm font-btn" title="Choose an embroidery or outline font" onClick={() => useStore.getState().setDialog("fonts")}>
       <Type size={13} />
       <span>{fontLabel(spec.font)}</span>
-      {fontKind(spec.font) === "embroidery" && <span className="badge">stitched</span>}
+      {fontKind(spec.font) === "embroidery" && (
+        <span className="badge" title="Pre-digitized embroidery font — each letter already has satin columns and underlay">
+          stitched
+        </span>
+      )}
     </button>
   );
 }
@@ -144,10 +148,10 @@ function FontButton({ spec }: { spec: TextSpec }) {
 function AlignSeg({ spec, group }: { spec: TextSpec; group: string }) {
   const icons = { left: <AlignLeft size={13} />, center: <AlignCenter size={13} />, right: <AlignRight size={13} />, block: <AlignJustify size={13} /> };
   const titles = {
-    left: "Align left",
-    center: "Centre",
-    right: "Align right",
-    block: "Block: spread every line to the width of the longest (Ink/Stitch Block)",
+    left: "Align text to the left",
+    center: "Centre text horizontally",
+    right: "Align text to the right",
+    block: "Block justify — spread every line to match the width of the longest line",
   };
   const block = spec.align === "block" || spec.align === "blockLetters";
   return (
@@ -178,9 +182,9 @@ export function TextBar({ group }: { group: string }) {
         <span>“{spec.content.split("\n")[0]}”</span>
       </span>
       <FontButton spec={spec} />
-      <label className="ctx-field" title="Cap height">
+      <label className="ctx-field" title="Capital-letter height in millimetres">
         <ALargeSmall size={14} />
-        <span className="sr-only">Cap height</span>
+        <span className="sr-only">Capital-letter height</span>
         <Num value={spec.size} unit="mm" step={0.5} min={2} max={200} onChange={(v) => updateText(group, { size: v })} />
       </label>
       {outline && (
@@ -193,17 +197,17 @@ export function TextBar({ group }: { group: string }) {
         </div>
       )}
       <AlignSeg spec={spec} group={group} />
-      <label className="ctx-field" title="Arc (bend): positive arches up, negative dips down">
+      <label className="ctx-field" title="Arc (bend) — positive arches upward, negative dips downward">
         <TextArc size={13} />
-        <span className="sr-only">Arc (bend): positive arches up, negative dips down</span>
+        <span className="sr-only">Arc</span>
         <Num value={spec.arc} unit="°" step={5} min={-330} max={330} digits={0} onChange={(v) => updateText(group, { arc: v })} />
       </label>
-      <label className="ctx-field" title="Letter spacing">
+      <label className="ctx-field" title="Extra horizontal space between letters in millimetres">
         <LetterSpacing size={13} />
         <span className="sr-only">Letter spacing</span>
         <Num value={spec.letterSpacing} unit="mm" step={0.1} min={-10} max={50} onChange={(v) => updateText(group, { letterSpacing: v })} />
       </label>
-      <button className="btn sm" onClick={() => useStore.getState().set({ editingText: group })}>
+      <button className="btn sm" title="Edit this text directly on the canvas" onClick={() => useStore.getState().set({ editingText: group })}>
         Edit text
       </button>
     </div>
@@ -223,7 +227,7 @@ export function TextProperties({ group }: { group: string }) {
   }, [spec?.content]);
   if (!spec) return null;
   const outline = fontKind(spec.font) === "outline";
-  // the glyph objects of this lettering (transform, commands and info act on all of them)
+  // the character objects of this lettering (transform, commands and info act on all of them)
   const groupObjects = doc.objects.filter((o) => o.text?.group === group);
   const live = (patch: Partial<TextSpec>) => {
     // locked: refused before an (empty) undo step is taken
@@ -251,11 +255,15 @@ export function TextProperties({ group }: { group: string }) {
       <div className="props-head">
         <Type size={15} />
         <span className="grow">Lettering</span>
-        <span className="stat">{count} objects</span>
+        <span className="stat">
+          {count} object{count === 1 ? "" : "s"}
+        </span>
       </div>
       <Section title="Text">
         <textarea
           className="input"
+          aria-label="Lettering text"
+          placeholder="Type text…"
           style={{ width: "100%", height: 64, fontSize: "var(--fs-lg)" }}
           value={draft}
           onChange={(e) => {
@@ -267,35 +275,35 @@ export function TextProperties({ group }: { group: string }) {
             setDraft(spec.content);
           }}
         />
-        <Row label="Font">
+        <Row label="Font" title="Choose a pre-digitized embroidery font or an outline font">
           <FontButton spec={spec} />
         </Row>
-        <Row label="Cap height">
+        <Row label="Cap height" title="Capital-letter height in millimetres — stay within an embroidery font's recommended range for clean stitches">
           <Slider min={3} max={80} step={0.5} unit="mm" value={spec.size} onChange={(v) => updateText(group, { size: v })} />
         </Row>
-        <Row label="Letter spacing">
+        <Row label="Letter spacing" title="Extra horizontal space between letters in millimetres — negative pulls letters closer, positive spreads them out">
           <Slider min={-3} max={10} step={0.1} unit="mm" value={spec.letterSpacing} onChange={(v) => updateText(group, { letterSpacing: v })} />
         </Row>
-        <Row label="Word spacing" title="Extra space between words (Ink/Stitch word spacing)">
+        <Row label="Word spacing" title="Extra space between words in millimetres">
           <Slider min={-5} max={20} step={0.1} unit="mm" value={spec.wordSpacing ?? 0} onChange={(v) => updateText(group, { wordSpacing: v })} />
         </Row>
-        <Row label="Line spacing">
+        <Row label="Line spacing" title="Line height as a multiple of capital-letter height — higher values add more space between lines">
           <Slider min={0.6} max={2.5} step={0.05} unit="×" value={spec.lineSpacing} onChange={(v) => updateText(group, { lineSpacing: v })} />
         </Row>
-        <Row label="Align">
+        <Row label="Align" title="Horizontal alignment for multi-line text">
           <AlignSeg spec={spec} group={group} />
         </Row>
         {(spec.align === "block" || spec.align === "blockLetters") && (
           <Row
             label="One-word lines"
-            title="Block alignment widens the gaps between words; a line of one word can keep its spacing or spread its letters (Ink/Stitch Block, letter spacing)"
+            title="Block alignment widens spaces between words — choose whether single-word lines keep normal spacing or spread their letters"
           >
             <Seg
               value={spec.align}
               options={
                 [
-                  ["block", "Keep"],
-                  ["blockLetters", "Spread letters"],
+                  ["block", "Keep", "Keep normal letter spacing on lines with only one word"],
+                  ["blockLetters", "Spread letters", "Spread the letters across the full line width on single-word lines"],
                 ] as const
               }
               onChange={(v) => updateText(group, { align: v })}
@@ -310,44 +318,48 @@ export function TextProperties({ group }: { group: string }) {
               value={spec.pathAlign ?? "center"}
               options={
                 [
-                  ["start", "Start"],
-                  ["center", "Centre"],
-                  ["end", "End"],
-                  ["stretch", "Stretch"],
+                  ["start", "Start", "Start the text at the beginning of the path"],
+                  ["center", "Centre", "Centre the text along the path"],
+                  ["end", "End", "Align the end of the text with the end of the path"],
+                  ["stretch", "Stretch", "Spread letters evenly from the start to the end of the path"],
                 ] as const
               }
               onChange={(v) => updateText(group, { pathAlign: v })}
             />
           </Row>
-          <Row label="Side" title="Letters on top of the path, or below it (the path read backwards)">
+          <Row label="Side" title="Place letters above the path or below it (running in the opposite direction)">
             <Seg
               value={!!spec.pathFlip}
               options={
                 [
-                  [false, "Above"],
-                  [true, "Below"],
+                  [false, "Above", "Place letters on top of the path"],
+                  [true, "Below", "Place letters underneath the path"],
                 ] as const
               }
               onChange={(v) => updateText(group, { pathFlip: v })}
             />
           </Row>
-          <button className="btn sm ghost" onClick={() => updateText(group, { path: undefined })} title="Back to straight text at the anchor">
+          <button
+            className="btn sm ghost"
+            onClick={() => updateText(group, { path: undefined })}
+            title="Detach text from the path and return to a straight line"
+          >
             Off the path
           </button>
         </Section>
       )}
       <Section title="Shape">
-        <Row label="Arc" title="Bend the text along a circle: positive arches up, negative dips down">
+        <Row label="Arc" title="Bend the text along a circle — positive arches upward, negative dips downward">
           <Slider min={-330} max={330} step={1} digits={0} unit="°" value={spec.arc} onChange={(v) => updateText(group, { arc: v })} />
         </Row>
-        <Row label="Rotation">
+        <Row label="Rotation" title="Rotate the entire lettering block in degrees">
           <Num value={spec.rotation} unit="°" step={5} digits={1} onChange={(v) => updateText(group, { rotation: v })} />
         </Row>
       </Section>
       <Section title="Stitches">
         {outline ? (
           <>
-            <Row label="Style">
+            <Row label="Style" title="How outline font letters are stitched — tatami fill, satin edge, both, or running-stitch outline">
               <select
                 className="select"
                 style={{ width: "100%" }}
@@ -362,12 +374,15 @@ export function TextProperties({ group }: { group: string }) {
               </select>
             </Row>
             {(spec.style === "fill" || spec.style === "fillBorder") && (
-              <Row label="Fill angle">
+              <Row label="Fill angle" title="Angle of the tatami fill stitch rows inside the letters (in degrees)">
                 <Slider min={-90} max={90} step={1} digits={0} unit="°" value={spec.fillAngle} onChange={(v) => updateText(group, { fillAngle: v })} />
               </Row>
             )}
             {(spec.style === "border" || spec.style === "fillBorder") && (
-              <Row label="Edge width">
+              <Row
+                label="Edge width"
+                title="Width of the satin border around each letter in millimetres — wider edges are bolder but can close up small letters"
+              >
                 <Slider min={0.5} max={4} step={0.1} unit="mm" value={spec.borderWidth} onChange={(v) => updateText(group, { borderWidth: v })} />
               </Row>
             )}
@@ -376,12 +391,12 @@ export function TextProperties({ group }: { group: string }) {
           <>
             <LetterFill group={group} spec={spec} fontFill={fontFill} fontScales={emb?.scaleCrossStitch} />
             {emb && emb.variants.length > 1 && (
-              <Row label="Direction" title="The direction the letters are stitched in: the font comes digitized in several (Ink/Stitch font variants)">
+              <Row label="Direction" title="Stitching direction for fonts digitized in more than one direction">
                 <div className="seg">
                   {emb.variants.map((v) => (
                     <button
                       key={v}
-                      title={`${VARIANT_LABELS[v]?.name ?? v}${v === emb.variant ? " (the font's default)" : ""}`}
+                      title={`${VARIANT_LABELS[v]?.name ?? v}${v === emb.variant ? " (font default)" : ""}`}
                       className={(spec.variant && emb.variants.includes(spec.variant) ? spec.variant : emb.variant) === v ? "on" : ""}
                       onClick={() => updateText(group, { variant: v === emb.variant ? undefined : v })}
                     >
@@ -395,8 +410,8 @@ export function TextProperties({ group }: { group: string }) {
               label="Back and forth"
               title={
                 emb && !emb.reversible
-                  ? "This font is digitized to be stitched in one direction only (font.json: reversible false)"
-                  : "Stitch every second line the other way round, so each line starts where the last one ended — less travel (Ink/Stitch: stitch lines of text back and forth)"
+                  ? "This font is digitized to stitch in one direction only, so alternating lines cannot be reversed"
+                  : "Stitch every second line in reverse so each line starts where the previous one ended — reduces jump stitches"
               }
             >
               {emb && !emb.reversible ? (
@@ -407,22 +422,22 @@ export function TextProperties({ group }: { group: string }) {
                 <Toggle on={!!spec.backAndForth} onChange={(v) => updateText(group, { backAndForth: v })} />
               )}
             </Row>
-            <Row label="Trims" title="Trim the thread after every letter, word or line (the font's own trims are always kept)">
+            <Row label="Trims" title="Add thread trims after every letter, word or line — trims already built into the font are always kept">
               <Seg
                 value={spec.trims ?? "never"}
                 options={
                   [
-                    ["never", "Never"],
-                    ["letter", "Letters"],
-                    ["word", "Words"],
-                    ["line", "Lines"],
+                    ["never", "None", "No extra trims added — trims already built into the font are always kept"],
+                    ["letter", "Letters", "Trim thread after every letter — cleaner back, slower sew-out"],
+                    ["word", "Words", "Trim thread between words — hides long jumps across spaces"],
+                    ["line", "Lines", "Trim thread at the end of each line"],
                   ] as const
                 }
                 onChange={(v) => updateText(group, { trims: v })}
               />
             </Row>
             <p className={`hint ${outOfRange ? "warn" : ""}`}>
-              Pre-digitized Ink/Stitch embroidery font: every letter carries its own satin columns and underlay.
+              Pre-digitized embroidery font — every letter already carries its own satin columns and underlay.
               {range &&
                 (range[1] > range[0]
                   ? ` Designed for ${range[0].toFixed(0)}–${range[1].toFixed(0)} mm${outOfRange ? " — outside this range stitches get too dense or too loose." : "."}`
@@ -433,16 +448,16 @@ export function TextProperties({ group }: { group: string }) {
         {!outline && emb?.sortable && (
           <Row
             label="Colour order"
-            title="Sew the font's colours in turn (its colour sort order) within the whole text, each line or each word — fewer colour changes (Ink/Stitch colour sort; the font allows it)"
+            title="Sew the font's colours in turn across the whole text, each line or each word — reduces colour changes at the machine"
           >
             <Seg
               value={spec.colorSort ?? "off"}
               options={
                 [
-                  ["off", "As drawn"],
-                  ["all", "Text"],
-                  ["line", "Line"],
-                  ["word", "Word"],
+                  ["off", "As drawn", "Sew each letter's colours in reading order"],
+                  ["all", "Text", "Group each colour across the entire text — fewest colour changes"],
+                  ["line", "Line", "Group colours within each line"],
+                  ["word", "Word", "Group colours within each word"],
                 ] as const
               }
               onChange={(v) => updateText(group, { colorSort: v })}
@@ -472,12 +487,12 @@ export function TextProperties({ group }: { group: string }) {
       <CommandsSection objects={groupObjects} />
       <ElementInfoSection ids={groupObjects.map((o) => o.id)} />
       <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-        <button className="btn sm" onClick={() => useStore.getState().set({ editingText: group })}>
+        <button className="btn sm" title="Edit this text directly on the canvas" onClick={() => useStore.getState().set({ editingText: group })}>
           Edit on canvas
         </button>
         <button
           className="btn sm ghost"
-          title="Turn into ordinary shapes (no longer editable as text)"
+          title="Turn letters into ordinary stitch objects — no longer editable as text (Undo restores it)"
           onClick={() =>
             useStore.getState().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.text?.group === group ? { ...o, text: undefined } : o)) }))
           }
@@ -529,9 +544,10 @@ export function TextEditorOverlay() {
     <div className="text-editor" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
       <textarea
         ref={ref}
+        aria-label="Edit lettering text"
         value={value}
         rows={Math.min(6, value.split("\n").length)}
-        placeholder="Type…"
+        placeholder="Type text…"
         onChange={(e) => {
           setValue(e.target.value);
           if (!e.target.value.trim()) return;
@@ -621,7 +637,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       .map(([k]) => k);
   }, [library]);
   const list = useMemo(() => {
-    // installed Ink/Stitch fonts (imported, copies, made from letters) first among the embroidery fonts
+    // installed embroidery fonts (imported, copies, made from letters) first among the embroidery fonts
     const installed = imported.filter((f) => f.kind === "embroidery");
     let all =
       tab === "embroidery"
@@ -686,13 +702,13 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
     const files = await openFolder([...MACHINE_EXT, "svg"]);
     if (!files) return;
     const s = useStore.getState();
-    s.toast("Making a font from the letter files…");
+    s.toast("Building a font from the letter files…");
     try {
       const { key, letters } = await lettersToFont(files);
       setImported(await importedFonts());
       setTab("embroidery");
       await choose(key);
-      useStore.getState().toast(`${fontLabel(key)}: ${letters} letters — fine-tune spacing and kerning in Lettering → Font → Edit font info`, "success");
+      useStore.getState().toast(`${fontLabel(key)}: ${letters} letters — fine-tune spacing and kerning in Lettering ▸ Font ▸ Edit font info`, "success");
     } catch (e) {
       s.toast(`Letters to font: ${(e as Error).message}`, "error");
     }
@@ -718,20 +734,16 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={importFont}>
+          <button className="btn" onClick={importFont} title="Import a TrueType (.ttf) or OpenType (.otf) font file to stitch as an outline font">
             Import TTF / OTF…
           </button>
-          <button
-            className="btn"
-            onClick={importInk}
-            title="A folder with font.json and the font's Inkscape files (ltr.svg / →.svg, and the other directions if it has them), as in Ink/Stitch's fonts folder"
-          >
+          <button className="btn" onClick={importInk} title="Import an Ink/Stitch embroidery font folder containing its font metadata and letter stitch files">
             Import Ink/Stitch font…
           </button>
           <button
             className="btn"
             onClick={fromLetters}
-            title="Letters to font: a folder of embroidery files (PES, DST, JEF … or SVG), one letter each, the letter at the end of the name — Font_A.pes, Font_B.pes …"
+            title="Build an embroidery font from a folder of single-letter stitch files (PES, DST, JEF… or SVG) named with the letter at the end, such as Font_A.pes, Font_B.pes"
           >
             Letters to font…
           </button>
@@ -773,12 +785,13 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       </div>
       <p className="hint" style={{ padding: "6px 2px" }}>
         {tab === "embroidery" &&
-          "The Ink/Stitch community collection, bundled for offline use: every letter is hand-digitized with satin columns and underlay. Each font has its own licence (Help → Licences). Fonts marked optional download aren't included because of their licence: click one to download them in Preferences → Downloads."}
-        {tab === "outline" && "Regular fonts, stitched as fill, satin edge, fill + edge or outline."}
+          "Hand-digitized embroidery fonts with built-in satin columns and underlay — cleanest stitch quality within their designed size range. Each font carries its own licence (Help ▸ Licences); click an optional download to fetch it in Preferences ▸ Downloads."}
+        {tab === "outline" &&
+          "Standard vector fonts stitched automatically as fill, satin edge, fill + edge or outline — scales freely to any size, though embroidery fonts usually sew cleaner at small sizes."}
         {tab === "system" &&
           (systemFontsSupported()
-            ? "Fonts installed on this computer (the browser asks for permission once)."
-            : "This browser can't list system fonts — import a TTF/OTF file instead.")}
+            ? "Fonts installed on this computer — stitched as outline fonts (the browser asks for permission once)."
+            : "This browser can't list system fonts — import a TTF or OTF file instead.")}
       </p>
       {tab === "embroidery" && tags.length > 0 && (
         <div className="font-tags">
@@ -797,7 +810,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             onClick={() => choose(f.key)}
             title={
               f.download && !f.installed
-                ? `Optional download (${f.license}): Preferences → Downloads`
+                ? `Optional download (${f.license}) — download in Preferences ▸ Downloads`
                 : [f.description, f.original && `Based on ${f.original}`, f.license].filter(Boolean).join("\n") || f.name
             }
           >
@@ -825,7 +838,8 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
                   ? `${(f.size * f.minScale).toFixed(0)}–${(f.size * f.maxScale).toFixed(0)} mm`
                   : `${f.size.toFixed(0)} mm`}
                 {" · "}
-                {f.glyphs} glyphs{f.direction === "rtl" ? " · RTL" : ""}
+                {f.glyphs} character{f.glyphs === 1 ? "" : "s"}
+                {f.direction === "rtl" ? " · right-to-left" : ""}
               </span>
             )}
             {f.kind === "embroidery" && f.license && (/\bNC\b/.test(f.license) || /non.?commercial/i.test(f.license)) && (
@@ -835,7 +849,15 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             )}
           </button>
         ))}
-        {!list.length && <p className="hint">{tab === "system" && system === null ? "Loading…" : "No fonts found."}</p>}
+        {!list.length && (
+          <p className="hint">
+            {tab === "system" && system === null
+              ? "Loading system fonts…"
+              : query || tag
+                ? "No fonts match your filter — try another search term or clear the selected tag."
+                : "No fonts here yet — import a TTF/OTF file or an embroidery font below."}
+          </p>
+        )}
       </div>
     </Dialog>
   );

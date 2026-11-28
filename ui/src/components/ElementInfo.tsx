@@ -1,7 +1,7 @@
-// Element info (Ink/Stitch "Element info"): for the selected objects their
-// type, method, size, stitches, small stitches left out, jumps and the
-// longest / shortest stitch — and the totals of the selection (or the whole
-// design): colours, colour changes, jumps, trims, stops. Copy as a table.
+// Element info: for the selected objects their type, method, size, stitches,
+// small stitches left out, jumps and the longest / shortest stitch — and the
+// totals of the selection (or the whole design): colours, colour changes,
+// jumps, trims, stops. Copy as a table.
 
 import { Copy } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -14,13 +14,13 @@ import "../output.css";
 const KIND: Record<string, string> = {
   fill: "Fill",
   satin: "Satin column",
-  running: "Stroke",
+  running: "Line stitch",
   applique: "Appliqué",
   manual: "Manual stitch",
-  none: "Not stitched",
+  none: "Not stitched (guide)",
 };
 const METHOD: Record<string, string> = {
-  tatami: "Auto fill (tatami)",
+  tatami: "Tatami fill",
   contour: "Contour fill",
   guided: "Guided fill",
   meander: "Meander fill",
@@ -29,11 +29,11 @@ const METHOD: Record<string, string> = {
   flow: "Flow fill",
   curved: "Curved fill",
   satin: "Satin column",
-  eStitch: "E-stitch",
+  eStitch: "Blanket (E-stitch)",
   sStitch: "S-stitch",
   zigzag: "Zig-zag",
   running: "Running stitch",
-  bean: "Bean stitch",
+  bean: "Triple (bean) stitch",
   ripple: "Ripple stitch",
   stem: "Stem stitch",
   motif: "Motif stitch",
@@ -44,7 +44,7 @@ export const methodLabel = (o: Pick<ObjectInfo, "kind" | "method">) =>
   o.method ? (METHOD[o.method] ?? `${words(o.method)}${o.kind === "fill" ? " fill" : ""}`) : (KIND[o.kind] ?? words(o.kind));
 const mm = (v: number) => v.toFixed(2);
 
-/** Ink/Stitch's export text: one tab-separated line per object. */
+/** Tab-separated table export: one line per object, ready to paste into a spreadsheet. */
 export function infoTable(info: ElementInfo): string {
   let s = "element_id\ttype\tmethod\tdimensions\tstitches\tjumps\tmax_stitch_length\tmin_stitch_length\n";
   for (const o of info.objects)
@@ -52,18 +52,18 @@ export function infoTable(info: ElementInfo): string {
   return s;
 }
 
-function useElementInfo(ids: string[]): ElementInfo | null {
+function useElementInfo(ids: string[]): { info: ElementInfo | null; failed: boolean } {
   const doc = useStore((s) => s.doc);
   const plan = useStore((s) => s.plan);
-  const [info, setInfo] = useState<ElementInfo | null>(null);
+  const [state, setState] = useState<{ info: ElementInfo | null; failed: boolean }>({ info: null, failed: false });
   const key = ids.join(",");
   useEffect(() => {
     let live = true;
     const t = setTimeout(() => {
       engine
         .elementInfo(doc, ids)
-        .then((i) => live && setInfo(i))
-        .catch(() => live && setInfo(null));
+        .then((i) => live && setState({ info: i, failed: false }))
+        .catch(() => live && setState({ info: null, failed: true }));
     }, 250);
     return () => {
       live = false;
@@ -72,10 +72,15 @@ function useElementInfo(ids: string[]): ElementInfo | null {
     // the plan changes with everything that changes stitches
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [plan, key]);
-  return info;
+  return state;
 }
 
 function ObjectRows({ o }: { o: ObjectInfo }) {
+  const zeroTip = o.hidden
+    ? "Not stitched — this object is hidden or fully covered by objects stacked on top (Design ▸ Stitch processing)"
+    : !o.stitches
+      ? "Produces no stitches — the shape may be set as a guide, too small or invalid for this stitch type"
+      : undefined;
   return (
     <dl className="ei-grid">
       <dt>Type</dt>
@@ -91,31 +96,34 @@ function ObjectRows({ o }: { o: ObjectInfo }) {
         {mm(o.width)} × {mm(o.height)} mm
       </dd>
       <dt>Stitches</dt>
-      <dd className={o.stitches ? "" : "warn"} title={o.hidden ? "Not stitched: hidden, or covered by objects on top (remove hidden stitching)" : undefined}>
+      <dd className={o.stitches ? "" : "warn"} title={zeroTip}>
         {o.stitches.toLocaleString()}
       </dd>
-      <dt title="Stitches shorter than the minimum stitch length (Design ▸ Stitch-out) are left out">Small stitches (removed)</dt>
+      <dt title="Stitches shorter than the minimum stitch length (Design ▸ Stitch-out) are automatically removed to prevent thread nests">
+        Small stitches removed
+      </dt>
       <dd>{o.smallRemoved.toLocaleString()}</dd>
-      <dt title="Jumps inside the object (not the one that brings the needle to it)">Jumps</dt>
+      <dt title="Non-stitching needle moves inside this object (excludes the move that travels to it from the previous object)">Jumps</dt>
       <dd>{o.jumps}</dd>
-      <dt>Max stitch length</dt>
-      <dd>{mm(o.maxStitch)} mm</dd>
-      <dt>Min stitch length</dt>
+      <dt title="Shortest individual stitch in this object">Min stitch length</dt>
       <dd>{mm(o.minStitch)} mm</dd>
+      <dt title="Longest individual stitch in this object — stitches over ~8 mm can snag">Max stitch length</dt>
+      <dd>{mm(o.maxStitch)} mm</dd>
     </dl>
   );
 }
 
 function Panel({ ids }: { ids: string[] }) {
-  const info = useElementInfo(ids);
+  const { info, failed } = useElementInfo(ids);
   const toast = useStore((s) => s.toast);
-  if (!info) return <p className="hint">Counting…</p>;
+  if (failed) return <p className="hint warn">Could not calculate stitch info for this selection.</p>;
+  if (!info) return <p className="hint">Counting stitches…</p>;
   const t = info.total;
   const single = ids.length === 1 && info.objects.length === 1;
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(infoTable(info));
-      toast(`Copied the info of ${info.objects.length} object${info.objects.length === 1 ? "" : "s"} as a table`, "success");
+      toast(`Copied info for ${info.objects.length} object${info.objects.length === 1 ? "" : "s"} as a table`, "success");
     } catch {
       toast("Could not copy to the clipboard", "error");
     }
@@ -133,25 +141,29 @@ function Panel({ ids }: { ids: string[] }) {
             <dd>
               {mm(t.width)} × {mm(t.height)} mm
             </dd>
-            <dt>Colours</dt>
+            <dt title="Distinct thread colours used">Colours</dt>
             <dd>{t.colors}</dd>
-            <dt>Colour changes</dt>
+            <dt title="How many times the machine pauses to switch thread colour (Optimise stitch order can reduce this)">Colour changes</dt>
             <dd>{t.colorChanges}</dd>
-            <dt>Jumps</dt>
+            <dt title="Non-stitching needle moves between shapes or stitch sections">Jumps</dt>
             <dd>{t.jumps}</dd>
-            <dt>Trims</dt>
+            <dt title="Automatic thread cuts sent to the machine">Trims</dt>
             <dd>{t.trims}</dd>
-            <dt>Stops</dt>
+            <dt title="Machine pauses (for example, to place appliqué fabric or puff foam)">Stops</dt>
             <dd>{t.stops}</dd>
             <dt>Stitches</dt>
             <dd>{t.stitches.toLocaleString()}</dd>
-            <dt>Small stitches (removed)</dt>
+            <dt title="Stitches shorter than the minimum stitch length (Design ▸ Stitch-out) are automatically removed to prevent thread nests">
+              Small stitches removed
+            </dt>
             <dd>{t.smallRemoved.toLocaleString()}</dd>
-            <dt>Min stitch length</dt>
+            <dt title="Shortest stitch across all included objects">Min stitch length</dt>
             <dd>{mm(t.minStitch)} mm</dd>
-            <dt>Max stitch length</dt>
+            <dt title="Longest stitch across all included objects — stitches over ~8 mm can snag">Max stitch length</dt>
             <dd>{mm(t.maxStitch)} mm</dd>
-            <dt title="Design ▸ Stitch-out ▸ Min. stitch">Filter stitches smaller than</dt>
+            <dt title="Any stitch shorter than this is dropped to prevent thread nests — change it in Design ▸ Stitch-out ▸ Min. stitch">
+              Filter stitches smaller than
+            </dt>
             <dd>{mm(t.minStitchFilter)} mm</dd>
           </dl>
           {info.objects.length > 1 && info.objects.length <= 40 && (
@@ -167,14 +179,15 @@ function Panel({ ids }: { ids: string[] }) {
               ))}
             </Section>
           )}
+          {info.objects.length > 40 && (
+            <p className="hint" style={{ padding: "4px 0 0" }}>
+              Per-object list is hidden above 40 objects — use Copy table below to inspect all {info.objects.length}.
+            </p>
+          )}
         </>
       )}
       <div className="ei-actions">
-        <button
-          className="btn sm ghost"
-          onClick={copy}
-          title="Copy every object's info as a tab-separated table (Ink/Stitch's element info export) — paste it into a spreadsheet"
-        >
+        <button className="btn sm ghost" onClick={copy} title="Copy every object's stitch stats as a tab-separated table to paste into a spreadsheet">
           <Copy size={12} /> Copy table
         </button>
       </div>

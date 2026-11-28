@@ -1,7 +1,7 @@
 // Window caption buttons for the desktop app (the native frame is off:
 // tauri.conf.json "decorations": false). The menu bar is the title bar:
 // elements with data-tauri-drag-region move the window, a double-click on
-// them maximizes. Nothing is shown in the browser.
+// them maximises. Nothing is shown in the browser.
 
 import { useEffect, useState } from "react";
 import { isTauri } from "../lib/platform";
@@ -9,7 +9,7 @@ import { isTauri } from "../lib/platform";
 type Win = Awaited<ReturnType<typeof getWindow>>;
 const getWindow = async () => (await import("@tauri-apps/api/window")).getCurrentWindow();
 
-/** Whether the window is maximized and focused (desktop only). */
+/** Whether the window is maximised and focused (desktop only). */
 function useWindowState(): { win: Win | null; maximized: boolean; focused: boolean } {
   const [win, setWin] = useState<Win | null>(null);
   const [maximized, setMaximized] = useState(false);
@@ -52,7 +52,7 @@ export function WindowControls() {
   if (!isTauri) return null;
   return (
     <div className="win-controls">
-      <button type="button" className="win-btn" title="Minimize" aria-label="Minimize" onClick={() => win?.minimize()}>
+      <button type="button" className="win-btn" title="Minimise window" aria-label="Minimise window" onClick={() => win?.minimize()}>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
           <path d="M0 5.5h10" stroke="currentColor" strokeWidth="1" />
         </svg>
@@ -60,8 +60,8 @@ export function WindowControls() {
       <button
         type="button"
         className="win-btn"
-        title={maximized ? "Restore down" : "Maximize"}
-        aria-label={maximized ? "Restore down" : "Maximize"}
+        title={maximized ? "Restore window size" : "Maximise window"}
+        aria-label={maximized ? "Restore window size" : "Maximise window"}
         onClick={() => win?.toggleMaximize()}
       >
         {maximized ? (
@@ -74,7 +74,7 @@ export function WindowControls() {
           </svg>
         )}
       </button>
-      <button type="button" className="win-btn close" title="Close" aria-label="Close" onClick={() => win?.close()}>
+      <button type="button" className="win-btn close" title="Close window" aria-label="Close window" onClick={() => win?.close()}>
         <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden>
           <path d="M.5.5l9 9M9.5.5l-9 9" stroke="currentColor" strokeWidth="1.1" />
         </svg>

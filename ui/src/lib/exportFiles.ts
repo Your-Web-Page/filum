@@ -1,6 +1,5 @@
-// Export targets beyond a single machine file: pictures (Ink/Stitch PNG
-// realistic / simple), Ink/Stitch's thread list, and several files at once in
-// a ZIP (Ink/Stitch zip.py, with its file names and "panelization" repeats).
+// Export targets beyond a single machine file: pictures (realistic / simple
+// PNG), thread list, and several files at once in a ZIP (with repeat tiles).
 
 import { engine } from "../engine/client";
 import { useStore } from "../store";
@@ -10,15 +9,14 @@ import { saveFile } from "./platform";
 import { zip } from "./zip";
 import { projectBytes } from "./projectFile";
 
-/** Picture targets and Ink/Stitch's thread list (not engine formats). */
+/** Picture targets and thread list (not engine formats). */
 export const PNG_TARGETS = ["png_realistic", "png_simple"] as const;
 export const isPicture = (t: string) => (PNG_TARGETS as readonly string[]).includes(t);
 
 export interface PictureSettings {
-  /** Ink/Stitch `dpi-realistic` / `dpi-simple` (300). */
   dpiRealistic: number;
   dpiSimple: number;
-  /** Ink/Stitch `png-simple-line-width` (mm, 0.3). */
+  /** Stitch line width for simple PNG preview (mm, default 0.3). */
   lineWidth: number;
   background: PictureBackground;
 }
@@ -34,9 +32,9 @@ export const PICTURE_SETTINGS: PictureSettings = {
 export const targetExtension = (t: string) => (isPicture(t) ? "png" : t === "threadlist" ? "txt" : t);
 
 /**
- * File name of a target. In a ZIP every file follows Ink/Stitch: `name.ext`,
- * `name_threadlist.txt`, `name_realistic.png`, `name_simple.png`; on its own a
- * picture is just `name.png`.
+ * File name of a target. In a ZIP: `name.ext`, `name_threadlist.txt`,
+ * `name_realistic.png`, `name_simple.png`; on its own a picture is just
+ * `name.png`.
  */
 export function targetFileName(t: string, name: string, inZip: boolean): string {
   if (t === "threadlist") return `${name}${inZip ? "_threadlist" : ""}.txt`;
@@ -49,7 +47,7 @@ export function targetFileName(t: string, name: string, inZip: boolean): string 
 export async function targetBytes(doc: StitchDocument, t: string, opts: ExportOptions, pics: PictureSettings): Promise<Uint8Array> {
   if (isPicture(t)) {
     const plan = await engine.exportPlan(doc, opts);
-    if (!plan.flags.length) throw new Error("nothing to export — the design has no stitches");
+    if (!plan.flags.length) throw new Error("Nothing to export — the design has no stitches");
     const realistic = t === "png_realistic";
     return planPng(plan, {
       kind: realistic ? "realistic" : "simple",
@@ -78,10 +76,11 @@ export async function exportTarget(t: string, opts: ExportOptions, pics: Picture
   }
 }
 
-/** Ink/Stitch ZIP export: every chosen target in one archive. */
+/** ZIP export: every chosen target in one archive. */
 export async function exportZip(targets: string[], opts: ExportOptions, pics: PictureSettings, name: string) {
   const s = useStore.getState();
-  if (!targets.length) return s.toast("No file formats selected", "error");
+  if (!targets.length) return s.toast("Select at least one format to export", "error");
+  s.toast("Exporting ZIP…");
   try {
     const entries = [];
     for (const t of targets) entries.push({ name: targetFileName(t, name, true), bytes: await targetBytes(s.doc, t, opts, pics) });

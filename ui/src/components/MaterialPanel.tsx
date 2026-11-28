@@ -20,12 +20,16 @@ export function HoopShapeRow() {
   const shape = hoop.shape ?? "rect";
   const set = (v: HoopShape) => commit((d) => ({ ...d, hoop: { ...d.hoop, shape: v === "rect" ? undefined : v, name: "Custom" } }));
   return (
-    <Row label="Shape" title="Oval and round hoops: the stitchable area is the ellipse inside width × height">
+    <Row label="Shape" title="Hoop shape — for oval and round hoops, the stitchable area is the ellipse inside width × height">
       <div className="seg mt-shape">
-        <button className={shape === "rect" ? "on" : ""} onClick={() => set("rect")} title="Rectangle">
+        <button className={shape === "rect" ? "on" : ""} onClick={() => set("rect")} title="Rectangular hoop — stitches can fill the full width × height">
           <Square size={12} /> Rectangle
         </button>
-        <button className={shape === "oval" ? "on" : ""} onClick={() => set("oval")} title="Oval (round when width = height)">
+        <button
+          className={shape === "oval" ? "on" : ""}
+          onClick={() => set("oval")}
+          title="Oval hoop (round when width equals height) — stitches stay inside the inner ellipse"
+        >
           <Circle size={12} /> {Math.abs(hoop.width - hoop.height) < 0.01 ? "Round" : "Oval"}
         </button>
       </div>
@@ -56,7 +60,7 @@ export function MaterialSection() {
   };
   return (
     <>
-      <Row label="Fabric" title="Adjusts density and underlay for every object; choose a preset or calibrate it for pull compensation">
+      <Row label="Fabric" title="Sets stitch density and underlay for the whole design — pick a preset or calibrate the fabric to set pull compensation">
         <div className="mt-fabric">
           <select
             className="select"
@@ -74,10 +78,11 @@ export function MaterialSection() {
           </select>
           <button
             className={`icon-btn ${calibrated ? "on" : ""}`}
+            aria-label="Calibrate fabric"
             title={
               calibrated
-                ? `Calibrated on this device (${calibrated.date}): new objects start from your numbers. Click to measure again.`
-                : "Calibrate this fabric: sew a swatch, measure it, and new objects start from your pull compensation"
+                ? `Calibrated on this device (${calibrated.date}) — new objects start from your measurements. Click to measure again.`
+                : "Calibrate this fabric — sew a swatch and measure it so new objects start with the right pull compensation"
             }
             onClick={() => useStore.getState().setDialog("calibrate")}
           >
@@ -97,13 +102,16 @@ export function MaterialSection() {
         </div>
       </Row>
       {offered && <PresetSuggestion onDone={() => setOffered(false)} />}
-      <Row label="Thread" title="Top thread weight — finer thread stitches denser, heavier thread wider (Madeira's density guide)">
+      <Row
+        label="Thread"
+        title="Top thread weight — higher number = finer thread (40 wt is standard). Finer thread stitches denser; heavier thread stitches wider"
+      >
         <div className="seg mt-weights">
           {THREAD_WEIGHTS.map((t) => (
             <button
               key={t.weight}
               className={weight.weight === t.weight ? "on" : ""}
-              title={`${t.label}: ${t.spacing.toFixed(2)} mm satin spacing, needle ${t.needle}`}
+              title={`${t.label} — ${t.spacing.toFixed(2)} mm satin spacing, needle ${t.needle}`}
               onClick={() => setWeight(t.weight)}
             >
               {t.weight}
@@ -111,31 +119,34 @@ export function MaterialSection() {
           ))}
         </div>
       </Row>
+      <p className="hint" style={{ margin: "2px 0 4px" }}>
+        Higher number = finer thread · 40 wt is standard
+      </p>
       <div className="mt-card">
         <p className="mt-effect">
           <Fabric size={12} /> {fabric.effect}
           {preset && ` · ${presetSummary(preset, doc.fabric)}`}
           {calibrated && " · calibrated pull compensation for new objects"}
-          {weight.weight !== 40 && ` · spacing ×${(weight.spacing / 0.4).toFixed(2)} for No. ${weight.weight}`}
+          {weight.weight !== 40 && ` · spacing ×${(weight.spacing / 0.4).toFixed(2)} for ${weight.weight} wt`}
         </p>
         <dl className="mt-advice">
-          <dt>Backing</dt>
-          <dd>{fabric.backing}</dd>
-          <dt>Topping</dt>
-          <dd>{fabric.topping}</dd>
-          <dt>Needle</dt>
-          <dd>
+          <dt title="Stabiliser hooped beneath the fabric to stop puckering and shifting">Backing</dt>
+          <dd title="Stabiliser hooped beneath the fabric to stop puckering and shifting">{fabric.backing}</dd>
+          <dt title="Water-soluble film laid on top of textured or pile fabric to keep stitches from sinking in">Topping</dt>
+          <dd title="Water-soluble film laid on top of textured or pile fabric to keep stitches from sinking in">{fabric.topping}</dd>
+          <dt title="Recommended embroidery needle point and size for this fabric and thread weight">Needle</dt>
+          <dd title="Recommended embroidery needle point and size for this fabric and thread weight">
             {fabric.needle}
             {weight.weight !== 40 && (
               <span className="mt-sub">
                 {" "}
-                · No. {weight.weight} thread: {weight.needle}
+                · {weight.weight} wt thread: {weight.needle}
               </span>
             )}
           </dd>
-          <dt>Smallest text</dt>
-          <dd title={weight.minTextSource}>
-            {weight.minText} mm cap height
+          <dt title="Smallest readable lettering for this thread weight, measured by capital-letter height">Smallest text</dt>
+          <dd title="Measured by capital-letter height — smaller letters close up or lose detail with this thread thickness">
+            {weight.minText} mm capital height
             {doc.fabric === "cap" && weight.weight === 40 && <span className="mt-sub"> · 6.4 mm on caps</span>}
           </dd>
         </dl>
@@ -185,11 +196,15 @@ function KnockdownSuggestion() {
     <div className={`mt-suggest ${on ? "done" : ""}`}>
       <Knockdown size={12} />
       {on ? (
-        <span>Knockdown is on — the net flattens the pile first (Stitch processing).</span>
+        <span>Knockdown is on — a light net flattens the pile first. Adjust in Design ▸ Stitch processing.</span>
       ) : (
         <>
-          <span>Pile fabric: a knockdown net sewn first keeps the embroidery from sinking into the loops.</span>
-          <button className="btn sm primary" onClick={turnOn}>
+          <span>Pile fabric — a light knockdown net sewn first keeps stitches from sinking into the loops.</span>
+          <button
+            className="btn sm primary"
+            title={"Stitches a light knockdown net first in the canvas fabric colour\nAdjust settings in Design ▸ Stitch processing"}
+            onClick={turnOn}
+          >
             Add knockdown
           </button>
         </>

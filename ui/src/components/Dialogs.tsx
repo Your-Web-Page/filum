@@ -8,7 +8,7 @@ import { TestSwatchesDialog } from "./TestSwatches";
 import { LicensesDialog } from "./Licenses";
 import { OutlineDialog, RepeatDialog } from "./ArrangeTools";
 import { ConvertDialog } from "./ConvertTools";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { CommandPalette } from "./CommandPalette";
 import { useStore } from "../store";
 import { Dialog } from "./ui";
@@ -21,140 +21,160 @@ import { SettingsDialog } from "./SettingsDialog";
 import { ThreadManager } from "./ThreadManager";
 import { ShapeEffectsDialog } from "./ShapeEffects";
 
-// ---------------------------------------------------------------------------
-// Threads
+const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
+const fmtKeys = (s: string) =>
+  IS_MAC
+    ? s
+        .replace(/Ctrl\+/g, "⌘")
+        .replace(/Ctrl-/g, "⌘-")
+        .replace(/\bCtrl\b/g, "⌘")
+        .replace(/Alt\+/g, "⌥")
+        .replace(/Alt-/g, "⌥-")
+        .replace(/\bAlt\b/g, "⌥")
+    : s;
 
 // ---------------------------------------------------------------------------
 // Machine settings
 
 // ---------------------------------------------------------------------------
 
-/** Keyboard shortcuts, by what they act on. */
-const SHORTCUTS: { group: string; rows: [string, string][] }[] = [
-  {
-    group: "Everywhere",
-    rows: [
-      ["Ctrl+K", "Command palette — find any command by name"],
-      ["Ctrl+Z / Ctrl+Shift+Z", "Undo / redo"],
-      ["Ctrl+N / Ctrl+O / Ctrl+S", "New / open / save (Shift: save as)"],
-      ["Ctrl+I / Ctrl+E / Ctrl+P", "Import / export embroidery / print"],
-      ["Ctrl+,", "Preferences"],
-      ["?", "Keyboard shortcuts"],
-    ],
-  },
-  {
-    group: "Tools",
-    rows: [
-      ["V / A / C / H / M", "Select · Edit nodes · Cutter · Pan · Ruler"],
-      ["P / F / S", "Pen (running stitch) · Freehand · Satin column"],
-      ["U", "Curvature: click points, the path curves smoothly through them · double-click a point for a corner"],
-      ["R / E / T", "Rectangle · Ellipse · Lettering (click to place, type, Esc to finish)"],
-      ["G", "Gradient: drag across a shape · click the line to add a stop · Alt-click a stop to remove it"],
-      ["G · Density / Blend", "Drag across a fill: dense where you start, open where you end (Blend: a second colour fades in)"],
-      ["D", "Stitch direction: draw guide lines the rows follow"],
-      ["B", "Shape builder: drag across overlaps to merge them · Alt-drag deletes · Shift-click adds shapes"],
-      ["Esc", "Back to Select (or clear the selection)"],
-    ],
-  },
-  {
-    group: "View",
-    rows: [
-      ["1 / 2 / 3", "Vector · Stitch · Realistic view"],
-      ["4", "Finished piece: without the jump threads you snip and the basting"],
-      ["0 / Shift+0", "Fit hoop / fit design"],
-      ["+ / − · wheel / pinch", "Zoom (at the cursor)"],
-      ["Space + drag · middle mouse", "Pan"],
-      ["Shift+D", "Density map"],
-    ],
-  },
-  {
-    group: "Stitch-out player",
-    rows: [
-      ["Animate (bottom bar)", "Open the player (Play sews the design out)"],
-      ["← / →", "One stitch back / forward"],
-      ["Shift+← / Shift+→", "Previous / next colour block"],
-      ["Home / End", "To the start / the end"],
-      ["Click or drag the timeline", "Go to that stitch"],
-      ["Click an object in a colour bar", "Select it (Shift+click adds); double-click goes to its start"],
-      ["Ctrl + wheel on the timeline", "Zoom the timeline"],
-      ["Esc", "Close the player"],
-    ],
-  },
-  {
-    group: "Selection & objects",
-    rows: [
-      ["Ctrl+A", "Select all (node tool: every point)"],
-      ["Ctrl+X / Ctrl+C / Ctrl+V", "Cut / copy / paste objects (also between windows; a pasted picture becomes a reference)"],
-      ["Ctrl+] / Ctrl+[", "Sew later / earlier (Shift: last / first)"],
-      ["Ctrl+3 / Ctrl+Alt+3", "Hide the selection / show all"],
-      ["Ctrl+2 / Ctrl+Alt+2", "Lock the selection / unlock all"],
-      ["Right-click", "The commands for what is under the pointer (right-drag pans)"],
-      ["Ctrl+D / Alt+D / Del", "Duplicate / linked clone / delete"],
-      ["Arrows (Shift)", "Nudge 0.5 mm (5 mm)"],
-      ["Ctrl+G / Ctrl+Shift+G", "Group / ungroup (groups nest: group groups; ungroup opens one level)"],
-      ["Ctrl+J", "Join: close an open path, or join open paths at their nearest ends"],
-      ["Ctrl+Alt+J", "Average: the selected points onto their average point (node tool)"],
-      ["Ctrl+8 / Ctrl+Alt+Shift+8", "Make / release a compound path"],
-      ["Ctrl+Shift+C / Ctrl+Shift+V", "Copy / paste stitch properties"],
-      ["[ / ] with a selection", "Rotate the fill angle 5° · change the satin width (Shift: more)"],
-      ["Double-click an object", "Edit its nodes (lettering: edit its text)"],
-      ["Ctrl-click", "Pick one object inside a group"],
-      ["Drag a path segment (node tool)", "Bend the curve; a click adds a point"],
-    ],
-  },
-  {
-    group: "Transform",
-    rows: [
-      ["Alt + drag an object", "Move a copy"],
-      ["Shift while dragging", "Constrain · rotation in 15° steps"],
-      ["Scale handles", "Free · Shift: keep proportions · Alt: from the centre · drag past an edge to flip"],
-      ["Rotate", "Drag just outside a corner (or the top knob) · Alt-drag the pivot to move it"],
-      ["Ctrl + drag a side handle", "Skew (Shift: 15° steps)"],
-      ["Ctrl while dragging", "Ignore smart guides"],
-    ],
-  },
-  {
-    group: "Pen & satin",
-    rows: [
-      ["Click · drag", "Corner point · smooth point with handles (Alt: break the handles, Space: move the point, Shift: snap angles)"],
-      ["While drawing", "Drag points and handles · click a segment to add a point · Alt-click a point to delete · double-click: smooth ↔ corner"],
-      ["Click an end of a selected path", "Continue drawing that path"],
-      ["Satin: scroll or [ ]", "Width of the next point · scroll over a point to change its width"],
-      ["Enter / Esc / Backspace", "Finish the path (the tool stays) / finish / remove the last point"],
-      ["Freehand", "The line trails the pointer and becomes a clean Bézier path · end at the start to close"],
-      ["Pen", "Points snap to existing points (Ctrl: off) · ending on the end of another running path joins them"],
-      ["Cutter", "Click a line to split it, drag across fills to cut them"],
-    ],
-  },
-  {
-    group: "Node tool",
-    rows: [
-      ["Click a segment / Alt-click a point", "Add a point / delete it (on one side of a two-sided satin; Ctrl: on both sides)"],
-      ["Alt-click a satin's orientation line", "Delete it"],
-      ["Click · Shift-click · drag a box", "Select points · drag to move them (Shift: straight, Ctrl: no snapping)"],
-      ["Del / Shift+Del", "Delete the points keeping the curve's shape / plain delete"],
-      ["Arrows (Shift)", "Nudge the points 0.1 mm (1 mm)"],
-      ["Shift+C / S / Y", "Corner / smooth / symmetric points"],
-      ["Shift+L / U", "Straight / curved segments"],
-      ["Shift+B / J", "Break the path at the points / join two end points"],
-      ["Alt-drag a handle", "Break the symmetry"],
-    ],
-  },
-  {
-    group: "Pictures & lettering",
-    rows: [
-      ["Drop or paste a picture", "Choose: a reference to trace (never stitched) or digitize it"],
-      ["Double-click a reference", "Adjust it · Enter: done · Del: remove"],
-      ["Lettering handles", "Drag the arch handle to bend, the arrows to space letters · double-click to reset"],
-    ],
-  },
-];
+/** Keyboard shortcuts, grouped by what they act on. */
+function buildShortcuts(nudge: number, nudgeBig: number, nodeNudge: number, nodeNudgeBig: number): { group: string; rows: [string, string][] }[] {
+  const groups: { group: string; rows: [string, string][] }[] = [
+    {
+      group: "Everywhere",
+      rows: [
+        ["Ctrl+K", "Command palette — find any command by name"],
+        ["Ctrl+Z / Ctrl+Shift+Z", "Undo / redo"],
+        ["Ctrl+N / Ctrl+O / Ctrl+S", "New / open / save (Shift: save as)"],
+        ["Ctrl+I / Ctrl+E / Ctrl+P", "Import / export stitch file / print"],
+        ["Ctrl+,", "Preferences"],
+        ["?", "Keyboard shortcuts"],
+      ],
+    },
+    {
+      group: "Tools",
+      rows: [
+        ["V / A / C / H / M", "Select · Edit nodes · Cutter · Pan · Ruler"],
+        ["P / F / S", "Pen (running stitch) · Freehand · Satin column"],
+        ["U", "Curvature: click points and the path curves smoothly through them · double-click a point for a corner"],
+        ["R / E / T", "Rectangle · Ellipse · Lettering (click to place, type, Esc to finish)"],
+        ["G", "Gradient: drag across a shape · click the line to add a stop · Alt-click a stop to remove it"],
+        ["G · Density / Blend", "Drag across a fill: dense where you start, open where you end (Blend: a second colour fades in)"],
+        ["D", "Stitch direction: draw guide lines for fill rows or satin angles to follow"],
+        ["B", "Shape builder: drag across overlapping shapes to merge · Alt-drag removes · Shift-click adds shapes"],
+        ["Esc", "Back to Select (or clear the selection)"],
+      ],
+    },
+    {
+      group: "View",
+      rows: [
+        ["1 / 2 / 3", "Vector · Stitch · Realistic view"],
+        ["4", "Finished piece: without the jump threads you snip off and the basting"],
+        ["0 / Shift+0", "Fit hoop / fit design"],
+        ["+ / − · wheel / pinch", "Zoom at the pointer"],
+        ["Space + drag · middle mouse", "Pan the canvas"],
+        ["Shift+D", "Density map"],
+      ],
+    },
+    {
+      group: "Stitch-out player",
+      rows: [
+        ["Animate (bottom bar)", "Open the player (Play sews the design out)"],
+        ["← / →", "One stitch back / forward"],
+        ["Shift+← / Shift+→", "Previous / next colour block"],
+        ["Home / End", "Jump to the start / the end"],
+        ["Click or drag the timeline", "Go to that stitch"],
+        ["Click an object in a colour bar", "Select it (Shift-click adds) · double-click jumps to where it starts"],
+        ["Ctrl + wheel on the timeline", "Zoom the timeline"],
+        ["Esc", "Close the player"],
+      ],
+    },
+    {
+      group: "Selection & objects",
+      rows: [
+        ["Ctrl+A", "Select all (Node tool: every point)"],
+        ["Ctrl+X / Ctrl+C / Ctrl+V", "Cut / copy / paste objects (works between windows; a pasted picture becomes a tracing reference)"],
+        ["Ctrl+] / Ctrl+[", "Sew later / earlier (Shift: last / first)"],
+        ["Ctrl+3 / Ctrl+Alt+3", "Hide the selection / show all"],
+        ["Ctrl+2 / Ctrl+Alt+2", "Lock the selection / unlock all"],
+        ["Right-click", "Context menu for what is under the pointer (right-drag pans)"],
+        ["Ctrl+D / Alt+D / Del", "Duplicate / linked clone / delete"],
+        ["Arrows (Shift)", `Nudge ${nudge} mm (Shift: ${nudgeBig} mm)`],
+        ["Ctrl+G / Ctrl+Shift+G", "Group / ungroup (groups can hold groups; ungroup opens one level)"],
+        ["Ctrl+J", "Join: close an open path, or join open paths at their nearest ends"],
+        ["Ctrl+Alt+J", "Average: move the selected points to their average position (Node tool)"],
+        ["Ctrl+8 / Ctrl+Alt+Shift+8", "Make / release a compound path"],
+        ["Ctrl+Shift+C / Ctrl+Shift+V", "Copy / paste stitch properties"],
+        ["[ / ] with a selection", "Rotate fill angle by 5° · adjust satin width (Shift: larger step)"],
+        ["Double-click an object", "Edit its points (lettering: edit text)"],
+        ["Ctrl-click", "Select a single object inside a group"],
+        ["Drag a path segment (Node tool)", "Bend the curve · a click adds a point"],
+      ],
+    },
+    {
+      group: "Transform",
+      rows: [
+        ["Alt + drag an object", "Drag out a copy"],
+        ["Shift while dragging", "Constrain straight · rotate in 15° steps"],
+        ["Scale handles", "Free · Shift: keep proportions · Alt: scale from centre · drag past an edge to flip"],
+        ["Rotate", "Drag just outside a corner (or the top handle) · Alt-drag the pivot to move it"],
+        ["Ctrl + drag a side handle", "Skew (Shift: 15° steps)"],
+        ["Ctrl while dragging", "Temporarily disable smart guides"],
+      ],
+    },
+    {
+      group: "Pen & satin",
+      rows: [
+        ["Click · drag", "Corner point · smooth curve point (Alt: break handles, Space: reposition point, Shift: snap angles)"],
+        ["While drawing", "Drag points and handles · click a segment to add a point · Alt-click to delete · double-click: smooth ↔ corner"],
+        ["Click an end of a selected path", "Continue drawing from that end"],
+        ["Satin: scroll or [ ]", "Set width for the next point · scroll over a point to adjust its width"],
+        ["Enter / Esc / Backspace", "Finish path (keep tool) / finish / remove last point"],
+        ["Freehand", "Traces the pointer into a smooth curve · end near the start to close the shape"],
+        ["Pen", "Points snap to existing points (Ctrl: off) · ending on another running path joins them"],
+        ["Cutter", "Click a line to split it · drag across fills to cut them"],
+      ],
+    },
+    {
+      group: "Node tool",
+      rows: [
+        ["Click a segment / Alt-click a point", "Add a point / delete it (on one side of a two-sided satin; Ctrl: on both sides)"],
+        ["Alt-click a satin's orientation line", "Delete it"],
+        ["Click · Shift-click · drag a box", "Select points · drag to move (Shift: straight, Ctrl: disable snapping)"],
+        ["Del / Shift+Del", "Delete points while keeping the curve's shape / plain delete"],
+        ["Arrows (Shift)", `Nudge selected points ${nodeNudge} mm (Shift: ${nodeNudgeBig} mm)`],
+        ["Shift+C / S / Y", "Corner / smooth / symmetric points"],
+        ["Shift+L / U", "Straight / curved segments"],
+        ["Shift+B / J", "Break path at selected points / join two end points"],
+        ["Alt-drag a handle", "Move one curve handle independently"],
+      ],
+    },
+    {
+      group: "Pictures & lettering",
+      rows: [
+        ["Drop or paste a picture", "Choose: tracing reference (never stitched) or auto-digitize"],
+        ["Double-click a reference", "Adjust position and opacity · Enter: done · Del: remove"],
+        ["Lettering handles", "Drag the arch handle to curve text, side arrows to adjust letter spacing · double-click to reset"],
+      ],
+    },
+  ];
+  return groups.map((g) => ({
+    group: g.group,
+    rows: g.rows.map(([k, v]) => [fmtKeys(k), fmtKeys(v)]),
+  }));
+}
 
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
+  const prefs = useStore((s) => s.prefs);
   const [q, setQ] = useState("");
+  const shortcuts = useMemo(
+    () => buildShortcuts(prefs.nudge, prefs.nudgeBig, prefs.nodeNudge, prefs.nodeNudgeBig),
+    [prefs.nudge, prefs.nudgeBig, prefs.nodeNudge, prefs.nodeNudgeBig],
+  );
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
   const match = (r: [string, string]) => words.every((w) => (r[0] + " " + r[1]).toLowerCase().includes(w));
-  const groups = SHORTCUTS.map((g) => ({ ...g, rows: g.rows.filter(match) })).filter((g) => g.rows.length);
+  const groups = shortcuts.map((g) => ({ ...g, rows: g.rows.filter(match) })).filter((g) => g.rows.length);
   return (
     <Dialog wide title="Keyboard shortcuts" onClose={onClose}>
       <input
@@ -184,7 +204,14 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
             </table>
           </section>
         ))}
-        {!groups.length && <p className="hint">No shortcut matches “{q}”.</p>}
+        {!groups.length && (
+          <div className="hint" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span>No shortcut matches “{q.trim()}”.</span>
+            <button className="btn sm ghost" onClick={() => setQ("")}>
+              Clear search
+            </button>
+          </div>
+        )}
       </div>
     </Dialog>
   );
@@ -194,14 +221,18 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Filum" onClose={onClose}>
       <p>
-        A modern, Rust-powered machine-embroidery editor. The stitch engine is a Rust port of algorithms from Ink/Stitch, extended with new fills (radial,
-        Hilbert, stipple), raster auto-digitizing, fabric-aware compensation and a stacking-aware stitch-order optimiser.
+        A modern machine-embroidery editor with a fast built-in stitch engine. Built on embroidery algorithms from Ink/Stitch, extended with extra fill styles
+        (sunburst, maze, stipple and more), image auto-digitizing, fabric-aware pull compensation, and smart stitch-order optimisation.
       </p>
       <p className="hint">
-        GPL-3.0-or-later. Ink/Stitch © its authors (GPL-3.0). File encoders ported from Ink/Stitch's pystitch (MIT). Includes the Ink/Stitch embroidery-font
-        collection and the Nunito, Bebas Neue and Pacifico fonts (each under its own licence, mostly SIL OFL 1.1).
+        GPL-3.0-or-later. Ink/Stitch © its authors (GPL-3.0). Machine file encoders adapted from Ink/Stitch's pystitch (MIT). Includes the Ink/Stitch
+        embroidery-font collection and the Nunito, Bebas Neue and Pacifico fonts (each under its own licence, mostly SIL OFL 1.1).
       </p>
-      <button className="btn sm" onClick={() => useStore.getState().setDialog("licenses")}>
+      <button
+        className="btn sm"
+        onClick={() => useStore.getState().setDialog("licenses")}
+        title="View Filum's licence and all third-party font and library licences"
+      >
         Open-source licences…
       </button>
     </Dialog>

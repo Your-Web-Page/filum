@@ -29,6 +29,15 @@ import { ElementInfoSection } from "./ElementInfo";
 import { differingSettings, EditTargets, settingLabel } from "./editTargets";
 import { mapObjects } from "../lib/docEdit";
 
+const STITCH_TYPE_LABEL: Record<DesignObject["stitch"]["type"], string> = {
+  fill: "Fill",
+  satin: "Satin",
+  running: "Running",
+  applique: "Appliqué",
+  manual: "Manual",
+  none: "No stitch",
+};
+
 export function ScenePanel() {
   const doc = useStore((s) => s.doc);
   const commit = useStore((s) => s.commit);
@@ -36,7 +45,7 @@ export function ScenePanel() {
   return (
     <div className="props">
       <Section title="Hoop">
-        <Row label="Preset">
+        <Row label="Preset" title="Choose a standard embroidery hoop size, or enter custom dimensions below">
           <select
             className="select"
             style={{ width: "100%" }}
@@ -51,7 +60,7 @@ export function ScenePanel() {
           </select>
         </Row>
         <div className="grid2">
-          <div className="row">
+          <div className="row" title="Hoop sewing area width in mm">
             <label>W</label>
             <Num
               value={doc.hoop.width}
@@ -61,7 +70,7 @@ export function ScenePanel() {
               onChange={(v) => commit((d) => ({ ...d, hoop: { ...d.hoop, width: v, name: "Custom" } }))}
             />
           </div>
-          <div className="row">
+          <div className="row" title="Hoop sewing area height in mm">
             <label>H</label>
             <Num
               value={doc.hoop.height}
@@ -116,10 +125,10 @@ function DesignOptionsSection() {
       </Row>
       {o.basting !== "none" && (
         <>
-          <Row label="Distance">
+          <Row label="Distance" title="Gap between the design and the basting stitch">
             <Num value={o.bastingMargin} unit="mm" step={1} min={0} max={40} onChange={(v) => set({ bastingMargin: v })} />
           </Row>
-          <Row label="Stitch length">
+          <Row label="Stitch length" title="Length of each basting stitch — longer stitches are easier to unpick afterwards">
             <Num value={o.bastingLength} unit="mm" step={0.5} min={2} max={10} onChange={(v) => set({ bastingLength: v })} />
           </Row>
         </>
@@ -146,7 +155,7 @@ function KnockdownRow({ o, set }: { o: DesignOptions; set: (p: Partial<DesignOpt
   const fabricColor = useStore((s) => s.fabricColor);
   const on = !!o.knockdown;
   return (
-    <Row label="Knockdown" title="A light net sewn first under the whole design: flattens the pile of towels, fleece and fur (laydown stitch)">
+    <Row label="Knockdown" title="A light mesh sewn first under the whole design to flatten pile fabrics like towels, fleece and faux fur">
       <span className="dz-inline">
         <Toggle on={on} onChange={(v) => set(v ? { knockdown: true, knockdownColor: o.knockdownColor || fabricColor } : { knockdown: false })} />
         {on && (
@@ -156,7 +165,7 @@ function KnockdownRow({ o, set }: { o: DesignOptions; set: (p: Partial<DesignOpt
         )}
         <button
           className="btn sm ghost"
-          title="Knockdown settings — for the whole design or an object under the selection"
+          title="Open knockdown stitch settings for the whole design or selected objects"
           onClick={() => openKnockdown("design")}
         >
           Edit…
@@ -170,7 +179,7 @@ function KnockdownRow({ o, set }: { o: DesignOptions; set: (p: Partial<DesignOpt
 function MultiProperties({ objects }: { objects: DesignObject[] }) {
   const threads = useStore((s) => s.doc.threads);
   const ids = objects.map((o) => o.id);
-  const types = [...new Set(objects.map((o) => o.stitch.type))];
+  const types = [...new Set(objects.map((o) => STITCH_TYPE_LABEL[o.stitch.type]))];
   return (
     <div className="props">
       <div className="props-head">
@@ -183,12 +192,13 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
         return (
           <Section title="Ripple guide">
             <p className="hint" style={{ margin: "2px 0 6px" }}>
-              Copies of “{pair.ripple.name}” follow “{pair.guide.name}”
-              {pair.guide.stitch.type === "satin" && pair.guide.paths.length >= 2 ? ", fitted between its rails" : ""} (Ink/Stitch guided ripples). The guide
-              object is taken into the ripple.
+              Copies of “{pair.ripple.name}” will follow “{pair.guide.name}”
+              {pair.guide.stitch.type === "satin" && pair.guide.paths.length >= 2 ? ", fitted between its rails" : ""}. The guide object is absorbed into the
+              ripple.
             </p>
             <button
               className="btn primary sm"
+              title="Attach the selected guide object to this ripple so copies follow its path"
               onClick={() => {
                 useStore.getState().commit((d) => withRippleGuide(d, pair.ripple.id, pair.guide.id));
                 useStore.getState().set({ selection: [pair.ripple.id] });
@@ -205,11 +215,11 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
         return (
           <Section title="Stitch pattern" defaultOpen={false}>
             <p className="hint" style={{ margin: "2px 0 6px" }}>
-              Draw over “{pair.target.name}”: lines add a needle point wherever a stitch crosses them, shapes leave the needle points inside them out
-              (Ink/Stitch selection to pattern).
+              Apply over “{pair.target.name}”: lines add a needle drop wherever stitches cross them, and closed shapes omit needle drops inside them.
             </p>
             <button
               className="btn sm"
+              title="Attach the selected shapes as a stitch pattern on the target object"
               onClick={() => {
                 useStore.getState().commit((d) =>
                   applyPatterns(
@@ -238,7 +248,7 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
           onPick={(id) => useStore.getState().commit((d) => ({ ...d, objects: setObjectsThread(d.objects, ids, id) }))}
         />
         {!objects.every((o) => o.thread === objects[0]?.thread) && (
-          <p className="hint">{new Set(objects.map((o) => o.thread)).size} colours — pick one to give it to all.</p>
+          <p className="hint">{new Set(objects.map((o) => o.thread)).size} colours — pick one to apply it to all selected objects.</p>
         )}
         {threads.length === 0 && <p className="hint">No threads yet.</p>}
       </Section>
@@ -314,7 +324,7 @@ export function PropertiesPanel() {
     return (
       <div className="props">
         <div className="hint" style={{ padding: "10px 2px" }}>
-          Select an object to see its settings. The hoop, fabric and machine are under Design.
+          Select an object to see its stitch and transform settings. Hoop, fabric and machine settings are under Design.
         </div>
       </div>
     );
@@ -328,16 +338,26 @@ export function PropertiesPanel() {
       <div className="props-head">
         <span className="swatch" style={{ background: doc.threads.find((t) => t.id === o.thread)?.color }} />
         <span className="grow">{o.name}</span>
-        <button className="icon-btn" title={o.visible ? "Hide" : "Show"} onClick={() => useStore.getState().updateObject(o.id, { visible: !o.visible })}>
+        <button
+          className="icon-btn"
+          title={o.visible ? "Hide object (hidden objects are not stitched or exported)" : "Show object on the canvas and in the stitch-out"}
+          onClick={() => useStore.getState().updateObject(o.id, { visible: !o.visible })}
+        >
           {o.visible ? <Eye size={14} /> : <EyeOff size={14} />}
         </button>
-        <button className="icon-btn" title={o.locked ? "Unlock" : "Lock"} onClick={() => useStore.getState().updateObject(o.id, { locked: !o.locked })}>
+        <button
+          className="icon-btn"
+          title={o.locked ? "Unlock object so it can be edited on the canvas" : "Lock object so it can't be moved or edited by accident"}
+          onClick={() => useStore.getState().updateObject(o.id, { locked: !o.locked })}
+        >
           {o.locked ? <Lock size={14} /> : <Unlock size={14} />}
         </button>
       </div>
       <Section title="Transform">
         <TransformPanel objects={[o]} />
-        <Row label="Nodes">{nodeCount(o)}</Row>
+        <Row label="Nodes" title="Total path points in this object">
+          {nodeCount(o)}
+        </Row>
       </Section>
       {!oneGradient && (
         <Section title="Thread">
@@ -376,10 +396,10 @@ function CloneInfo({ o }: { o: DesignObject }) {
   return (
     <>
       <p className="hint" style={{ margin: "2px 0 6px" }}>
-        Follows “{src?.name ?? "?"}”: its shape and stitch settings, moved, turned and scaled with this clone. Edit the original to change all its clones.
+        Follows “{src?.name ?? "?"}”: its shape and stitch settings, moved, turned and scaled with this clone. Edit the original to update all its clones.
       </p>
       {fill && (
-        <Row label="Own angle" title="Keep this fill angle instead of the original’s turned with the clone (Ink/Stitch clone angle)">
+        <Row label="Own angle" title="Keep a custom fill angle on this clone instead of rotating the original's angle with it">
           <span className="dz-inline">
             <Toggle on={link.angle != null} onChange={(on) => setLink({ angle: on ? fill.angle : undefined })} />
             {link.angle != null && <Num value={link.angle} step={5} min={-180} max={180} digits={0} unit="°" onChange={(v) => setLink({ angle: v })} />}
@@ -388,13 +408,13 @@ function CloneInfo({ o }: { o: DesignObject }) {
       )}
       <div className="dz-inline" style={{ marginTop: 6 }}>
         {src && (
-          <button className="btn sm" onClick={() => useStore.getState().select([src.id])}>
+          <button className="btn sm" title="Select the original object that this clone follows" onClick={() => useStore.getState().select([src.id])}>
             Select original
           </button>
         )}
         <button
           className="btn sm ghost"
-          title="Make it a plain copy that no longer follows the original"
+          title="Turn this into an independent copy that no longer follows the original"
           onClick={() => useStore.getState().commit((d) => mapObjects(d, o.id, (x) => unlinkClone(x)))}
         >
           Unlink
@@ -418,15 +438,27 @@ function PatternList({ o }: { o: DesignObject }) {
     <>
       {pats.map((p, k) => (
         <div key={k} className="pattern-item">
-          <Row label={`Pattern ${k + 1}`} title="Lines add a needle point where stitches cross them; shapes leave the points inside out">
+          <Row label={`Pattern ${k + 1}`} title="Lines add a needle drop wherever stitches cross them; closed shapes omit needle drops inside them">
             <div className="seg">
-              <button className={p.add && !p.remove ? "on" : ""} onClick={() => set(k, { add: true, remove: false })}>
+              <button
+                className={p.add && !p.remove ? "on" : ""}
+                title="Add needle drops where stitches cross this pattern"
+                onClick={() => set(k, { add: true, remove: false })}
+              >
                 Add points
               </button>
-              <button className={p.remove && !p.add ? "on" : ""} onClick={() => set(k, { add: false, remove: true })}>
+              <button
+                className={p.remove && !p.add ? "on" : ""}
+                title="Omit needle drops inside this pattern"
+                onClick={() => set(k, { add: false, remove: true })}
+              >
                 Leave out
               </button>
-              <button className={p.add && p.remove ? "on" : ""} onClick={() => set(k, { add: true, remove: true })}>
+              <button
+                className={p.add && p.remove ? "on" : ""}
+                title="Both add needle drops along the edge and omit points inside"
+                onClick={() => set(k, { add: true, remove: true })}
+              >
                 Both
               </button>
             </div>
@@ -434,7 +466,7 @@ function PatternList({ o }: { o: DesignObject }) {
           {p.add && (
             <Row
               label="Interval"
-              title="Which crossings get a point, in turn: “2” every second one, “2 1” … (Ink/Stitch pattern interval); then how many to skip first"
+              title="Which crossings get a needle drop, in turn — e.g. “2” for every second crossing or “2 1” for a repeating rhythm — plus how many crossings to skip first"
             >
               <span className="dz-inline">
                 <PatternInput
@@ -444,11 +476,13 @@ function PatternList({ o }: { o: DesignObject }) {
                   format={(v) => (v?.length ? formatPattern(v) : "")}
                   onChange={(v) => set(k, { interval: v })}
                 />
-                <Num value={p.offset} step={1} min={0} max={50} digits={0} unit="skip" onChange={(v) => set(k, { offset: Math.round(v) })} />
+                <span title="Number of crossings to skip before starting the interval">
+                  <Num value={p.offset} step={1} min={0} max={50} digits={0} unit="skip" onChange={(v) => set(k, { offset: Math.round(v) })} />
+                </span>
               </span>
             </Row>
           )}
-          <button className="btn sm ghost" onClick={() => set(k, null)}>
+          <button className="btn sm ghost" title="Remove this stitch pattern from the object" onClick={() => set(k, null)}>
             Remove pattern
           </button>
         </div>

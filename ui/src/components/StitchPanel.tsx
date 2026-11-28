@@ -51,7 +51,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "run",
     label: "Run",
-    title: "Single running stitch — outlines and details",
+    title: "Single running stitch — light outlines, fine details and travel lines",
     icon: svg(<path d="M4 18 C14 6, 26 26, 36 12" {...stroke} strokeWidth={1.4} strokeDasharray="3 2" />),
     matches: (st) => st.type === "running" && st.beanRepeats < 2 && !st.ripple && !st.stem && !st.motif && !st.zigzag,
     apply: (o) =>
@@ -69,7 +69,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "triple",
     label: "Triple",
-    title: "Triple (bean) stitch — bold, hand-stitched look",
+    title: "Triple stitch — sewn back and forth three times per step for a bold, hand-stitched line",
     icon: svg(<path d="M4 18 C14 6, 26 26, 36 12" {...stroke} strokeWidth={2.6} strokeDasharray="4 2" />),
     matches: (st) => st.type === "running" && st.beanRepeats >= 2 && st.beanRepeats < 4 && !st.ripple && !st.stem && !st.motif && !st.zigzag,
     apply: (o) =>
@@ -87,7 +87,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "heavy",
     label: "Heavy",
-    title: "Five passes — very bold line",
+    title: "Heavy stitch — sewn five times per step for a thick, raised outline",
     icon: svg(<path d="M4 18 C14 6, 26 26, 36 12" {...stroke} strokeWidth={3.8} strokeDasharray="5 2" />),
     matches: (st) => st.type === "running" && st.beanRepeats >= 4 && !st.ripple && !st.stem && !st.motif && !st.zigzag,
     apply: (o) =>
@@ -105,7 +105,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "stem",
     label: "Stem",
-    title: "Stem stitch: slanted stitches that overlap by half — a rope-like, hand-sewn line",
+    title: "Stem stitch — overlapping slanted stitches for a textured, rope-like hand-sewn line",
     icon: svg(<path d="M4 20 L12 14 M9 19 L17 13 M14 18 L22 12 M19 17 L27 11 M24 16 L32 10 M29 15 L36 10" {...stroke} strokeWidth={1.5} />),
     matches: (st) => st.type === "running" && !!st.stem,
     apply: (o) =>
@@ -124,7 +124,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "motif",
     label: "Motif",
-    title: "Motif run: a small pattern (wave, scallop, loop, diamond…) repeated along the line",
+    title: "Motif run — repeats a small decorative pattern (wave, scallop, loop, diamond…) along the line",
     icon: svg(<path d="M4 14 C7 6, 10 6, 13 14 S19 22, 22 14 S28 6, 31 14 S35 20, 36 16" {...stroke} strokeWidth={1.3} />),
     matches: (st) => st.type === "running" && !!st.motif,
     apply: (o) =>
@@ -143,7 +143,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "ripple",
     label: "Ripple",
-    title: "Ripple stitch (Ink/Stitch): shapes spiral inwards as shrinking copies, lines repeat back and forth",
+    title: "Ripple stitch — repeats shrinking copies inwards on closed shapes, or rows back and forth along open lines",
     icon: svg(
       <>
         <rect x="5" y="3" width="30" height="22" rx="7" {...stroke} strokeWidth={1.1} />
@@ -164,7 +164,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "satin",
     label: "Satin",
-    title: "Satin column — smooth, shiny borders and lettering",
+    title: "Satin column — dense side-to-side stitches for smooth, glossy borders and lettering",
     icon: svg(<polyline points={zig(16, 8, 20)} {...stroke} strokeWidth={1} />),
     matches: (st) => st.type === "satin" && st.method === "satin",
     apply: (o) => asSt({ type: "satin", ...defaultSatin(), ...keep(o, "satin"), method: "satin", spacing: 0.4 }),
@@ -172,7 +172,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "zigzag",
     label: "Zig-zag",
-    title: "Open zig-zag — light borders, tack-downs. On a single line: Ink/Stitch's zig-zag line (with an angle for spokes)",
+    title: "Zig-zag — open side-to-side stitches for light borders and tack-downs; on a single line, tilt the angle to create spokes",
     icon: svg(<polyline points={zig(6, 8, 20)} {...stroke} strokeWidth={1.4} />),
     matches: (st) => (st.type === "satin" && st.method === "zigzag") || (st.type === "running" && !!st.zigzag),
     apply: (o) =>
@@ -197,7 +197,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "sstitch",
     label: "S-stitch",
-    title: "S-stitch: short slanted stitches in an S rhythm — a corded edge",
+    title: "S-stitch — short slanted stitches in an S rhythm for a decorative corded edge",
     icon: svg(<path d="M6 20 C6 10, 12 10, 12 14 S18 18, 18 8 M18 20 C18 10, 24 10, 24 14 S30 18, 30 8" {...stroke} strokeWidth={1.3} />),
     matches: (st) => st.type === "satin" && st.method === "sStitch",
     apply: (o) => asSt({ type: "satin", ...defaultSatin(), ...keep(o, "satin"), method: "sStitch", spacing: 0.6, centerWalk: false }),
@@ -205,7 +205,7 @@ export const LINE_STYLES: Style[] = [
   {
     id: "blanket",
     label: "Blanket",
-    title: "E-stitch / blanket stitch — appliqué edges",
+    title: "Blanket (E-stitch) — classic hand-sewn look for securing raw appliqué edges",
     icon: svg(<path d="M4 20 H36 M8 20 V9 M14 20 V9 M20 20 V9 M26 20 V9 M32 20 V9" {...stroke} strokeWidth={1.3} />),
     matches: (st) => st.type === "satin" && st.method === "eStitch",
     apply: (o) => asSt({ type: "satin", ...defaultSatin(), ...keep(o, "satin"), method: "eStitch", spacing: 2, centerWalk: false }),
@@ -219,7 +219,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "tatami",
     label: "Tatami",
-    title: "Rows of stitches — the standard fill",
+    title: "Tatami fill — staggered rows of stitches; the standard flat fill for solid areas",
     icon: fillIcon(
       <>
         <clipPath id="fc1">
@@ -235,7 +235,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "carved",
     label: "Carved",
-    title: "Carved / embossed fill: the needle points line up into a pattern (diamonds, waves, circles…) that catches the light",
+    title: "Carved fill — aligns needle points into an embossed pattern (diamonds, waves, circles…) that catches the light",
     icon: fillIcon(
       <>
         <clipPath id="fc2">
@@ -263,7 +263,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "shading",
     label: "Shading",
-    title: "Shading (a gradient fill): dense rows that open up across the shape — drag its direction with the gradient tool (G)",
+    title: "Shading — single-colour fill that fades from dense to open across the shape; drag its direction with the Gradient tool (G)",
     icon: fillIcon(<path d="M4 4 H36 M4 6 H36 M4 8.5 H36 M4 11.5 H36 M4 15 H36 M4 19.5 H36 M4 25 H36" {...stroke} strokeWidth={1.1} />),
     matches: (st) => st.type === "fill" && !!st.ramp && !st.ramp.group,
     apply: () => "shading",
@@ -271,7 +271,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "cross",
     label: "Cross",
-    title: "Cross stitch: a grid of little crosses — the hand-embroidered, pixel look",
+    title: "Cross stitch — a grid of tiny crosses for a hand-embroidered, pixel-art texture",
     icon: fillIcon(
       <path
         d="M5 5 L13 13 M13 5 L5 13 M14 5 L22 13 M22 5 L14 13 M23 5 L31 13 M31 5 L23 13 M5 15 L13 23 M13 15 L5 23 M14 15 L22 23 M22 15 L14 23"
@@ -285,7 +285,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "tartan",
     label: "Tartan",
-    title: "Tartan: a woven plaid in several thread colours — stripes one way and the other, rows in a twill (Ink/Stitch tartan fill)",
+    title: "Tartan fill — a woven multi-colour plaid with intersecting stripes in a diagonal ribbed weave",
     icon: fillIcon(
       <>
         <path d="M10 2 V26 M24 2 V26 M2 9 H38 M2 19 H38" {...stroke} strokeWidth={3} opacity={0.55} />
@@ -294,12 +294,12 @@ export const FILL_STYLES: Style[] = [
     ),
     matches: (st) => st.type === "fill" && st.method === "tartan",
     apply: () => "tartan",
-    needs: (o) => (hasClosed(o) ? null : "Tartan fills a closed shape"),
+    needs: (o) => (hasClosed(o) ? null : "Tartan requires a closed shape"),
   },
   {
     id: "curved",
     label: "Curved",
-    title: "Curved fill: rows that follow the outline of the shape (how much: Follow the shape)",
+    title: "Curved fill — stitch rows bend to follow the outline of the shape for a contoured sheen",
     icon: fillIcon(
       <path d="M4 8 C12 2, 28 2, 36 8 M4 14 C12 8, 28 8, 36 14 M4 20 C12 14, 28 14, 36 20 M4 26 C12 20, 28 20, 36 26" {...stroke} strokeWidth={1.1} />,
     ),
@@ -309,7 +309,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "flow",
     label: "Flow",
-    title: "Flow fill: rows follow the picture's flow (fills made by the auto-digitizer)",
+    title: "Flow fill — stitch rows follow the picture's shading and contours (from Auto-digitize)",
     icon: fillIcon(
       <path
         d="M4 6 C10 12, 16 2, 22 9 S32 4, 36 10 M4 13 C10 19, 16 9, 22 16 S32 11, 36 17 M4 20 C10 26, 16 16, 22 23 S32 18, 36 24"
@@ -322,12 +322,12 @@ export const FILL_STYLES: Style[] = [
     needs: (o) =>
       o.stitch.type === "fill" && o.stitch.flow
         ? null
-        : "Only for fills made by the auto-digitizer with the Flow fill (they carry the picture's direction field). For a gradient, pick Flow under Rows in the gradient settings: the rows follow its colour bands.",
+        : "Only available on fills created by Auto-digitize with Flow fill (they follow the picture's shading and contours). For a gradient, choose Flow under Rows in the Gradient settings.",
   },
   {
     id: "contour",
     label: "Contour",
-    title: "Follows the outline inwards",
+    title: "Contour fill — concentric rings that echo the shape's outline inwards",
     icon: fillIcon(
       <>
         <rect x="4" y="3" width="32" height="22" rx="5" {...stroke} strokeWidth={1.1} />
@@ -341,7 +341,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "spiral",
     label: "Spiral",
-    title: "One continuous spiral",
+    title: "Spiral fill — one continuous spiral tracing the shape's outline inwards with no jump stitches",
     icon: fillIcon(<path d="M20 14 m0 0 a2 2 0 1 1 3 1 a5 5 0 1 1 -8 -3 a8 8 0 1 1 14 6 a11 11 0 0 1 -20 -6" {...stroke} strokeWidth={1.2} />),
     matches: (st) => st.type === "fill" && st.method === "spiral",
     apply: (o) => asSt({ type: "fill", ...defaultFill(), ...keep(o, "fill"), ...fillMethodDefaults("spiral"), gradient: undefined }),
@@ -349,7 +349,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "radial",
     label: "Sunburst",
-    title: "Rays from a centre",
+    title: "Sunburst fill — stitches radiate out from a centre point for petals, eyes and bursts",
     icon: fillIcon(
       <path d="M20 14 L4 4 M20 14 L20 2 M20 14 L36 4 M20 14 L38 14 M20 14 L36 25 M20 14 L20 26 M20 14 L4 25 M20 14 L2 14" {...stroke} strokeWidth={1.1} />,
     ),
@@ -359,7 +359,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "hilbert",
     label: "Maze",
-    title: "Hilbert curve — textured, even",
+    title: "Maze fill — one continuous maze-like line with even texture and no jumps",
     icon: fillIcon(<path d="M6 24 V16 H12 V24 H18 V16 V10 H12 V4 H6 M18 4 H24 V10 H30 V4 H36 M36 10 V16 H30 V24 H36" {...stroke} strokeWidth={1.2} />),
     matches: (st) => st.type === "fill" && st.method === "hilbert",
     apply: (o) => asSt({ type: "fill", ...defaultFill(), ...keep(o, "fill"), ...fillMethodDefaults("hilbert"), gradient: undefined }),
@@ -367,7 +367,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "stipple",
     label: "Stipple",
-    title: "Meandering running stitch — light, quilted texture",
+    title: "Stipple fill — free-flowing quilting line for a light, soft, flexible texture",
     icon: fillIcon(<path d="M4 20 C8 4, 12 26, 16 10 S24 4, 22 18 S32 26, 30 10 S38 8, 36 20" {...stroke} strokeWidth={1.2} />),
     matches: (st) => st.type === "fill" && st.method === "stipple",
     apply: (o) => asSt({ type: "fill", ...defaultFill(), ...keep(o, "fill"), ...fillMethodDefaults("stipple"), gradient: undefined }),
@@ -375,7 +375,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "meander",
     label: "Meander",
-    title: "Meander fill (Ink/Stitch): a random walk over a lattice or one of the 75 Ink/Stitch tiles — quilted look, few stitches",
+    title: "Meander fill — a continuous quilting line following a grid or decorative tile pattern for a light, low-stitch fill",
     icon: fillIcon(<path d="M5 24 V18 H11 V24 H17 V12 H5 V4 H17 M17 4 H23 V18 H29 V10 H23 M29 4 H35 V24 H29" {...stroke} strokeWidth={1.2} />),
     matches: (st) => st.type === "fill" && st.method === "meander",
     apply: (o) => asSt({ type: "fill", ...defaultFill(), ...keep(o, "fill"), ...fillMethodDefaults("meander"), gradient: undefined }),
@@ -383,7 +383,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "guided",
     label: "Guided",
-    title: "Guided fill (Ink/Stitch): rows follow a guide line you can bend on the canvas",
+    title: "Guided fill — stitch rows follow a guide line you can bend on the canvas",
     icon: fillIcon(
       <path d="M3 9 C12 1, 24 15, 37 6 M3 15 C12 7, 24 21, 37 12 M3 21 C12 13, 24 27, 37 18 M3 27 C12 19, 24 33, 37 24" {...stroke} strokeWidth={1.1} />,
     ),
@@ -404,7 +404,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "circular",
     label: "Circular",
-    title: "Circular fill (Ink/Stitch): one spiral around a centre you can drag",
+    title: "Circular fill — a round spiral centred on a point you can drag, ideal for circles and badges",
     icon: fillIcon(
       <path d="M20 14 m0 0 a1.5 1.5 0 1 1 2 0.5 a4 4 0 1 1 -6 -2 a7 7 0 1 1 11 6 a10 10 0 1 1 -16 -8 a13 13 0 0 1 21 3" {...stroke} strokeWidth={1.1} />,
     ),
@@ -414,7 +414,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "gradient",
     label: "Gradient",
-    title: "Multi-colour gradient with dithering",
+    title: "Gradient — blends two or more thread colours smoothly across the shape; drag its direction with the Gradient tool (G)",
     icon: fillIcon(
       <>
         <defs>
@@ -432,7 +432,7 @@ export const FILL_STYLES: Style[] = [
   {
     id: "applique",
     label: "Appliqué",
-    title: "Fabric patch: placement, tack-down, cover",
+    title: "Appliqué — stitches a fabric patch in three steps: placement outline → tack-down → satin cover border",
     icon: fillIcon(
       <>
         <rect x="6" y="5" width="28" height="18" rx="4" fill="currentColor" opacity="0.2" />
@@ -472,7 +472,7 @@ export function StylePicker({ o }: { o: DesignObject }) {
       if (!b) return;
       const err = applyRamp(o.id, [b.x + b.w * 0.1, b.y + b.h / 2], [b.x + b.w * 0.9, b.y + b.h / 2], "density");
       if (err) useStore.getState().toast(err, "error");
-      else useStore.getState().toast("Shading: dense on the left, open on the right — drag a new direction with the gradient tool (G)");
+      else useStore.getState().toast("Shading applied — dense on the left, open on the right; drag a new direction with the Gradient tool (G)");
       return;
     }
     const st = useStore.getState();
@@ -491,13 +491,13 @@ export function StylePicker({ o }: { o: DesignObject }) {
         return c.id ? makeTartan(c.doc, c.id) : d;
       });
       reselect(kept);
-      st.toast("Tartan: a layer per thread colour — edit the stripes in the Tartan section");
+      st.toast("Tartan created — one layer per thread colour; edit the stripes in the Tartan section");
       return;
     }
     if (r === "gradient") {
       const [a, b] = defaultVector([o]);
       if (!makeGradient(o.id, a, b)) return;
-      st.toast("Gradient created — drag across the shape with the gradient tool (G) to set its direction");
+      st.toast("Gradient created — drag across the shape with the Gradient tool (G) to set its direction");
       return;
     }
     const style = r;
@@ -545,10 +545,18 @@ export function StylePicker({ o }: { o: DesignObject }) {
       {!closed && <div className="style-group-label">Line</div>}
       <div className="style-grid">{LINE_STYLES.map(card)}</div>
       <div className="style-extra">
-        <button className={`link ${o.stitch.type === "none" ? "on" : ""}`} onClick={() => pickStyle({ ...LINE_STYLES[0], apply: () => ({ type: "none" }) })}>
+        <button
+          className={`link ${o.stitch.type === "none" ? "on" : ""}`}
+          title="Keep this shape as a non-stitching guide — it will not appear in exported machine files"
+          onClick={() => pickStyle({ ...LINE_STYLES[0], apply: () => ({ type: "none" }) })}
+        >
           No stitches (guide)
         </button>
-        {o.stitch.type === "manual" && <span className="stat">Manual stitches (imported)</span>}
+        {o.stitch.type === "manual" && (
+          <span className="stat" title="Imported individual stitches — choose a style above to replace with editable stitches">
+            Manual stitches (imported)
+          </span>
+        )}
       </div>
     </div>
   );
@@ -613,10 +621,10 @@ export function StitchPreview({ o }: { o: DesignObject }) {
       g.lineWidth = Math.max(0.6, Math.min(1.6, k * 0.12)) * (under ? 0.7 : 1);
       g.stroke();
     }
-    if (label.current) label.current.textContent = `${n.toLocaleString()} stitches · ${(len / 1000).toFixed(2)} m thread`;
+    if (label.current) label.current.textContent = `${n.toLocaleString()} stitch${n === 1 ? "" : "es"} · ${(len / 1000).toFixed(2)} m thread`;
   });
   return (
-    <div className="stitch-preview">
+    <div className="stitch-preview" title="Live preview of this object's stitches (grey shows underlay and travel stitches)">
       <canvas ref={ref} />
       <span className="stitch-preview-info" ref={label} />
     </div>
@@ -646,18 +654,24 @@ export function StitchDefaults({ o }: { o: DesignObject }) {
   const changes = inkChanges(o.stitch);
   return (
     <div className="st-defaults">
-      <span className="st-defaults-label">Defaults</span>
+      <span className="st-defaults-label" title="Reset density, pull compensation and underlay settings to a preset">
+        Defaults
+      </span>
       <div className="seg">
         <button
           className={on ? "on" : ""}
-          title={on ? "Holds Ink/Stitch's defaults" : `Back to Ink/Stitch's defaults: ${changes.join(", ")}`}
+          title={on ? "Using Ink/Stitch's default stitch settings" : `Reset to Ink/Stitch's default stitch settings\nChanges: ${changes.join(", ")}`}
           onClick={() => useStore.getState().updateStitch(targets, values)}
         >
           {on && <Check size={11} />}
           Ink/Stitch
         </button>
       </div>
-      {!on && <span className="stat">custom</span>}
+      {!on && (
+        <span className="stat" title="One or more stitch settings differ from Ink/Stitch's defaults">
+          Custom
+        </span>
+      )}
     </div>
   );
 }

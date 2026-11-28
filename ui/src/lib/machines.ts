@@ -1,7 +1,7 @@
 // Embroidery machine profiles: the embroidery field, the frames, the formats
 // the machine reads, its data limits and how fast it stitches. Limits are
-// either documented (Brother support / manuals: a hard error) or reported by
-// users (a warning). "Design hoop" checks against the design's own hoop.
+// either documented (Brother support / manuals: a hard error) or user-reported
+// (a warning). "Generic (design hoop)" checks against the design's own hoop.
 //
 // The profiles double as settings presets for the design (Design ▸
 // Machine): speed and the trim / colour-change times for the estimates, next
@@ -27,7 +27,7 @@ export interface Limit {
   value: number;
   /** Where the number comes from. */
   source: string;
-  /** Documented by the manufacturer (error) or reported by users (warning). */
+  /** Documented by the manufacturer (error) or user-reported (warning). */
   documented: boolean;
 }
 
@@ -199,7 +199,7 @@ function babyLock(id: string, name: string, models: string, width: number, heigh
 export const MACHINES: MachineProfile[] = [
   {
     id: "doc",
-    name: "Design hoop",
+    name: "Generic (design hoop)",
     brand: "",
     models: "Checks against the hoop set in the document",
     formats: ["pes", "dst", "jef", "exp", "vp3", "xxx"],
@@ -219,7 +219,7 @@ export const MACHINES: MachineProfile[] = [
     speed: { spm: 400, source: "SE600 specification (embroidery)" },
     maxStitches: {
       value: 30000,
-      source: "reported by users (SE600, Ink/Stitch discussion #1699)",
+      source: "User-reported limit",
       documented: false,
     },
     maxColorChanges: COLOR_CHANGES,
@@ -404,7 +404,7 @@ export const MACHINES: MachineProfile[] = [
     BL.f5x7,
     { id: "7x12", name: "7 × 12″", width: 180, height: 300 },
   ]),
-  babyLock("babylock-200x300", "Baby Lock 8 × 12″", "Pathfinder, Aerial (Capella: 1000 spm)", 200, 300, 1, 1050, [BL.f4x4, BL.f5x7, BL.f8x12]),
+  babyLock("babylock-200x300", "Baby Lock 8 × 12″", "Pathfinder, Aerial (Capella: 1000 stitches/min)", 200, 300, 1, 1050, [BL.f4x4, BL.f5x7, BL.f8x12]),
   babyLock("babylock-240x360", "Baby Lock 9.5 × 14″", "Destiny II, Meridian 2, Reflection, Altair 2", 240, 360, 1, 1050, [
     BL.f4x4,
     BL.f5x7,
@@ -430,7 +430,7 @@ export const MACHINES: MachineProfile[] = [
     needles: 1,
     speed: {
       spm: 860,
-      source: "Janome specification (400–860 spm embroidery)",
+      source: "Janome specification (400–860 stitches/min embroidery)",
     },
   },
   {
@@ -444,7 +444,7 @@ export const MACHINES: MachineProfile[] = [
     needles: 1,
     speed: {
       spm: 860,
-      source: "Janome specification (400–860 spm embroidery)",
+      source: "Janome specification (400–860 stitches/min embroidery)",
     },
   },
   {
@@ -458,7 +458,7 @@ export const MACHINES: MachineProfile[] = [
     needles: 1,
     speed: {
       spm: 860,
-      source: "Janome specification (400–860 spm embroidery)",
+      source: "Janome specification (400–860 stitches/min embroidery)",
     },
   },
   {
@@ -472,7 +472,7 @@ export const MACHINES: MachineProfile[] = [
     needles: 1,
     speed: {
       spm: 860,
-      source: "Janome specification (400–860 spm embroidery)",
+      source: "Janome specification (400–860 stitches/min embroidery)",
     },
   },
   {
@@ -581,7 +581,7 @@ export const MACHINES: MachineProfile[] = [
   },
 ];
 
-/** Profile groups in menu order ("" = Design hoop). */
+/** Profile groups in menu order ("" = Generic (design hoop)). */
 export const MACHINE_BRANDS: string[] = [...new Set(MACHINES.map((m) => m.brand))];
 
 // ---- settings presets -----------------------------------------------------
@@ -618,9 +618,7 @@ const TYPICAL_SPM = 800;
 /**
  * Settings for a machine: its rated speed; a one-needle machine needs you to
  * rethread at every colour change (~40 s) and trims in ~6 s, a multi-needle
- * one changes colour (~4 s) and trims (~3 s) by itself. 0.3 mm shortest
- * stitch (Ink/Stitch's advice for machines that choke on tiny stitches),
- * 12.1 mm longest (what DST holds — every format reads it).
+ * one changes colour (~4 s) and trims (~3 s) by itself.
  */
 export function profileValues(m: MachineProfile): MachineValues {
   const multi = (m.needles ?? 1) > 1;
@@ -642,7 +640,7 @@ export const SETTINGS_PRESETS: SettingsPreset[] = [
     id: "inkstitch",
     name: "Ink/Stitch",
     group: "General",
-    hint: "Ink/Stitch's defaults, what a new design starts with: 0.1 mm shortest stitch, 3 mm jumps, 700 spm and 10 s per trim / colour change.",
+    hint: "Ink/Stitch defaults, which every new design starts with: 0.1 mm shortest stitch, 3 mm jumps, 700 stitches/min and 10 s per trim or colour change.",
     values: INKSTITCH_DEFAULTS,
   },
   ...MACHINES.filter((m) => m.id !== "doc").map((m) => ({
@@ -680,7 +678,7 @@ export const machineById = (id: string) => MACHINES.find((m) => m.id === id) ?? 
 export function cleanFileName(name: string, rule?: "brother"): string {
   const base = name.trim() || "design";
   if (rule !== "brother") return base.replace(/[\\/:*?"<>|]+/g, "_");
-  const ascii = base.normalize("NFKD").replace(/[̀-ͯ]/g, "");
+  const ascii = base.normalize("NFKD").replace(/[\u0300-\u036f]/g, "");
   const clean = ascii
     .replace(/\s+/g, "_")
     .replace(/[^A-Za-z0-9_-]+/g, "")
@@ -734,9 +732,8 @@ export function pickFrame(m: MachineProfile, size?: { width: number; height: num
   );
 }
 
-// The hoop code a JEF file carries (pystitch get_jef_hoop_size, also our
-// writer): the Janome machine asks for this hoop. Designs over 200 × 200 mm
-// get the 110 × 110 code.
+// The hoop code a JEF file carries: the Janome machine asks for this hoop.
+// Designs over 200 × 200 mm get the 110 × 110 code.
 const JEF_HOOPS = [
   { max: [50, 50], name: "C 50 × 50 mm", frames: ["C "] },
   { max: [126, 110], name: "A 126 × 110 mm", frames: ["A "] },
@@ -803,7 +800,7 @@ export function exportChecks(opts: {
       id: "size",
       level: "ok",
       title: "Fits the " + area.name,
-      detail: `${fmtMm(w, h)} in ${where} · the machine centres it in the frame`,
+      detail: `${fmtMm(w, h)} in ${where} · centred in the frame by default`,
     });
   else if (fitsRotated)
     out.push({
@@ -868,7 +865,7 @@ export function exportChecks(opts: {
         id: "jef",
         level: "warn",
         title: "The JEF names the 110 × 110 mm hoop",
-        detail: "Ink/Stitch's writer gives designs over 200 × 200 mm that code — choose the larger hoop on the machine",
+        detail: "JEF files assign that hoop code to designs over 200 × 200 mm — choose the larger hoop on the machine",
       });
     else {
       const differs = machine.brand === "Janome" && !!frame && !j.frames.some((f) => frame.name.startsWith(f));
@@ -878,7 +875,7 @@ export function exportChecks(opts: {
         title: `The machine asks for the ${j.name} hoop`,
         detail: differs
           ? `The JEF names the smallest Janome hoop that fits; to use the ${frame!.name}, choose it on the machine`
-          : "The hoop code in the JEF file (as Ink/Stitch writes it)",
+          : "Matches the hoop code stored in the JEF file",
       });
     }
   }
@@ -894,7 +891,7 @@ export function exportChecks(opts: {
       id: "hoop",
       level: "warn",
       title: "Outside the design hoop",
-      detail: `Parts of the design are outside the ${hoop.name} hoop in the editor (the export is centred anyway)`,
+      detail: `Parts of the design are outside the ${hoop.name} hoop in the editor (the export is centred in the frame by default)`,
     });
   // limits
   const lim = (id: string, label: string, value: number, l?: Limit) => {
@@ -904,14 +901,14 @@ export function exportChecks(opts: {
         id,
         level: l.documented ? "error" : "warn",
         title: `${value.toLocaleString()} ${label} (limit ${l.value.toLocaleString()})`,
-        detail: `${l.documented ? "Documented" : "Reported"}: ${l.source}`,
+        detail: l.documented ? `Documented: ${l.source}` : l.source,
       });
     else
       out.push({
         id,
         level: "ok",
         title: `${value.toLocaleString()} ${label}`,
-        detail: `Limit ${l.value.toLocaleString()} (${l.documented ? "documented" : "reported"})`,
+        detail: `Limit ${l.value.toLocaleString()} (${l.documented ? "documented" : "user-reported"})`,
       });
   };
   lim("stitches", "stitches", stats.stitches, machine.maxStitches);

@@ -6,6 +6,7 @@
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { commandScore as score } from "../lib/commandSearch";
+import { useStore } from "../store";
 import { buildMenus, flattenMenus, type MenuEntry } from "./menuModel";
 import { loadJson, safeSetItem } from "../lib/storage";
 
@@ -56,7 +57,10 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
   }, [at]);
 
   const run = (c: { key: string; item: MenuEntry }) => {
-    if (c.item.disabled) return;
+    if (c.item.disabled) {
+      if (c.item.disabledHint) useStore.getState().toast(c.item.disabledHint, "info");
+      return;
+    }
     safeSetItem(RECENT_KEY, JSON.stringify([c.key, ...recent().filter((k) => k !== c.key)].slice(0, 12)));
     onClose();
     c.item.run?.();
@@ -70,8 +74,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           <input
             ref={input}
             value={q}
-            placeholder="Find a command…"
-            aria-label="Find a command"
+            placeholder="Find a command or menu…"
+            aria-label="Find a command or menu"
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Escape") return onClose();
@@ -86,37 +90,46 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         </div>
         <div className="palette-list" ref={list} role="listbox">
           {results.length ? (
-            results.map((c, i) => (
-              <button
-                key={c.key}
-                role="option"
-                aria-selected={i === at}
-                className={`palette-item ${i === at ? "on" : ""}`}
-                disabled={c.item.disabled}
-                title={c.item.hint}
-                onPointerMove={() => setAt(i)}
-                onClick={() => run(c)}
-              >
-                <span className="pl-icon">{c.item.icon && <c.item.icon size={15} />}</span>
-                <span className="pl-label">
-                  <Marked text={c.item.label} query={q} />
-                  {c.item.checked ? " ✓" : ""}
-                </span>
-                <span className="pl-path">
-                  {c.path.join(" ▸ ")}
-                  {c.item.hint ? ` · ${c.item.hint}` : ""}
-                </span>
-                {c.item.kbd && <span className="kbd">{c.item.kbd}</span>}
-              </button>
-            ))
+            results.map((c, i) => {
+              const note = c.item.disabled && c.item.disabledHint ? c.item.disabledHint : c.item.hint;
+              return (
+                <button
+                  key={c.key}
+                  role="option"
+                  aria-selected={i === at}
+                  className={`palette-item ${i === at ? "on" : ""}`}
+                  disabled={c.item.disabled}
+                  title={note}
+                  onPointerMove={() => setAt(i)}
+                  onClick={() => run(c)}
+                >
+                  <span className="pl-icon">{c.item.icon && <c.item.icon size={15} />}</span>
+                  <span className="pl-label">
+                    <Marked text={c.item.label} query={q} />
+                    {c.item.checked ? " ✓" : ""}
+                  </span>
+                  <span className="pl-path">
+                    {c.path.join(" ▸ ")}
+                    {note ? ` · ${note}` : ""}
+                  </span>
+                  {c.item.kbd && <span className="kbd">{c.item.kbd}</span>}
+                </button>
+              );
+            })
           ) : (
-            <div className="palette-empty">No command matches “{q}”</div>
+            <div className="palette-empty">No command matches “{q}”.</div>
           )}
         </div>
         <div className="palette-foot">
-          <span>↑↓ choose</span>
-          <span>Enter run</span>
-          <span>Esc close</span>
+          <span>
+            <kbd>↑</kbd> <kbd>↓</kbd> Choose
+          </span>
+          <span>
+            <kbd>Enter</kbd> Run
+          </span>
+          <span>
+            <kbd>Esc</kbd> Close
+          </span>
         </div>
       </div>
     </div>

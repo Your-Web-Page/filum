@@ -199,7 +199,7 @@ export function GradientBar({ group, selected, onSelect }: { group: string; sele
       <div
         className="grad-bar"
         ref={bar}
-        title="Click to add a colour stop"
+        title="Click anywhere along the bar to add a colour stop"
         onPointerDown={(e) => {
           if (e.target !== e.currentTarget && e.target !== ref.current) return;
           const pos = posAt(e.clientX);
@@ -217,7 +217,7 @@ export function GradientBar({ group, selected, onSelect }: { group: string; sele
           key={`s${i}`}
           className={`grad-stop ${i === selected ? "on" : ""}`}
           style={{ left: `${s.pos * 100}%`, background: colors[i] }}
-          title={`Colour stop ${i + 1} at ${Math.round(s.pos * 100)} % · drag to move`}
+          title={`Colour stop ${i + 1} at ${Math.round(s.pos * 100)}% · drag to move`}
           onPointerDown={(e) => {
             onSelect(i);
             drag(e, (pos) => stops.map((x, k) => (k === i ? { ...x, pos } : x)));
@@ -232,7 +232,7 @@ export function GradientBar({ group, selected, onSelect }: { group: string; sele
             key={`m${a}`}
             className="grad-mid"
             style={{ left: `${p * 100}%` }}
-            title={`Midpoint ${Math.round(stops[a].mid * 100)} % · drag to move the 50 % mix`}
+            title={`Midpoint ${Math.round(stops[a].mid * 100)}% · drag to shift where the two colours mix 50/50`}
             onPointerDown={(e) =>
               drag(e, (pos) => {
                 const span = stops[b].pos - stops[a].pos || 1;
@@ -331,12 +331,12 @@ const ICON: Record<GradientKind, ReactNode> = {
 };
 
 export const KINDS: [GradientKind, string, string][] = [
-  ["linear", "Linear", "Straight from start to end"],
-  ["reflected", "Reflect", "Mirrored around the start"],
-  ["radial", "Radial", "Circles around the start"],
-  ["conic", "Conic", "Sweeps around the start"],
-  ["mesh", "Mesh", "Gradient mesh: a grid of colour nodes blended smoothly — click inside to add mesh lines, drag nodes to warp"],
-  ["freeform", "Points", "Freeform colour points, each with its own spread — click the shape to add points"],
+  ["linear", "Linear", "Linear — blends colours in a straight line from start to end"],
+  ["reflected", "Reflect", "Reflect — mirrors the gradient symmetrically outwards from the start"],
+  ["radial", "Radial", "Radial — blends colours outwards in circles around the start point"],
+  ["conic", "Conic", "Conic — sweeps colours around the start point like a colour wheel"],
+  ["mesh", "Mesh", "Mesh — a warpable grid of colour nodes that blends smoothly across grid lines; click inside to add lines, drag nodes to warp"],
+  ["freeform", "Points", "Points — freeform colour spots placed anywhere on the shape, each with its own reach"],
 ];
 
 /** Gradient type picker with small previews. */
@@ -385,7 +385,7 @@ function Gradient2DEditor({ group }: { group: string }) {
               key={i}
               className={valid.length && valid.every((k) => nodes[k].c === i) ? "on" : ""}
               style={{ background: colors[i] }}
-              title={`Colour ${i + 1}: ${members.length} ${isMesh ? "nodes" : "points"} · click to select them`}
+              title={`Colour ${i + 1}: ${members.length} ${isMesh ? (members.length === 1 ? "node" : "nodes") : members.length === 1 ? "point" : "points"} · click to select them`}
               onClick={() => {
                 const s = useStore.getState();
                 s.set({ gradNodes: members });
@@ -407,8 +407,8 @@ function Gradient2DEditor({ group }: { group: string }) {
         <div className="grad-stop-row">
           {isMesh ? (
             <>
-              <label className="ctx-field" title="Mesh rows (keeps the warp, resamples the colours)">
-                rows
+              <label className="ctx-field" title="Number of horizontal mesh rows (keeps the warp and resamples colours)">
+                Rows
                 <Num
                   value={g.mesh?.rows ?? 2}
                   step={1}
@@ -421,8 +421,8 @@ function Gradient2DEditor({ group }: { group: string }) {
                   }}
                 />
               </label>
-              <label className="ctx-field" title="Mesh columns">
-                cols
+              <label className="ctx-field" title="Number of vertical mesh columns (keeps the warp and resamples colours)">
+                Cols
                 <Num
                   value={g.mesh?.cols ?? 2}
                   step={1}
@@ -437,8 +437,8 @@ function Gradient2DEditor({ group }: { group: string }) {
               </label>
             </>
           ) : (
-            <label className="ctx-field" title="How far the colour of the selected points (or all points) reaches before it blends">
-              spread
+            <label className="ctx-field" title="How far the colour of the selected points (or all points) reaches before blending into neighbours">
+              Spread
               <Num
                 value={
                   +(
@@ -459,7 +459,14 @@ function Gradient2DEditor({ group }: { group: string }) {
           <button
             className="btn sm ghost"
             disabled={!valid.length}
-            title={isMesh ? "Remove the mesh lines through the selected node" : "Delete the selected points"}
+            title={
+              !valid.length
+                ? `Select ${isMesh ? "an inner mesh node" : "a colour point"} first`
+                : isMesh
+                  ? "Remove the mesh lines passing through the selected node"
+                  : "Delete the selected colour points"
+            }
+            aria-label={isMesh ? "Remove mesh lines" : "Delete selected points"}
             onClick={() => {
               if (!removeNodes(group, valid))
                 useStore.getState().toast(isMesh ? "The mesh border stays — select an inner node" : "A gradient keeps at least one colour point");
@@ -470,7 +477,12 @@ function Gradient2DEditor({ group }: { group: string }) {
         </div>
       </div>
       {tool !== "gradient" && (
-        <button className="btn sm" style={{ marginBottom: 6 }} onClick={() => useStore.getState().setTool("gradient")}>
+        <button
+          className="btn sm"
+          style={{ marginBottom: 6 }}
+          title="Switch to the Gradient tool (G) to move or add points directly on the canvas"
+          onClick={() => useStore.getState().setTool("gradient")}
+        >
           Edit {isMesh ? "mesh" : "points"} on canvas (G)
         </button>
       )}
@@ -512,8 +524,8 @@ export function GradientSection({ group }: { group: string }) {
               }
             />
             <div className="grad-stop-row">
-              <label className="ctx-field" title="Position of this stop">
-                at
+              <label className="ctx-field" title="Position of this colour stop along the gradient">
+                At
                 <Num
                   value={Math.round(stop.pos * 100)}
                   unit="%"
@@ -529,13 +541,19 @@ export function GradientSection({ group }: { group: string }) {
                   }
                 />
               </label>
-              <button className="btn sm ghost" title="Reverse the colours" onClick={() => setStops(group, reverseStops(stops))}>
+              <button
+                className="btn sm ghost"
+                title="Reverse the order of the gradient colours"
+                aria-label="Reverse colours"
+                onClick={() => setStops(group, reverseStops(stops))}
+              >
                 <ArrowLeftRight size={12} />
               </button>
               <button
                 className="btn sm ghost"
                 disabled={stops.length <= 2}
-                title="Delete this stop"
+                title={stops.length <= 2 ? "A gradient needs at least two colour stops" : "Delete this colour stop"}
+                aria-label="Delete stop"
                 onClick={() =>
                   setStops(
                     group,
@@ -551,15 +569,26 @@ export function GradientSection({ group }: { group: string }) {
       ) : (
         <Gradient2DEditor group={group} />
       )}
-      <Row label="Transition" title={g.kind === "mesh" ? "Smooth blends bicubically across the whole mesh; the others per patch" : undefined}>
+      <Row
+        label="Transition"
+        title={
+          g.kind === "mesh"
+            ? "Controls how colours ease between nodes — Smooth blends smoothly across grid lines; the other curves blend within each grid square"
+            : "Controls how quickly one colour fades into the next (linear, eased, or stepped bands)"
+        }
+      >
         <select className="select" value={g.curve} onChange={(e) => up({ curve: e.target.value as GradientParams["curve"] })}>
           {CURVES.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.id === "smooth" && g.kind === "mesh" ? "Smooth (bicubic)" : c.label}
+              {c.label}
             </option>
           ))}
         </select>
-        {g.curve === "steps" && <Num value={g.steps} step={1} min={2} max={12} digits={0} onChange={(v) => up({ steps: Math.round(v) })} />}
+        {g.curve === "steps" && (
+          <span title="Number of distinct colour bands across the gradient">
+            <Num value={g.steps} step={1} min={2} max={12} digits={0} onChange={(v) => up({ steps: Math.round(v) })} />
+          </span>
+        )}
       </Row>
       {straight && (
         <div className="grad-rows">
@@ -572,14 +601,10 @@ export function GradientSection({ group }: { group: string }) {
                 [
                   "blend",
                   "Blend",
-                  "The colours share one set of rows: each row is sewn in one colour at a time, more of them where it is stronger, so the density stays even",
+                  "The colours share one set of rows, each sewn in one colour — a colour gets more rows where it is stronger, so the density stays even",
                 ],
-                [
-                  "rows",
-                  "Rows",
-                  "Every row in one colour, the colours alternating rows through the transition (as Ink/Stitch's linear gradient fill); travel along the outline only",
-                ],
-                ["dither", "Dither", "The rows are cut into cells, each in one colour: a crisp pixel mix, with a jump at many cell borders"],
+                ["rows", "Rows", "Every row is sewn in one colour, alternating rows across the transition with travel stitches hidden along the outline"],
+                ["dither", "Dither", "Breaks rows into small colour cells for a crisp patterned mix — adds more jump stitches between cells"],
               ] as const
             }
             onChange={(v) => up({ mix: v })}
@@ -589,12 +614,12 @@ export function GradientSection({ group }: { group: string }) {
       {mix === "rows" ? (
         <p className="hint grad-blend-note">
           <b>Alternate rows.</b> Every row is sewn in one colour; through the transition the colours take turns, the runs of one colour getting shorter towards
-          the next. Smoothest with the rows across the gradient{flat ? "" : " (2D gradients: by each row's average colour)"}.
+          the next. Smoothest with the rows across the gradient{flat ? "" : " (2D gradients use each row's average colour)"}.
         </p>
       ) : blended ? (
         <p className="hint grad-blend-note">
           <b>Blended by rows.</b> The colours share one set of rows, each row sewn in one colour at a time, more of them where a colour is stronger, so the
-          density stays even. {straight ? "Rows or Dither for a crisper mix." : "Flow and curved rows always blend."}
+          density stays even. {straight ? "Choose Rows or Dither for a crisper mix." : "Flow and curved rows always blend."}
         </p>
       ) : (
         <div className="dither-cards">
@@ -605,19 +630,19 @@ export function GradientSection({ group }: { group: string }) {
       )}
       <Section title="Stitching" defaultOpen={false}>
         {mix === "dither" && (
-          <Row label="Cell length" title="Length of the dither cells along the rows. Shorter mixes finer but adds stitches.">
+          <Row label="Cell length" title="Length of each dither cell along the stitch rows — shorter blends finer but adds more stitches and jumps">
             <Slider min={1} max={8} step={0.5} unit="mm" value={g.cell} onChange={(v) => up({ cell: v })} />
           </Row>
         )}
-        <Row label="Row angle">
+        <Row label="Row angle" title="Angle of the fill stitch rows — running rows perpendicular to the gradient gives the smoothest blend">
           <Slider min={-90} max={90} step={1} digits={0} unit="°" value={fill.angle} onChange={(v) => up({ angle: v })} />
         </Row>
-        <Row label="Row spacing">
+        <Row label="Row spacing" title="Distance between fill rows — smaller is denser and covers more fabric; larger is lighter and uses fewer stitches">
           <Slider min={0.15} max={1} step={0.01} unit="mm" value={fill.rowSpacing} onChange={(v) => up({ rowSpacing: v })} />
         </Row>
         {g.dither === "noise" && mix === "dither" && (
-          <Row label="Variation">
-            <button className="btn sm" onClick={() => up({ seed: (g.seed % 9973) + 1 })}>
+          <Row label="Variation" title="Generate a different random dither speckle pattern">
+            <button className="btn sm" title="Pick a new random speckle variation" onClick={() => up({ seed: (g.seed % 9973) + 1 })}>
               Shuffle
             </button>
           </Row>
@@ -628,10 +653,10 @@ export function GradientSection({ group }: { group: string }) {
           ? "Gradient tool (G): click inside the mesh to add a row and a column (on a line: just the crossing line), drag nodes to warp, Shift-click to select several, Alt-click a node to remove its lines."
           : g.kind === "freeform"
             ? "Gradient tool (G): click the shape to add a colour point, drag points to move them, drag the square on the ring to change the spread, Alt-click to delete."
-            : "Drag the gradient on the canvas with the gradient tool (G)."}{" "}
+            : "Drag the gradient on the canvas with the Gradient tool (G)."}{" "}
         Every colour is its own layer; together they keep an even density.
       </p>
-      <button className="btn sm ghost" onClick={() => removeGradient(group)}>
+      <button className="btn sm ghost" title="Flatten back to a single-colour fill — keeps the shape" onClick={() => removeGradient(group)}>
         Remove gradient
       </button>
     </div>
@@ -666,6 +691,7 @@ export function GradientBarCompact({ group }: { group: string }) {
       <select
         className="select"
         style={{ width: 96 }}
+        title="Transition curve — how quickly or smoothly colours fade between stops"
         value={g.curve}
         onChange={(e) => updateGradient(group, { curve: e.target.value as GradientParams["curve"] })}
       >
@@ -676,7 +702,13 @@ export function GradientBarCompact({ group }: { group: string }) {
         ))}
       </select>
       {!blended && (
-        <select className="select" style={{ width: 104 }} value={g.dither} onChange={(e) => updateGradient(group, { dither: e.target.value as DitherMethod })}>
+        <select
+          className="select"
+          style={{ width: 104 }}
+          title="Dither pattern — how stitch cells mix colours across the transition"
+          value={g.dither}
+          onChange={(e) => updateGradient(group, { dither: e.target.value as DitherMethod })}
+        >
           {DITHERS.map((d) => (
             <option key={d.id} value={d.id}>
               {d.label}
@@ -712,25 +744,25 @@ export function RowStylePicker({ objects, kind }: { objects: DesignObject[]; kin
   const flow = canFlow(objects);
   const curvedHint =
     kind === "mesh"
-      ? "Rows follow the mesh: warp it and the stitches bend with it"
+      ? "Rows follow the mesh — warp the grid and the stitches bend with it"
       : kind === "freeform"
-        ? "Rows circle the colour points, and follow the outline further out"
-        : "Rows follow the outline of the shape";
+        ? "Rows circle the colour points and follow the outline further out"
+        : "Rows curve to follow the outline of the shape";
   const ids = objects.map((o) => o.id);
   const fromColours = flow && objects.every((o) => flowSource(o) === "colours");
   const across = objects[0]?.stitch.type === "fill" && !!objects[0].stitch.flowAcross;
   const flowHint = !flow
-    ? "Needs a colour gradient, or a fill made by the auto-digitizer with the Flow fill (it carries the picture's direction field)"
+    ? "Requires a colour gradient, or a fill created by Auto-digitize with Flow fill (follows the picture's shading and contours)"
     : fromColours
       ? kind === "radial" || kind === "reflected"
-        ? "Rows follow the colour bands: rings around a radial gradient"
-        : "Rows follow the colour bands of the gradient, wherever they bend"
-      : "Rows follow the picture's flow";
+        ? "Rows follow the colour bands — concentric rings around a radial gradient"
+        : "Rows follow the gradient's colour bands wherever they bend"
+      : "Rows follow the picture's shading and contours";
   return (
     <div className="grad-rows">
       <span className="stat">Rows</span>
       <div className="seg" role="group" aria-label="Rows">
-        <button className={style === "tatami" ? "on" : ""} title="Straight rows (tatami)" onClick={() => setRowStyle(ids, "tatami")}>
+        <button className={style === "tatami" ? "on" : ""} title="Straight parallel rows (standard tatami fill)" onClick={() => setRowStyle(ids, "tatami")}>
           Straight
         </button>
         <button className={style === "curved" ? "on" : ""} title={curvedHint} onClick={() => setRowStyle(ids, "curved")}>
@@ -742,12 +774,12 @@ export function RowStylePicker({ objects, kind }: { objects: DesignObject[]; kin
       </div>
       {style === "flow" && fromColours && (
         <div className="seg flow-dir" role="group" aria-label="Flow direction">
-          <button className={!across ? "on" : ""} title="Rows run along the colour bands: each row keeps one shade" onClick={() => setFlowAcross(ids, false)}>
+          <button className={!across ? "on" : ""} title="Rows run along the colour bands so each row keeps one shade" onClick={() => setFlowAcross(ids, false)}>
             <FlowDirIcon across={false} /> Along
           </button>
           <button
             className={across ? "on" : ""}
-            title="Rows run across the colour bands: from one colour into the next"
+            title="Rows run across the colour bands from one colour into the next"
             onClick={() => setFlowAcross(ids, true)}
           >
             <FlowDirIcon across /> Across

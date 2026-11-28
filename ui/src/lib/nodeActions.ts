@@ -62,7 +62,7 @@ export function breakNodes() {
 export function joinSelected() {
   const s = useStore.getState();
   const r = joinNodes(s.doc, s.nodeSel);
-  if (r.error) return s.toast(r.error);
+  if (r.error) return s.toast(r.error, "error");
   s.commit((d) => syncAll(d, r.doc));
   s.set({ nodeSel: [] });
   s.select(s.selection.filter((id) => r.doc.objects.some((o) => o.id === id)));

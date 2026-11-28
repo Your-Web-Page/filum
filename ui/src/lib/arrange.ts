@@ -30,6 +30,15 @@ import { gridDoc, type GridOptions } from "./grid";
 type Mat = [number, number, number, number, number, number];
 
 const store = () => useStore.getState();
+const modClick = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘-click" : "Ctrl-click";
+const STITCH_KIND: Record<StitchParams["type"], string> = {
+  fill: "fill",
+  satin: "satin",
+  running: "running",
+  applique: "appliqué",
+  manual: "manual",
+  none: "no-stitch",
+};
 
 /** Selected objects grouped into units (a lettering is one unit). */
 function units(doc: StitchDocument, ids: string[]): DesignObject[][] {
@@ -227,7 +236,7 @@ export function copyProperties() {
   const o = s.doc.objects.find((x) => x.id === s.selection[0]);
   if (!o) return;
   clip = { stitch: structuredClone(o.stitch), thread: o.thread };
-  s.toast(`Copied ${o.stitch.type} settings of “${o.name}”`);
+  s.toast(`Copied ${STITCH_KIND[o.stitch.type]} settings of “${o.name}”`);
 }
 
 const hasClosed = (o: DesignObject) => o.paths.some((p) => p.closed && p.nodes.length >= 3);
@@ -348,7 +357,7 @@ export async function createOutline(opt: OutlineOptions): Promise<number> {
   const ids = s.selection;
   const o = await outlineObject(s.doc, ids, opt);
   if (!o) {
-    s.toast("Nothing to outline", "error");
+    s.toast("Select at least one visible object to outline", "error");
     return 0;
   }
   store().commit((d) => withOutline(d, ids, o, opt.behind));
@@ -394,7 +403,7 @@ export function groupSelection() {
     return pruneGroups({ ...d, objects, groupParents: parents, groupNames: { ...d.groupNames, [g]: nextGroupName(d) } });
   });
   s.select([...sel]);
-  s.toast(`Grouped ${groups.length + loose.length} items · Ctrl-click picks one inside`);
+  s.toast(`Grouped ${groups.length + loose.length} items · ${modClick} picks one inside`);
 }
 
 /** Ungroup (Ctrl+Shift+G). Gradient colour layers stay one gradient. */

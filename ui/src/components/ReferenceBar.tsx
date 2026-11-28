@@ -28,12 +28,13 @@ export function ReferenceBar({ id }: { id: string }) {
       <span className="ref-name" title={r.name}>
         {r.name}
       </span>
-      <label className="ref-field" title="Opacity">
+      <label className="ref-field" title="Reference opacity — lower it so your stitches stand out clearly while tracing">
         <input
           type="range"
           min={5}
           max={100}
           step={1}
+          aria-label="Reference opacity"
           value={Math.round(r.opacity * 100)}
           // one undo step per drag or key press; a click that changes nothing leaves none
           onPointerDown={() => useStore.getState().checkpoint()}
@@ -44,31 +45,39 @@ export function ReferenceBar({ id }: { id: string }) {
           onKeyUp={() => useStore.getState().dropCheckpoint()}
           onChange={(e) => opacityLive(+e.target.value)}
         />
-        <span className="stat">{Math.round(r.opacity * 100)} %</span>
+        <span className="stat">{Math.round(r.opacity * 100)}%</span>
       </label>
       <Seg
         label="Placement"
         value={r.placement}
         options={
           [
-            ["behind", "Behind", "Behind the stitches"],
-            ["over", "Over", "Over the stitches, like tracing paper"],
+            ["behind", "Behind", "Place the picture behind your stitches"],
+            ["over", "Over", "Overlay the picture on top of stitches like tracing paper"],
           ] as const
         }
         onChange={(v) => set({ placement: v })}
       />
       <button
         className={`icon-btn ${r.grayscale ? "on" : ""}`}
+        aria-label="Greyscale"
+        aria-pressed={!!r.grayscale}
         onClick={() => set({ grayscale: !r.grayscale })}
-        title="Grey: thread colours stand out against it"
+        title="Show in greyscale — helps coloured threads stand out while tracing"
       >
         <span className="ref-grey" />
       </button>
-      <button className={`icon-btn ${r.flip ? "on" : ""}`} onClick={() => set({ flip: !r.flip })} title="Mirror">
+      <button
+        className={`icon-btn ${r.flip ? "on" : ""}`}
+        aria-label="Mirror horizontally"
+        aria-pressed={!!r.flip}
+        onClick={() => set({ flip: !r.flip })}
+        title="Mirror the reference picture horizontally"
+      >
         <FlipHorizontal2 size={15} />
       </button>
       <div className="vsep" />
-      <label className="ref-field" title="Width (keeps the proportions)">
+      <label className="ref-field" title="Reference width — height scales in proportion">
         W
         <Num
           value={r.width}
@@ -79,7 +88,7 @@ export function ReferenceBar({ id }: { id: string }) {
           onChange={(w) => set({ width: w, height: w / aspect, x: r.x + (r.width - w) / 2, y: r.y + (r.height - w / aspect) / 2 })}
         />
       </label>
-      <label className="ref-field" title="Height (keeps the proportions)">
+      <label className="ref-field" title="Reference height — width scales in proportion">
         H
         <Num
           value={r.height}
@@ -90,16 +99,23 @@ export function ReferenceBar({ id }: { id: string }) {
           onChange={(h) => set({ height: h, width: h * aspect, x: r.x + (r.width - h * aspect) / 2, y: r.y + (r.height - h) / 2 })}
         />
       </label>
-      <button className="icon-btn" onClick={() => fitReferenceToHoop(id)} title="Fit the hoop">
+      <button className="icon-btn" aria-label="Fit to hoop" onClick={() => fitReferenceToHoop(id)} title="Scale and centre the picture inside the hoop">
         <Maximize size={15} />
       </button>
-      <button className="icon-btn" onClick={() => set({ rotation: 0 })} disabled={!r.rotation} title={`Straighten (${r.rotation}°)`}>
+      <button
+        className="icon-btn"
+        aria-label="Straighten"
+        onClick={() => set({ rotation: 0 })}
+        disabled={!r.rotation}
+        title={r.rotation ? `Reset rotation from ${r.rotation}° back to 0°` : "Picture is already straight (0°)"}
+      >
         <RotateCcw size={15} />
       </button>
       <div className="vsep" />
       <button
         className="icon-btn"
-        title="Auto-digitize this picture"
+        aria-label="Auto-digitize"
+        title="Auto-digitize this picture into embroidery stitches"
         onClick={async () => {
           pending.image = await referenceBytes(r);
           useStore.getState().set({ refEdit: null });
@@ -110,7 +126,8 @@ export function ReferenceBar({ id }: { id: string }) {
       </button>
       <button
         className="icon-btn"
-        title="Lock: the picture stays put (unlock it in Layers ▸ References)"
+        aria-label="Lock picture"
+        title="Lock the picture in place so you can't move it by accident (unlock in Layers ▸ References)"
         onClick={() => {
           set({ locked: true });
           done();
@@ -118,10 +135,10 @@ export function ReferenceBar({ id }: { id: string }) {
       >
         <Lock size={15} />
       </button>
-      <button className="icon-btn" title="Remove the picture (Del)" onClick={() => removeReference(id)}>
+      <button className="icon-btn" aria-label="Remove picture" title="Remove this reference picture from the design (Del)" onClick={() => removeReference(id)}>
         <Trash2 size={15} />
       </button>
-      <button className="btn sm primary" onClick={done} title="Done (Enter)">
+      <button className="btn sm primary" onClick={done} title="Finish adjusting the reference picture (Enter)">
         <Check size={14} /> Done
       </button>
     </div>

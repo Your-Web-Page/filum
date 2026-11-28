@@ -1,5 +1,5 @@
 // Multicolour satin: split the selected satin into colour stripes across its
-// width (Ink/Stitch "Satin multicolor"), from its Properties section.
+// width from its Properties section.
 
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -20,7 +20,10 @@ export function MulticolorSatin({ o }: { o: DesignObject }) {
   const set = (i: number, p: Partial<Stripe>) => setStripes(stripes.map((s, k) => (k === i ? { ...s, ...p } : s)));
   const split = () => {
     const parts = splitSatin(o, stripes, overlap);
-    if (!parts) return;
+    if (!parts) {
+      useStore.getState().toast("Could not split this satin column — check that it has valid rails and at least two stripes", "error");
+      return;
+    }
     const s = useStore.getState();
     s.commit((d) => {
       const i = d.objects.findIndex((x) => x.id === o.id);
@@ -29,17 +32,27 @@ export function MulticolorSatin({ o }: { o: DesignObject }) {
       return { ...d, objects };
     });
     s.select(parts.map((p) => p.id));
-    s.toast(`Split into ${parts.length} stripes`);
+    s.toast(`Split into ${parts.length} stripes (Undo restores the single column)`, "success");
   };
   return (
     <div className="mc-satin">
+      <p className="hint" style={{ margin: "0 0 6px" }}>
+        Widths are proportions across the column (e.g. 1× and 2× gives a 1:2 split). Replaces this column — Undo restores the single column.
+      </p>
       {stripes.map((st, i) => (
         <div key={i} className="mc-stripe">
           <span className="stat">{i + 1}</span>
           <ThreadPicker value={st.thread} onPick={(t) => set(i, { thread: t })} />
-          <Num value={st.width} step={0.5} min={0.1} max={10} digits={1} unit="×" onChange={(v) => set(i, { width: v })} />
+          <span title="Relative width of this stripe compared with the others (e.g. 2× is twice as wide as 1×)">
+            <Num value={st.width} step={0.5} min={0.1} max={10} digits={1} unit="×" onChange={(v) => set(i, { width: v })} />
+          </span>
           {stripes.length > 2 && (
-            <button className="btn sm ghost" title="Remove this stripe" onClick={() => setStripes(stripes.filter((_, k) => k !== i))}>
+            <button
+              className="btn sm ghost"
+              title="Remove this stripe"
+              aria-label="Remove stripe"
+              onClick={() => setStripes(stripes.filter((_, k) => k !== i))}
+            >
               <Trash2 size={12} />
             </button>
           )}
@@ -48,14 +61,19 @@ export function MulticolorSatin({ o }: { o: DesignObject }) {
       <div className="mc-actions">
         <button
           className="btn sm ghost"
+          title="Add another colour stripe across the satin column"
           onClick={() => setStripes([...stripes, { thread: threads[(stripes.length + 1) % Math.max(1, threads.length)]?.id ?? o.thread, width: 1 }])}
         >
           <Plus size={12} /> Stripe
         </button>
-        <Row label="Overlap" title="How far each stripe reaches under its neighbour, so no gap opens">
+        <Row label="Overlap" title="How far each stripe tucks under its neighbour so no gap opens between colours on fabric">
           <Num value={overlap} step={0.1} min={0} max={1.5} unit="mm" onChange={setOverlap} />
         </Row>
-        <button className="btn sm primary" onClick={split} title="Replace the column by one satin per stripe (the first keeps the underlay)">
+        <button
+          className="btn sm primary"
+          onClick={split}
+          title="Replace this column with one satin column per stripe (the first keeps the underlay; Undo restores the single column)"
+        >
           Split into stripes
         </button>
       </div>

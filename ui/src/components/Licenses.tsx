@@ -1,4 +1,4 @@
-// Help → Licences: Filum's own licence and every third-party component it
+// Help ▸ Licences: Filum's own licence and every third-party component it
 // ships (embroidery fonts, outline fonts, ported code, npm packages, Rust
 // crates) with full licence texts. Data: public/licenses/third-party.json
 // (scripts/gen-licenses.mjs) and public/embroidery-fonts (scripts/bundle-fonts.mjs).
@@ -160,7 +160,13 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
         {tab !== "app" && (
           <label className="ctx-field" style={{ flex: 1, minWidth: 160 }}>
             <Search size={13} />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" style={{ width: "100%", textAlign: "left" }} />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search name, licence or author…"
+              aria-label="Search licences"
+              style={{ width: "100%", textAlign: "left" }}
+            />
           </label>
         )}
       </div>
@@ -184,7 +190,7 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
         <>
           <p className="hint" style={{ padding: "6px 2px" }}>
             {tab === "embroidery" &&
-              "Every Ink/Stitch embroidery font with the licence file shipped by its author. Fonts marked optional download aren't included with Filum; you can download them in Preferences → Downloads. "}
+              "Every Ink/Stitch embroidery font with the licence file shipped by its author. Fonts marked optional download aren't included with Filum; you can download them in Edit ▸ Preferences ▸ Downloads. "}
             {tab === "fonts" && "Outline fonts bundled for lettering. "}
             {tab === "ported" && "Projects whose code or data Filum's engine is derived from. "}
             {tab === "npm" && "JavaScript packages in the app's user interface. "}
@@ -204,14 +210,23 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
                           (t) =>
                             t ||
                             ((i as { download?: string }).download
-                              ? `Not included with Filum: its licence (${i.license}) doesn't allow it. Download it in Preferences → Downloads to see the author's licence file here.`
+                              ? `Not included with Filum: its licence (${i.license}) doesn't allow redistribution. Download it in Edit ▸ Preferences ▸ Downloads to view the author's licence file here.`
                               : ""),
                         )
                     : undefined
                 }
               />
             ))}
-            {!items.length && <p className="hint">{data || tab === "embroidery" ? "Nothing found." : "Loading…"}</p>}
+            {!items.length && (
+              <div className="hint" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span>{data || tab === "embroidery" ? (q ? `No licence matches “${query.trim()}”.` : "No items in this category.") : "Loading…"}</span>
+                {q && (
+                  <button className="btn sm ghost" onClick={() => setQuery("")}>
+                    Clear search
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </>
       )}

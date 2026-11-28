@@ -44,27 +44,33 @@ export function ArrangeButtons({ count }: { count: number }) {
       {icon}
     </button>
   );
+  const mirror = (axis: "h" | "v") => {
+    const s = useStore.getState();
+    const hadText = s.doc.objects.some((o) => s.selection.includes(o.id) && !o.locked && !!o.text);
+    mirrorSelection(axis);
+    if (hadText) s.toast("Mirrored lettering converted to shapes (Undo restores editable text)");
+  };
   const to = count > 1 ? "selection" : "hoop";
   return (
     <>
       <div className="seg" role="group" aria-label="Align">
-        {b(`Align left edges (to the ${to})`, <AlignStartVertical size={14} />, () => align("left"))}
-        {b(`Centre horizontally (to the ${to})`, <AlignCenterVertical size={14} />, () => align("hcenter"))}
-        {b(`Align right edges (to the ${to})`, <AlignEndVertical size={14} />, () => align("right"))}
-        {b(`Align top edges (to the ${to})`, <AlignStartHorizontal size={14} />, () => align("top"))}
-        {b(`Centre vertically (to the ${to})`, <AlignCenterHorizontal size={14} />, () => align("vcenter"))}
-        {b(`Align bottom edges (to the ${to})`, <AlignEndHorizontal size={14} />, () => align("bottom"))}
+        {b(`Align left edges to the ${to}`, <AlignStartVertical size={14} />, () => align("left"))}
+        {b(`Centre horizontally in the ${to}`, <AlignCenterVertical size={14} />, () => align("hcenter"))}
+        {b(`Align right edges to the ${to}`, <AlignEndVertical size={14} />, () => align("right"))}
+        {b(`Align top edges to the ${to}`, <AlignStartHorizontal size={14} />, () => align("top"))}
+        {b(`Centre vertically in the ${to}`, <AlignCenterHorizontal size={14} />, () => align("vcenter"))}
+        {b(`Align bottom edges to the ${to}`, <AlignEndHorizontal size={14} />, () => align("bottom"))}
       </div>
       {count > 2 && (
         <div className="seg" role="group" aria-label="Distribute">
-          {b("Distribute horizontally (equal gaps)", <AlignHorizontalDistributeCenter size={14} />, () => distribute("h"))}
-          {b("Distribute vertically (equal gaps)", <AlignVerticalDistributeCenter size={14} />, () => distribute("v"))}
+          {b("Distribute horizontally with equal gaps", <AlignHorizontalDistributeCenter size={14} />, () => distribute("h"))}
+          {b("Distribute vertically with equal gaps", <AlignVerticalDistributeCenter size={14} />, () => distribute("v"))}
         </div>
       )}
       <div className="seg" role="group" aria-label="Mirror">
-        {b("Mirror horizontally", <FlipHorizontal2 size={14} />, () => mirrorSelection("h"))}
-        {b("Mirror vertically", <FlipVertical2 size={14} />, () => mirrorSelection("v"))}
-        {b("Centre in hoop", <Crosshair size={14} />, centerInHoop)}
+        {b("Mirror horizontally — flips left-to-right in place", <FlipHorizontal2 size={14} />, () => mirror("h"))}
+        {b("Mirror vertically — flips top-to-bottom in place", <FlipVertical2 size={14} />, () => mirror("v"))}
+        {b("Centre the selection in the hoop", <Crosshair size={14} />, centerInHoop)}
       </div>
     </>
   );
@@ -190,7 +196,7 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <span className="hint">{grid ? `${total} pieces · ${changes[colours]} colour changes` : `${total} copies in total`}</span>
+          <span className="hint">{grid ? `${total} pieces · ${changes[colours]} colour changes` : `${total} objects in total (including the original)`}</span>
           <div className="spacer" />
           <button className="btn" onClick={onClose}>
             Cancel
@@ -198,9 +204,10 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
           <button
             className="btn primary"
             disabled={!box || (grid && tooMany)}
+            title={!box ? "Select one or more objects first" : grid && tooMany ? `Choose between 2 and ${MAX_PIECES} pieces` : "Create the repeated copies"}
             onClick={() => {
               const n = grid ? gridSelection({ rows, cols, gap, order, colours }, shift) : repeatSelection({ mode: ring, copies, center });
-              useStore.getState().toast(`Created ${n} objects`, "success");
+              useStore.getState().toast(`Created ${n} object${n === 1 ? "" : "s"}`, "success");
               onClose();
             }}
           >
@@ -215,13 +222,13 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
         value={mode}
         options={
           [
-            ["wreath", "Wreath"],
-            ["kaleidoscope", "Kaleidoscope"],
-            ["mirrorH", "Mirror ↔"],
-            ["mirrorV", "Mirror ↕"],
-            ["mirrorHV", "Mirror 4×"],
-            ["grid", "Grid"],
-          ] as [RepeatKind, string][]
+            ["wreath", "Wreath", "Rotates copies evenly around the centre — ideal for floral wreaths, rings and round borders"],
+            ["kaleidoscope", "Kaleidoscope", "Rotates copies and adds their mirror images for snowflake-like symmetry"],
+            ["mirrorH", "Mirror ↔", "Adds a left-to-right mirrored copy across the vertical axis"],
+            ["mirrorV", "Mirror ↕", "Adds a top-to-bottom mirrored copy across the horizontal axis"],
+            ["mirrorHV", "Mirror 4×", "Mirrors both ways to create four symmetrical quarters around the centre"],
+            ["grid", "Grid", "Lays copies out in rows and columns so several pieces sew in one hooping"],
+          ] as [RepeatKind, string, string][]
         }
         onChange={(id) => setMode(id)}
       />
@@ -277,32 +284,35 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
         ) : (
           <div>
             {rotational && (
-              <Row label="Copies" title="Number of repeats around the centre">
+              <Row label="Copies" title="Number of repeats arranged around the centre (including the original)">
                 <Num value={copies} step={1} min={2} max={36} digits={0} onChange={(v) => setCopies(Math.round(v))} />
               </Row>
             )}
-            <Row label="Centre">
+            <Row label="Centre" title="Pivot point that copies rotate or mirror around">
               <Seg
                 value={around}
                 options={
                   [
-                    ["radius", rotational ? "Below selection" : "Next to selection"],
-                    ["hoop", "Hoop centre"],
+                    [
+                      "radius",
+                      rotational ? "Below selection" : "Next to selection",
+                      rotational ? "Place the pivot below the selection at the radius set below" : "Place the mirror line beside the selection",
+                    ],
+                    ["hoop", "Hoop centre", "Rotate or mirror around the middle of the hoop"],
                   ] as const
                 }
                 onChange={(v) => setAround(v)}
               />
             </Row>
             {around === "radius" && rotational && (
-              <Row label="Radius" title="Distance from the selection's centre to the wreath centre">
+              <Row label="Radius" title="Distance from the selection's centre to the wreath pivot">
                 <Num value={radius} unit="mm" step={1} min={1} onChange={setRadius} />
               </Row>
             )}
             <p className="hint">
-              {ring === "wreath" && "Copies rotate around the centre — rings, flowers, borders."}
+              {ring === "wreath" && "Copies rotate around the centre — rings, flowers and borders."}
               {ring === "kaleidoscope" && "Rotated copies plus their mirror images — snowflake-like symmetry."}
-              {ring.startsWith("mirror") && "Mirror images joined at the centre line (mirror-merge)."} Fill angles follow every copy; mirrored lettering becomes
-              shapes.
+              {ring.startsWith("mirror") && "Mirror images joined across the centre line."} Fill angles follow every copy; mirrored lettering becomes shapes.
             </p>
           </div>
         )}
@@ -403,11 +413,11 @@ export function OutlineDialog({ onClose }: { onClose: () => void }) {
   };
 
   const kinds: [OutlineKind, string, string][] = [
-    ["running", "Run", "Running stitch outline"],
-    ["triple", "Triple run", "Bold triple (bean) stitch outline"],
-    ["satin", "Satin border", "Satin column along the outline — the classic patch border"],
-    ["fill", "Backing fill", "A filled shape behind the design (patches)"],
-    ["applique", "Appliqué", "Placement, tack-down and cover along the outline"],
+    ["running", "Run", "Single running-stitch outline around the selection"],
+    ["triple", "Triple run", "Bold triple-stitch outline — sewn back and forth three times per step"],
+    ["satin", "Satin border", "Satin column along the outline — the classic finished patch border"],
+    ["fill", "Backing fill", "Solid fill behind the design — creates a fabric-covering patch backing"],
+    ["applique", "Appliqué", "Appliqué border — placement outline → tack-down → satin cover border"],
   ];
   // how many separate outlines the result has (outer edges and holes)
   const pieces = preview?.paths.length ?? 0;
@@ -419,12 +429,17 @@ export function OutlineDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <span className="stat">{ids.length ? (pieces ? `${pieces} outline${pieces > 1 ? "s" : ""}` : "—") : ""}</span>
+          <span className="stat">{ids.length ? (pieces ? `${pieces} outline${pieces > 1 ? "s" : ""}` : "Computing…") : ""}</span>
           <div className="spacer" />
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!ids.length || busy || !preview} onClick={create}>
+          <button
+            className="btn primary"
+            disabled={!ids.length || busy || !preview}
+            title={!ids.length ? "Select one or more objects first" : !preview ? "Waiting for outline preview…" : "Create the outline"}
+            onClick={create}
+          >
             {busy ? "Working…" : "Create"}
           </button>
         </>
@@ -447,27 +462,30 @@ export function OutlineDialog({ onClose }: { onClose: () => void }) {
           </button>
         ))}
       </div>
-      <Row label="Offset" title="Distance from the design (negative = inside)">
+      <Row label="Offset" title="Distance outside the design — use a negative value to inset inside">
         <Num value={o.offset} unit="mm" step={0.5} min={-10} max={50} onChange={(v) => set({ offset: v })} />
       </Row>
       {(o.kind === "satin" || o.kind === "applique") && (
-        <Row label={o.kind === "satin" ? "Width" : "Cover width"}>
+        <Row
+          label={o.kind === "satin" ? "Width" : "Cover width"}
+          title={o.kind === "satin" ? "Width of the satin border column" : "Width of the satin cover border that seals the appliqué fabric edge"}
+        >
           <Num value={o.width} unit="mm" step={0.1} min={0.5} max={12} onChange={(v) => set({ width: v })} />
         </Row>
       )}
       <Row
         label="Bridge gaps"
-        title="Join pieces of the art that don't touch — gaps up to twice this close — and fill narrow notches, so one border runs around everything (0: follow every gap)"
+        title="Closes gaps between separate pieces (up to twice this distance) and fills narrow notches so one border wraps around everything — set to 0 to follow every gap"
       >
         <Num value={o.bridge} unit="mm" step={0.5} min={0} max={50} onChange={(v) => set({ bridge: v })} />
       </Row>
-      <Row label="Outer edge only" title="No outlines around holes (letter counters, gaps inside the art)">
+      <Row label="Outer edge only" title="Skip inner holes (such as the insides of letters) and keep only the outer silhouette">
         <Toggle on={o.outerOnly} onChange={(v) => set({ outerOnly: v })} />
       </Row>
-      <Row label="Colour">
+      <Row label="Colour" title="Thread colour for the new outline or backing">
         <ThreadSwatches value={thread} onChange={setThread} />
       </Row>
-      <Row label="Sew it first" title="Place the new object behind the selection (backings, appliqué) instead of on top (borders)">
+      <Row label="Sew it first" title="Place the new object behind the selection in stitch order (for backings and appliqué) instead of on top (for borders)">
         <Toggle on={behind} onChange={setBehind} />
       </Row>
       {pieces > 1 && patchKind ? (
@@ -477,7 +495,8 @@ export function OutlineDialog({ onClose }: { onClose: () => void }) {
         </p>
       ) : (
         <p className="hint">
-          Follows the union of everything selected — lettering, satins and fills — so one outline hugs the whole group. Pieces under 1 mm² are left out.
+          Follows the combined outline of everything selected — lettering, satins and fills — so one border hugs the whole group. Pieces under 1 mm² are left
+          out.
         </p>
       )}
     </Dialog>

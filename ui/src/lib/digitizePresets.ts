@@ -192,7 +192,7 @@ export const DIGITIZE_PRESETS: DigitizePreset[] = [
   {
     id: "pixel",
     label: "Pixel art",
-    hint: "Sprites and icons: smooth, depixelized shapes",
+    hint: "Sprites and icons: turns pixel art into smooth shapes",
     opts: {
       colors: 16,
       removeBackground: true,

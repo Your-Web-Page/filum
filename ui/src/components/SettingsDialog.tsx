@@ -16,6 +16,31 @@ import { Dialog, Num, Row, Seg, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { dpiOf, pxPerMm, validCalibration } from "../lib/screen";
 
+const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
+const MOD_LABEL = IS_MAC ? "⌘" : "Ctrl+";
+const CTRL_WORD = IS_MAC ? "⌘" : "Ctrl";
+
+const EXPORT_FORMATS: [string, string][] = [
+  ["pes", ".PES — Brother, Baby Lock"],
+  ["dst", ".DST — Tajima (universal)"],
+  ["jef", ".JEF — Janome, Elna"],
+  ["exp", ".EXP — Melco, Bernina"],
+  ["vp3", ".VP3 — Pfaff, Husqvarna Viking"],
+  ["xxx", ".XXX — Singer, Compucon"],
+  ["pec", ".PEC — Brother (stitches only)"],
+  ["u01", ".U01 — Barudan"],
+  ["tbf", ".TBF — Tajima (with colours)"],
+  ["sew", ".SEW — Janome (older machines)"],
+  ["gcode", ".GCODE — DIY machines (G-code)"],
+  ["csv", ".CSV — Stitch list (spreadsheet)"],
+  ["txt", ".TXT — Stitch list (text)"],
+  ["col", ".COL — Thread colours (text)"],
+  ["edr", ".EDR — Thread colours (EDR)"],
+  ["inf", ".INF — Thread colours (Viking, Pfaff)"],
+  ["svg", ".SVG — Ink/Stitch SVG"],
+  ["filum", ".FILUM — Filum project"],
+];
+
 type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
 const TABS: { id: Tab; label: string; icon: ReactNode }[] = [
   { id: "appearance", label: "Appearance", icon: <Brush size={15} /> },
@@ -88,13 +113,13 @@ function Appearance() {
   return (
     <>
       <Section title="Theme">
-        <Row label="Interface">
+        <Row label="Interface" title="Switch between the light and dark interface theme">
           <Seg
             value={theme}
             onChange={setTheme}
             options={[
-              ["light", "Light"],
-              ["dark", "Dark"],
+              ["light", "Light", "Bright workspace with dark text"],
+              ["dark", "Dark", "Low-glare dark workspace"],
             ]}
           />
         </Row>
@@ -113,7 +138,7 @@ function Appearance() {
               <span>{a.color === APP_COLOR ? "Filum" : a.label}</span>
             </button>
           ))}
-          <label className={`st-custom ${custom ? "on" : ""}`} title="Your own colour">
+          <label className={`st-custom ${custom ? "on" : ""}`} title="Choose a custom highlight colour">
             <input type="color" value={prefs.accent} onChange={(e) => setPrefs({ accent: e.target.value })} />
             <span>Custom</span>
           </label>
@@ -132,10 +157,13 @@ function CanvasPrefs() {
         title="Snapping"
         hint="Smart guides and point snapping are also in View ▸ Snapping; grid, jumps, underlay and stitch colours in the View menu; the fabric's look in the Design tab."
       >
-        <Row label="Smart guides" title="Snap to other objects and the hoop while moving and scaling (Ctrl while dragging: off)">
+        <Row
+          label="Smart guides"
+          title={`Snap to other objects and the hoop while moving and scaling (hold ${CTRL_WORD} while dragging to disable temporarily)`}
+        >
           <Toggle on={s.smartGuides} onChange={(v) => s.set({ smartGuides: v })} />
         </Row>
-        <Row label="Snap to points" title="Pen and node tool: new and moved points snap to existing points (hold Ctrl to ignore)">
+        <Row label="Snap to points" title={`Pen and Node tool: new and moved points snap to existing points (hold ${CTRL_WORD} to ignore)`}>
           <Toggle on={p.snapPoints} onChange={(v) => s.setPrefs({ snapPoints: v })} />
         </Row>
       </Section>
@@ -149,15 +177,15 @@ function CanvasPrefs() {
           </span>
         </Row>
       </Section>
-      <Section title="Arrow keys" hint="Shift moves by the larger step.">
-        <Row label="Objects">
+      <Section title="Arrow keys" hint="Hold Shift while pressing an arrow key to move by the larger step.">
+        <Row label="Objects" title="Distance selected objects move per arrow key press (hold Shift for the larger step)">
           <span className="dz-inline">
             <Num value={p.nudge} unit="mm" step={0.1} min={0.05} max={20} onChange={(v) => s.setPrefs({ nudge: v })} />
             <span className="stat">Shift</span>
             <Num value={p.nudgeBig} unit="mm" step={0.5} min={0.1} max={100} onChange={(v) => s.setPrefs({ nudgeBig: v })} />
           </span>
         </Row>
-        <Row label="Points">
+        <Row label="Points" title="Distance selected curve points move per arrow key press in the Node tool (hold Shift for the larger step)">
           <span className="dz-inline">
             <Num value={p.nodeNudge} unit="mm" step={0.05} min={0.01} max={10} onChange={(v) => s.setPrefs({ nodeNudge: v })} />
             <span className="stat">Shift</span>
@@ -165,11 +193,13 @@ function CanvasPrefs() {
           </span>
         </Row>
       </Section>
-      <Section title="Drawing tools" hint="Each tool remembers its settings from the tool bar.">
+      <Section title="Drawing tools" hint="Each tool remembers its settings from the context bar.">
         <button
           className="btn sm"
+          title="Restore default widths, stitch types and drawing options for all tools"
           onClick={() => {
             for (const k of Object.keys(DEFAULT_TOOL_OPTIONS) as (keyof typeof DEFAULT_TOOL_OPTIONS)[]) s.setToolOptions(k, DEFAULT_TOOL_OPTIONS[k]);
+            s.toast("All drawing tool settings reset to defaults", "success");
           }}
         >
           Reset every tool's settings
@@ -188,28 +218,31 @@ function ExportPrefs() {
   return (
     <>
       <Section title="Export" hint="The export dialog starts with this format and remembers what you choose there.">
-        <Row label="Format">
+        <Row label="Format" title="Default file format selected when you open the Export dialog">
           <select className="select" value={fmt} onChange={(e) => setFmt(e.target.value)}>
-            {["pes", "dst", "jef", "exp", "vp3", "xxx", "pec", "u01", "tbf", "sew", "gcode", "csv", "txt", "col", "edr", "inf", "svg", "filum"].map((f) => (
+            {EXPORT_FORMATS.map(([f, label]) => (
               <option key={f} value={f}>
-                .{f.toUpperCase()}
+                {label}
               </option>
             ))}
           </select>
         </Row>
-        <Row label="PES version">
+        <Row label="PES version" title="Which PES format version to write for Brother and Baby Lock machines">
           <Seg
             value={pes}
             onChange={setPes}
             options={[
-              ["1", "v1 · Brother colours", "Most compatible (what Ink/Stitch writes)"],
-              ["6", "v6 · exact threads", "Adds the exact thread list"],
+              ["1", "v1 · Brother colours", "Maps colours to Brother's thread table — compatible with every Brother and Baby Lock machine"],
+              ["6", "v6 · exact threads", "Stores exact thread brands, codes and names for newer machines and software"],
             ]}
           />
         </Row>
       </Section>
-      <Section title="Machine for new designs" hint="Each design keeps its own machine and hoop (Design ▸ Machine); the export dialog changes the design's.">
-        <Row label="New designs" title="The machine new designs start with (each design keeps its own: Design ▸ Machine)">
+      <Section
+        title="Machine for new designs"
+        hint="Each design keeps its own machine and hoop (Design ▸ Machine); changing the machine in Export updates the current design."
+      >
+        <Row label="Default machine" title="The machine new designs start with (each design keeps its own in Design ▸ Machine)">
           <select
             className="select"
             value={mid}
@@ -245,7 +278,7 @@ function ThreadPrefs() {
   return (
     <>
       <Section title="Matching" hint={MATCH_PRESETS.find((p) => p.id === match.preset)?.hint ?? "Your own settings (Thread colours ▸ matching options)."}>
-        <Row label="Fit threads">
+        <Row label="Fit threads" title="Default matching strategy when fitting design colours to a thread chart or My threads">
           <select
             className="select"
             value={match.preset}
@@ -266,11 +299,11 @@ function ThreadPrefs() {
           </select>
         </Row>
       </Section>
-      <Section title="My threads" hint="The spools you own: fit a design to them in Thread colours.">
+      <Section title="My threads" hint="The spools you own — fit any design to them in Thread colours.">
         <Row label="Spools">
           <span className="dz-inline">
             <b>{mine.length}</b>
-            <button className="btn sm" onClick={() => useStore.getState().setDialog("threads")}>
+            <button className="btn sm" onClick={() => useStore.getState().setDialog("threads")} title="Manage your spool inventory and match design threads">
               Thread colours…
             </button>
           </span>
@@ -284,32 +317,34 @@ function DigitizerPrefs() {
   const [done, setDone] = useState(false);
   return (
     <>
-      <Section title="Settings" hint="The digitizer remembers its settings between pictures.">
+      <Section title="Settings" hint="Auto-digitize remembers its settings between pictures.">
         <button
           className="btn sm"
           disabled={done}
+          title={done ? "Digitizer settings are already back to defaults" : "Restore all auto-digitizer controls to their default values"}
           onClick={() => {
             localStorage.removeItem("filum.digitize.v2");
             localStorage.removeItem("filum.digitize.pane");
             setDone(true);
+            useStore.getState().toast("Digitizer settings reset to defaults", "success");
           }}
         >
           {done ? "Back to the defaults" : "Reset digitizer settings"}
         </button>
       </Section>
-      <Section title="On-device AI" hint="Bundled with Filum and run on this computer — nothing is uploaded.">
+      <Section title="On-device AI" hint="Bundled with Filum and run locally on this computer — nothing is uploaded.">
         <ul className="st-list">
           <li>
-            <Cpu size={13} /> MobileSAM — select objects in a picture
+            <Cpu size={13} /> Object selection — click to isolate, remove or separate objects in a picture
           </li>
           <li>
-            <Cpu size={13} /> DexiNed — learned edges for line art
+            <Cpu size={13} /> Edge detection — find crisp outlines for line art
           </li>
           <li>
-            <Cpu size={13} /> Informative Drawings — a learned line drawing
+            <Cpu size={13} /> Line drawing — turn photos and illustrations into clean single-line artwork
           </li>
           <li>
-            <Cpu size={13} /> Tesseract — text that becomes lettering
+            <Cpu size={13} /> Text recognition — read text in a picture and convert it into editable lettering
           </li>
         </ul>
       </Section>
@@ -322,23 +357,37 @@ function FilePrefs() {
   const [cleared, setCleared] = useState(false);
   return (
     <>
-      <Section title="Autosave" hint="Keeps the design in this app's storage while you work, restored at the next start. Use Save for real files.">
-        <Row label="Autosave">
+      <Section
+        title="Autosave"
+        hint="Keeps a recovery copy of your design in local storage while you work and restores it on launch. Use Save for real project files."
+      >
+        <Row label="Autosave" title="Automatically save a recovery copy in app storage as you edit">
           <Toggle on={prefs.autosave} onChange={(v) => useStore.getState().setPrefs({ autosave: v })} />
         </Row>
         <button
           className="btn sm"
           disabled={cleared}
+          title={cleared ? "The autosaved recovery copy has been cleared" : "Delete the locally stored recovery copy of your design"}
           onClick={() => {
+            if (!confirm("Clear the autosaved design from this device? Unsaved work from your last session won't be restored.")) return;
             localStorage.removeItem("filum.autosave");
             setCleared(true);
+            useStore.getState().toast("Autosaved design cleared", "success");
           }}
         >
           {cleared ? "Autosave cleared" : "Clear the autosaved design"}
         </button>
       </Section>
-      <Section title="Reset" hint="Look, hints, snapping and arrow-key steps back to the defaults (designs, threads and My threads stay).">
-        <button className="btn sm" onClick={() => useStore.getState().setPrefs(DEFAULT_PREFS)}>
+      <Section title="Reset" hint="Restores appearance, hints, snapping and arrow-key steps to defaults (your designs, threads and My threads stay untouched).">
+        <button
+          className="btn sm"
+          title="Reset appearance, snapping, hints and arrow-key preferences to defaults"
+          onClick={() => {
+            if (!confirm("Reset appearance, hints, snapping and arrow-key preferences to defaults? Your designs and My threads won't be touched.")) return;
+            useStore.getState().setPrefs(DEFAULT_PREFS);
+            useStore.getState().toast("Preferences reset to defaults", "success");
+          }}
+        >
           Reset preferences
         </button>
       </Section>
@@ -350,15 +399,15 @@ function KeyPrefs() {
   const p = useStore((s) => s.prefs);
   const s = useStore.getState();
   return (
-    <Section title="Shortcuts" hint="Ctrl+K finds any command by name; ? lists every shortcut.">
-      <Row label="Shortcut hints" title="The bar along the bottom shows the keys and clicks of the current tool">
+    <Section title="Shortcuts" hint={`${MOD_LABEL}K finds any command by name; ? lists every shortcut.`}>
+      <Row label="Shortcut hints" title="Show the tips bar along the bottom with keys and clicks for the active tool">
         <Toggle on={p.hints} onChange={(v) => s.setPrefs({ hints: v })} />
       </Row>
       <span className="dz-inline">
-        <button className="btn sm" onClick={() => s.setDialog("shortcuts")}>
+        <button className="btn sm" onClick={() => s.setDialog("shortcuts")} title="Open the searchable list of keyboard shortcuts">
           All keyboard shortcuts…
         </button>
-        <button className="btn sm ghost" onClick={() => s.setDialog("palette")}>
+        <button className="btn sm ghost" onClick={() => s.setDialog("palette")} title={`Search and run any command by name (${MOD_LABEL}K)`}>
           Command palette…
         </button>
       </span>

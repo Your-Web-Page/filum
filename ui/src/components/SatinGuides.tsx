@@ -19,30 +19,45 @@ export function GuideActions({ compact = false }: { compact?: boolean }) {
   const replace = (next: typeof o) => useStore.getState().commit((d) => replaceObject(d, o.id, next));
   const auto = () => {
     const g = autoGuides(o);
-    if (!g.length) useStore.getState().toast("No sharp corners on this column");
+    if (!g.length) useStore.getState().toast("No sharp corners found on this column");
     else {
       const f = freeSides(o);
       if (f.stitch.type === "satin") replace({ ...f, stitch: { ...f.stitch, guides: g } });
       else setGuides(o.id, g);
+      useStore.getState().toast(`Added ${g.length} direction guide${g.length === 1 ? "" : "s"} at sharp corners`, "success");
     }
   };
   return (
     <div className="guide-actions">
-      <span className="stat" title={pairs ? "The point pairs of the two sides set the stitch angle" : undefined}>
+      <span
+        className="stat"
+        title={
+          pairs
+            ? "Matching points on the two sides set the stitch angle along this column"
+            : n
+              ? `${n} direction guide${n > 1 ? "s" : ""} setting stitch angles along this column`
+              : "No direction guides — stitches run straight across the column"
+        }
+      >
         {n ? `${n} ${pairs ? "point pair" : "guide"}${n > 1 ? "s" : ""}` : "Across"}
       </span>
       {!compact && tool !== "guides" && (
-        <button className="btn sm" title="Edit the guides on the canvas (D)" onClick={() => useStore.getState().setTool("guides")}>
+        <button className="btn sm" title="Add, move or rotate direction guides on the canvas (D)" onClick={() => useStore.getState().setTool("guides")}>
           <StitchAngle size={12} /> Edit
         </button>
       )}
-      <button className="btn sm ghost" title="Guides along the mitre of every corner sharper than 30°: the stitches fan evenly round it" onClick={auto}>
+      <button
+        className="btn sm ghost"
+        title="Add diagonal direction guides at every corner sharper than 30° so stitches fan smoothly round the turn — replaces any existing guides"
+        onClick={auto}
+      >
         <Sparkles size={12} /> Corners
       </button>
       {n > 0 && (
         <button
           className="btn sm ghost"
-          title="Remove all orientation lines: stitches straight across the column again"
+          title={`Remove all ${pairs ? "point pairs" : "direction guides"} — stitches run straight across the column again`}
+          aria-label={pairs ? "Remove all point pairs" : "Remove all direction guides"}
           onClick={() => replace(clearOrientation(o))}
         >
           <Trash2 size={12} />

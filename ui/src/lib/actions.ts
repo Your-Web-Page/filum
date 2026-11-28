@@ -78,7 +78,7 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       s.setDialog("digitize");
       return;
     }
-    // thread lists: apply their colours to the design (Ink/Stitch apply thread list)
+    // thread lists: apply their colours to the design
     if (THREAD_LIST_EXT.includes(ext)) {
       Object.assign(pendingThreadList, { name, bytes });
       s.setDialog("threadlist");
@@ -128,7 +128,7 @@ export async function openDocument() {
   const f = await pickFile([
     { name: "All supported", extensions: ["filum", "svg", ...MACHINE_EXT, ...IMAGE_EXT] },
     { name: "Filum project", extensions: ["filum"] },
-    { name: "Ink/Stitch SVG", extensions: ["svg"] },
+    { name: "SVG artwork", extensions: ["svg"] },
     { name: "Embroidery files", extensions: MACHINE_EXT },
   ]);
   if (f) await handleBytes(f.name, f.path, f.bytes, "open");
@@ -178,7 +178,7 @@ export async function openLaunchFiles() {
     }
     // replaced only once the file has loaded (a broken file leaves the design as it was)
     await handleBytes(name, path, bytes, "launch");
-    if (rest.length) s.toast(`Opened ${name}. Open the other ${rest.length === 1 ? "file" : `${rest.length} files`} with File → Open…`);
+    if (rest.length) s.toast(`Opened ${name}. Open the other ${rest.length === 1 ? "file" : `${rest.length} files`} with File ▸ Open…`);
   };
   await listen("open-files", () => void openQueued());
   await openQueued();
@@ -226,7 +226,7 @@ export async function optimizeOrder() {
   const steps = optimizeSteps(s.prefs, s.doc.fabric);
   const only = steps.selectionOnly && s.selection.length ? s.selection : undefined;
   if (!steps.colors && !steps.travel && !steps.centerOut && !steps.foamLast && !steps.ends && !steps.links)
-    return s.toast("Optimise: every step is switched off (the menu beside the button)", "info");
+    return s.toast("Nothing to optimise — every step is switched off in the menu beside the button", "info");
   const r = await engine.optimize(s.doc, {
     colors: steps.colors,
     travel: steps.travel,
@@ -254,10 +254,14 @@ export async function optimizeOrder() {
     });
     return { ...d, objects };
   });
+  const beforeMm = Math.round(r.travelBeforeMm);
+  const afterMm = Math.round(r.travelAfterMm);
+  if (r.colorChangesAfter >= r.colorChangesBefore && r.trimsAfter >= r.trimsBefore && afterMm >= beforeMm && !r.ends.length && !r.linksReset.length)
+    return s.toast("Already optimal — no colour changes, trims or jumps could be reduced");
   const parts = [
     `colour changes ${r.colorChangesBefore} → ${r.colorChangesAfter}`,
     `trims ${r.trimsBefore} → ${r.trimsAfter}`,
-    `jumps ${Math.round(r.travelBeforeMm)} → ${Math.round(r.travelAfterMm)} mm`,
+    `jump distance ${beforeMm} → ${afterMm} mm`,
   ];
   if (r.ends.length) parts.push(`${r.ends.length} end point${r.ends.length > 1 ? "s" : ""} moved`);
   if (r.linksReset.length) parts.push(`${r.linksReset.length} connection${r.linksReset.length > 1 ? "s" : ""} back to Automatic`);
@@ -349,9 +353,8 @@ export function cloneSelection() {
 }
 
 /**
- * SVG <text> as lettering (Ink/Stitch asks to convert text to paths first):
- * each text set in the default font at its size and colour, where it was
- * in the sewing order, aligned like the SVG text.
+ * SVG <text> as lettering: each text set in the default font at its size and
+ * colour, where it was in the sewing order, aligned like the SVG text.
  */
 export async function withSvgTexts(doc: StitchDocument, texts: SvgText[]): Promise<StitchDocument> {
   if (!texts.length) return doc;

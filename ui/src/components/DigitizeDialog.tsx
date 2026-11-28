@@ -33,7 +33,7 @@ import { StitchContour, StitchCross, StitchFill, StitchMeander, StitchRadial, St
 import { edgeMapImage, toBase64, type EdgeMapData, type SamPoint, type TextLine } from "../lib/mlUtil";
 import type { SamImage } from "../lib/ml";
 
-// the model runtime (ONNX Runtime, Tesseract) loads only when the digitizer uses it
+// the model runtime loads only when the digitizer uses it
 const ml = () => import("../lib/ml");
 import { createLettering } from "../lib/textOps";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -83,6 +83,9 @@ import { Dialog, fmtTime, Num, Row, Seg, Slider, Toggle } from "./ui";
 import { loadMerged, safeSetItem } from "../lib/storage";
 
 type Rgb = [number, number, number];
+const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
+const PASTE_KEY = IS_MAC ? "⌘V" : "Ctrl+V";
+const ALT_KEY = IS_MAC ? "⌥" : "Alt";
 
 type Settings = DigitizeSettings;
 const DEFAULTS = DIGITIZE_DEFAULTS;
@@ -105,15 +108,15 @@ const PRESET_ICONS: Record<PresetId, ReactNode> = {
 };
 
 const FILL_METHODS: { id: FillMethod; icon: LucideIcon; label: string; hint: string }[] = [
-  { id: "tatami", icon: StitchFill, label: "Tatami", hint: "Parallel staggered rows — the classic, even fill" },
-  { id: "flow", icon: Waves, label: "Flow", hint: "Rows bend with the picture — streamlines along its edges and shading" },
-  { id: "curved", icon: Rainbow, label: "Curved", hint: "Rows follow the outline of each shape" },
-  { id: "contour", icon: StitchContour, label: "Contour", hint: "Rings that follow the outline of each shape" },
+  { id: "tatami", icon: StitchFill, label: "Tatami", hint: "Staggered rows of stitches — the standard flat fill for solid areas" },
+  { id: "flow", icon: Waves, label: "Flow", hint: "Rows curve along the picture's shading and contours" },
+  { id: "curved", icon: Rainbow, label: "Curved", hint: "Rows bend to follow the outline of each shape" },
+  { id: "contour", icon: StitchContour, label: "Contour", hint: "Concentric rings that follow the outline of each shape" },
   { id: "spiral", icon: StitchSpiral, label: "Spiral", hint: "One continuous spiral from the outline inwards" },
-  { id: "radial", icon: StitchRadial, label: "Sunburst", hint: "Rays from the centre of each shape" },
-  { id: "circular", icon: Disc3, label: "Circular", hint: "A spiral around the centre (Ink/Stitch circular fill)" },
-  { id: "meander", icon: StitchMeander, label: "Meander", hint: "A quilted random walk — light, few stitches" },
-  { id: "hilbert", icon: Grid2x2, label: "Hilbert", hint: "A space-filling curve texture" },
+  { id: "radial", icon: StitchRadial, label: "Sunburst", hint: "Rays radiating from the centre of each shape" },
+  { id: "circular", icon: Disc3, label: "Circular", hint: "A continuous spiral radiating around the centre" },
+  { id: "meander", icon: StitchMeander, label: "Meander", hint: "A quilted stipple / meander pattern — light with fewer stitches" },
+  { id: "hilbert", icon: Grid2x2, label: "Maze", hint: "One continuous maze-like line with even texture and no jumps" },
   { id: "stipple", icon: Sparkle, label: "Stipple", hint: "Scattered points joined into one sketchy line" },
 ];
 
@@ -129,13 +132,13 @@ type ExtraLines = "none" | "colour" | "coherent" | "edges" | "drawing";
 const EXTRA: [ExtraLines, ReactNode, string, string][] = [
   ["none", <Ban key="n" size={15} />, "None", "Only the lines found in the picture itself (Lines in the picture)."],
   ["colour", <Contrast key="c" size={15} />, "Colour edges", "A line along every edge between contrasting colours."],
-  ["coherent", <Waves key="w" size={15} />, "Coherent", "A drawing that follows the picture's flow (flow-based difference of Gaussians)."],
-  ["edges", <ScanLine key="e" size={15} />, "AI edges", "Learned edges (DexiNed, on-device): both sides of strong edges — shown on the Original tab."],
+  ["coherent", <Waves key="w" size={15} />, "Coherent", "A line drawing that follows the picture's natural contours and flow."],
+  ["edges", <ScanLine key="e" size={15} />, "AI edges", "On-device AI edge detection: traces both sides of strong edges — previewed on the Original tab."],
   [
     "drawing",
     <Brush key="d" size={15} />,
     "AI drawing",
-    "A learned line drawing (Informative Drawings, on-device): single clean lines for photos and illustrations — shown on the Original tab.",
+    "On-device AI line drawing: produces clean single lines for photos and illustrations — previewed on the Original tab.",
   ],
 ];
 
@@ -305,6 +308,12 @@ interface Img {
 }
 
 type Tab = "original" | "colours" | "stitches" | "vector";
+const PREVIEW_TABS: [Tab, string, string][] = [
+  ["original", "Original", "Original picture (also shows AI masks, detected edges and colour picking)"],
+  ["colours", "Regions", "Reduced colour regions — click areas to stitch them or leave them out"],
+  ["vector", "Shapes", "Traced vector shapes before stitches are generated"],
+  ["stitches", "Stitches", "Simulated embroidery stitches"],
+];
 
 function useBoxSize(ref: React.RefObject<HTMLDivElement | null>) {
   const [size, setSize] = useState({ w: 600, h: 420 });
@@ -363,7 +372,7 @@ function useDigitize(onClose: () => void) {
   const [colorOrder, setColorOrder] = useState<Rgb[]>([]);
   /** Areas clicked in the region editor (stitch / leave out), for this image. */
   const [regionEdits, setRegionEdits] = useState<RegionEdit[]>([]);
-  /** Thread recolouring: quantised colour (hex) → chosen thread colour (hex). */
+  /** Thread recolouring: reduced colour (hex) → chosen thread colour (hex). */
   const [overrides, setOverrides] = useState<Record<string, string>>({});
   const [chart, setChart] = useState("");
   const [chartEntries, setChartEntries] = useState<PaletteEntry[]>([]);
@@ -375,6 +384,7 @@ function useDigitize(onClose: () => void) {
   const [stitchLook, setStitchLook] = useState<"realistic" | "stitch">("realistic");
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   /** Picking colours on the picture: the role a click gives. */
   const [pickRole, setPickRole] = useState<Exclude<Role, "auto"> | null>(null);
   const eyedropper = pickRole !== null;
@@ -389,7 +399,7 @@ function useDigitize(onClose: () => void) {
   const [curMask, setCurMask] = useState<Uint8Array | null>(null);
   const [masks, setMasks] = useState<{ mode: SegMask["mode"]; px: Uint8Array; w: number; h: number }[]>([]);
   const [edgeMap, setEdgeMap] = useState<EdgeMapData | null>(null);
-  /** Which model made the edge map (learned edges or a learned line drawing). */
+  /** Which AI line mode made the edge map (edges or line drawing). */
   const [edgeKind, setEdgeKind] = useState<"edges" | "drawing" | null>(null);
   const [textLines, setTextLines] = useState<TextLine[] | null>(null);
   const [textPick, setTextPick] = useState<boolean[]>([]);
@@ -466,7 +476,7 @@ function useDigitize(onClose: () => void) {
     };
   }, []);
 
-  // learned edges for line art
+  // AI edge detection / line drawing
   const wantMap = settings.lineArt === "edges" || settings.lineArt === "drawing" ? settings.lineArt : null;
   useEffect(() => {
     if (!wantMap || !bmp || (edgeMap && edgeKind === wantMap)) return;
@@ -479,7 +489,7 @@ function useDigitize(onClose: () => void) {
         setEdgeMap(e);
         setEdgeKind(wantMap);
       })
-      .catch((e: Error) => live && setError((wantMap === "drawing" ? "Line drawing model: " : "Edge model: ") + e.message))
+      .catch((e: Error) => live && setError((wantMap === "drawing" ? "AI line drawing failed: " : "AI edge detection failed: ") + e.message))
       .finally(() => live && setBusy(null));
     return () => {
       live = false;
@@ -520,7 +530,7 @@ function useDigitize(onClose: () => void) {
       if (picRef.current !== forImg) return;
       setSam(enc);
     } catch (e) {
-      setError("Segmentation model: " + (e as Error).message);
+      setError("Object selection failed: " + (e as Error).message);
       setSamMode(false);
     } finally {
       setBusy(null);
@@ -535,7 +545,7 @@ function useDigitize(onClose: () => void) {
       const mask = await (await ml()).samMask(sam, pts);
       if (picRef.current === forImg) setCurMask(mask);
     } catch (e) {
-      setError("Segmentation model: " + (e as Error).message);
+      setError("Object selection failed: " + (e as Error).message);
     }
   };
   const applyMask = (mode: SegMask["mode"]) => {
@@ -553,9 +563,9 @@ function useDigitize(onClose: () => void) {
       if (picRef.current !== forImg) return;
       setTextLines(lines);
       setTextPick(lines.map(() => false));
-      if (!lines.length) useStore.getState().toast("No text found");
+      if (!lines.length) useStore.getState().toast("No text found in this picture");
     } catch (e) {
-      setError("Text recognition: " + (e as Error).message);
+      setError("Text recognition failed: " + (e as Error).message);
     } finally {
       setBusy(null);
     }
@@ -599,7 +609,7 @@ function useDigitize(onClose: () => void) {
     ],
   );
 
-  // live pipeline: colour preview (fast) → digitize → stitch plan
+  // live pipeline: colour preview (fast) → trace shapes → stitch plan
   useEffect(() => {
     if (!img) return;
     const id = ++runId.current;
@@ -618,7 +628,7 @@ function useDigitize(onClose: () => void) {
           setBusy(null);
           return;
         }
-        setBusy("Building stitches…");
+        setBusy("Tracing shapes…");
         const r = await engine.digitize(img.bytes, opts);
         if (id !== runId.current) return;
         setTraced(r);
@@ -631,7 +641,7 @@ function useDigitize(onClose: () => void) {
       }
     }, 220);
     return () => clearTimeout(t);
-  }, [img, opts, output]);
+  }, [img, opts, output, retryKey]);
 
   // cross stitch: the colour stage's regions on a grid of cells
   const crossed = useMemo(() => {
@@ -681,7 +691,7 @@ function useDigitize(onClose: () => void) {
     const id = ++planRun.current;
     // a settings change meanwhile starts a new run, which owns the busy state
     const run = runId.current;
-    setBusy("Building stitches…");
+    setBusy("Planning stitches…");
     engine
       .planDetached(previewDoc)
       .then((pl) => id === planRun.current && setPlan(pl))
@@ -703,6 +713,7 @@ function useDigitize(onClose: () => void) {
     setTraced(null);
     setPlan(null);
     setPreview(null);
+    setError(null);
     setImg({ name, bytes, url: URL.createObjectURL(new Blob([bytes as BlobPart])) });
     setTab("stitches");
   }, []);
@@ -722,7 +733,7 @@ function useDigitize(onClose: () => void) {
       }
       useStore.getState().toast("No image on the clipboard");
     } catch {
-      useStore.getState().toast("Clipboard access was denied — press Ctrl+V instead");
+      useStore.getState().toast(`Clipboard access was denied — press ${PASTE_KEY} instead`);
     }
   };
   useEffect(() => {
@@ -755,7 +766,7 @@ function useDigitize(onClose: () => void) {
   const aspect = preview ? preview.heightMm / Math.max(preview.widthMm, 1e-9) : 0.75;
   const heightMm = widthMm * aspect;
 
-  /** Whether a picked colour stands for this quantised colour. */
+  /** Whether a picked colour stands for this reduced colour. */
   const isColour = (x: Rgb, c: ColorInfo) => sameRgb(nearestSkipTarget(x), c.rgb);
   const roleOf = (c: ColorInfo): Role =>
     c.background ? "omit" : lineColors.some((x) => isColour(x, c)) ? "line" : fillColors.some((x) => isColour(x, c)) ? "fill" : "auto";
@@ -779,7 +790,7 @@ function useDigitize(onClose: () => void) {
     [list[i], list[j]] = [list[j], list[i]];
     setColorOrder(list);
   };
-  // which quantised colour a skip entry hits (mirrors the engine's nearest match)
+  // which reduced colour a skip entry hits (mirrors the engine's nearest match)
   const nearestSkipTarget = (s: Rgb): Rgb => {
     let best = colors[0]?.rgb ?? s;
     let bd = Infinity;
@@ -834,7 +845,7 @@ function useDigitize(onClose: () => void) {
       ? set({ edgeOutlines: settings.edgeOutlines !== "none" ? settings.edgeOutlines : "running", lineArt: "none" })
       : set({ edgeOutlines: "none", lineArt: v });
   const outlineColourRow = (
-    <Row label="Colour" title="Thread of the colour edges and the border">
+    <Row label="Colour" title="Thread colour for the colour edges and border">
       <span className="dz-inline">
         <input type="color" className="color-big" value={rgbToHex(settings.outlineColor)} onChange={(e) => set({ outlineColor: hexToRgb(e.target.value) })} />
         <span className="stat mono">{rgbToHex(settings.outlineColor).toUpperCase()}</span>
@@ -893,7 +904,7 @@ function useDigitize(onClose: () => void) {
     const g = c.getContext("2d")!;
     g.drawImage(el, 0, 0);
     const d = g.getImageData(x, y, 1, 1).data;
-    // the quantised colour under the click gets the role
+    // the reduced colour under the click gets the role
     const target = nearestSkipTarget([d[0], d[1], d[2]]);
     const ci = colors.find((c) => sameRgb(c.rgb, target));
     if (ci && pickRole) setRole(ci, pickRole);
@@ -911,6 +922,17 @@ function useDigitize(onClose: () => void) {
   }, [result]);
   const stats = plan?.stats;
   const tooBig = widthMm > doc.hoop.width || heightMm > doc.hoop.height;
+
+  const addDisabled = !result?.objects.length || !!busy;
+  const addTitle = !img
+    ? "Choose or paste an image first"
+    : busy
+      ? busy
+      : !result?.objects.length
+        ? "Nothing to add — enable colours under Colours or lower Min. region under Shapes"
+        : placement === "replace"
+          ? "Replace the current design with this digitized embroidery"
+          : "Add this digitized embroidery centred in the hoop";
 
   const add = () => {
     if (!recoloured?.objects.length) return;
@@ -939,8 +961,11 @@ function useDigitize(onClose: () => void) {
     s.select(objs.map((o) => o.id));
     if (output === "cross") {
       if (cross.grid) s.set({ showGrid: true, gridStep: cross.cell });
-      s.toast(`${(crossed?.crosses ?? 0).toLocaleString()} crosses in ${threads.length} colours`, "success");
-    } else s.toast(`Digitized ${objs.length} objects in ${threads.length} colours`, "success");
+      const nc = crossed?.crosses ?? 0;
+      s.toast(`${nc.toLocaleString()} cross${nc === 1 ? "" : "es"} in ${threads.length} colour${threads.length === 1 ? "" : "s"}`, "success");
+    } else {
+      s.toast(`Digitized ${objs.length} object${objs.length === 1 ? "" : "s"} in ${threads.length} colour${threads.length === 1 ? "" : "s"}`, "success");
+    }
     // recognised text becomes real lettering, placed and sized like the original
     if (bmp && textLines && textPick.some(Boolean)) {
       const mmPerPx = widthMm / bmp.width;
@@ -1032,6 +1057,7 @@ function useDigitize(onClose: () => void) {
     setBusy,
     error,
     setError,
+    setRetryKey,
     pickRole,
     setPickRole,
     eyedropper,
@@ -1116,6 +1142,8 @@ function useDigitize(onClose: () => void) {
     counts,
     stats,
     tooBig,
+    addDisabled,
+    addTitle,
     add,
     pw,
     ph,
@@ -1144,6 +1172,8 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
     setStitchLook,
     busy,
     error,
+    setError,
+    setRetryKey,
     pickRole,
     setPickRole,
     eyedropper,
@@ -1167,6 +1197,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
     crossed,
     result,
     previewDoc,
+    colors,
     pick,
     pasteFromClipboard,
     onDrop,
@@ -1179,6 +1210,8 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
     counts,
     stats,
     tooBig,
+    addDisabled,
+    addTitle,
     add,
     pw,
     ph,
@@ -1191,21 +1224,27 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={pick}>
+          <button className="btn" onClick={pick} title="Open a PNG, JPG, WebP, BMP or GIF image from your computer">
             <ImageUp size={14} /> Choose image…
           </button>
-          <button className="btn ghost" onClick={pasteFromClipboard} title="Paste an image (Ctrl+V works too)">
+          <button className="btn ghost" onClick={pasteFromClipboard} title={`Paste an image from the clipboard (${PASTE_KEY} works too)`}>
             <Clipboard size={14} /> Paste
           </button>
           <div className="spacer" />
-          <select className="select" value={placement} onChange={(e) => setPlacement(e.target.value as "add" | "replace")} aria-label="Placement">
+          <select
+            className="select"
+            value={placement}
+            onChange={(e) => setPlacement(e.target.value as "add" | "replace")}
+            aria-label="Placement"
+            title="Choose whether to add the digitized objects into your current design or replace it"
+          >
             <option value="add">Add to design (centred)</option>
             <option value="replace">Replace current design</option>
           </select>
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!result?.objects.length || !!busy} onClick={add}>
+          <button className="btn primary" disabled={addDisabled} title={addTitle} onClick={add}>
             {placement === "replace" ? "Replace design" : "Add to design"}
           </button>
         </>
@@ -1243,11 +1282,11 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="dz-side-foot">
-            <button className="btn sm ghost" disabled={!paneChanges(pane)} onClick={() => resetPane(pane)} title="Back to the defaults of this tab">
+            <button className="btn sm ghost" disabled={!paneChanges(pane)} onClick={() => resetPane(pane)} title="Reset settings on this tab back to defaults">
               <RotateCcw size={12} /> Reset {PANES.find((p) => p.id === pane)?.label.toLowerCase()}
             </button>
             <div className="spacer" />
-            <button className="btn sm ghost" onClick={() => setSettings(presetSettings("logo"))} title="All settings back to the defaults">
+            <button className="btn sm ghost" onClick={() => setSettings(presetSettings("logo"))} title="Reset all digitizer settings back to defaults">
               Reset all
             </button>
           </div>
@@ -1255,25 +1294,14 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
 
         <div className="dz-main">
           <div className="dz-tabs">
-            <Seg
-              value={tab}
-              options={
-                [
-                  ["original", "Original"],
-                  ["colours", "Regions"],
-                  ["vector", "Shapes"],
-                  ["stitches", "Stitches"],
-                ] as [Tab, string][]
-              }
-              onChange={(id) => setTab(id)}
-            />
+            <Seg value={tab} options={PREVIEW_TABS} onChange={(id) => setTab(id)} />
             {tab === "stitches" && (
               <Seg
                 value={stitchLook}
                 options={
                   [
-                    ["realistic", "Realistic"],
-                    ["stitch", "Stitch"],
+                    ["realistic", "Realistic", "3D thread preview on the current fabric"],
+                    ["stitch", "Stitch", "Flat stitch lines"],
                   ] as const
                 }
                 onChange={(v) => setStitchLook(v)}
@@ -1302,9 +1330,17 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
                 <span>PNG, JPG, WebP, BMP or GIF — logos and flat artwork work best</span>
               </button>
             ) : error ? (
-              <span className="hint" style={{ color: "var(--accent)" }}>
-                {error}
-              </span>
+              <div className="hint" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: 16, textAlign: "center" }}>
+                <span style={{ color: "var(--accent)" }}>{error}</span>
+                <span style={{ display: "flex", gap: 6 }}>
+                  <button className="btn sm" onClick={() => (setError(null), setRetryKey((k) => k + 1))}>
+                    Try again
+                  </button>
+                  <button className="btn sm ghost" onClick={() => setError(null)}>
+                    Dismiss
+                  </button>
+                </span>
+              </div>
             ) : tab === "original" && samMode && bmp ? (
               <SamCanvas bmp={bmp} sam={sam} mask={curMask} pts={samPts} masks={masks} w={pw} h={ph} onPick={samClick} />
             ) : tab === "original" && wantMap && edgeKind === wantMap && edgeMap && !eyedropper ? (
@@ -1337,7 +1373,15 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
               plan && previewDoc ? (
                 <DesignView doc={previewDoc} plan={plan} mode={stitchLook} fabricColor={fabricColor} />
               ) : (
-                !busy && <span className="hint">Nothing to stitch — every colour is left out.</span>
+                !busy && (
+                  <span className="hint" style={{ padding: 16, textAlign: "center" }}>
+                    {colors.every((c) => c.background)
+                      ? "Nothing to stitch — every colour is left out. Turn a colour back on under Colours."
+                      : output === "cross"
+                        ? "Nothing to stitch — no cells met the coverage threshold. Try a smaller cell size or lower Coverage under Crosses."
+                        : "Nothing to stitch — all shapes were filtered out. Try lowering Min. region under Shapes or increasing the design size."}
+                  </span>
+                )
               )
             ) : (
               previewDoc && (
@@ -1356,7 +1400,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
               <span>
                 <i className="drop" /> you left out
               </span>
-              <span className="stat">Click an area to flip it · Alt-click: the whole colour</span>
+              <span className="stat">Click an area to flip it · {ALT_KEY}-click: the whole colour</span>
             </div>
           )}
           <div className="dz-stats">
@@ -1368,25 +1412,25 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
             {result && (
               <>
                 <span>
-                  <b>{result.objects.length}</b> objects
+                  <b>{result.objects.length}</b> object{result.objects.length === 1 ? "" : "s"}
                 </span>
                 <span className="stat">
                   {output === "cross" && crossed
-                    ? `${crossed.crosses.toLocaleString()} crosses · ${crossed.cols} × ${crossed.rows} cells`
-                    : `${counts.fill} fills · ${counts.satin} satins · ${counts.running} running`}
+                    ? `${crossed.crosses.toLocaleString()} cross${crossed.crosses === 1 ? "" : "es"} · ${crossed.cols} × ${crossed.rows} cells`
+                    : `${counts.fill} fill${counts.fill === 1 ? "" : "s"} · ${counts.satin} satin${counts.satin === 1 ? "" : "s"} · ${counts.running} running`}
                 </span>
                 <span>
-                  <b>{result.threads.length}</b> threads
+                  <b>{result.threads.length}</b> thread{result.threads.length === 1 ? "" : "s"}
                 </span>
               </>
             )}
             {stats && (
               <>
                 <span>
-                  <b>{stats.stitches.toLocaleString()}</b> stitches
+                  <b>{stats.stitches.toLocaleString()}</b> stitch{stats.stitches === 1 ? "" : "es"}
                 </span>
-                <span>
-                  <b>{fmtTime(stats.seconds)}</b> min
+                <span title="Estimated sewing time">
+                  <b>{fmtTime(stats.seconds)}</b>
                 </span>
               </>
             )}
@@ -1416,7 +1460,7 @@ function StylePane({ v }: { v: Digitize }) {
           output === "cross"
             ? "The picture's colours on a grid of crosses — every colour setting (palette, thread chart, background, left-out areas, AI masks) applies."
             : settings.photoZigzag
-              ? "One colour, rows of zigzags: wider and denser where the picture is darker, nothing where it is light."
+              ? "One colour, rows of zigzags: wider and denser where the picture is darker, empty where it is light."
               : "Traced shapes: fills, satin columns and lines."
         }
       >
@@ -1490,7 +1534,7 @@ function StylePane({ v }: { v: Digitize }) {
           </Row>
           <Row
             label="Background"
-            title="The background colour: left out around the design and in plain holes (letter counters), left out only around it (every enclosed area stitched: a logo's white faces), or stitched everywhere"
+            title="The background colour: left out around the design and in plain holes (the insides of letters), left out only around it (every enclosed area stitched, like a logo's white faces), or stitched everywhere"
           >
             <Seg<Backdrop>
               full
@@ -1503,7 +1547,7 @@ function StylePane({ v }: { v: Digitize }) {
               ]}
             />
           </Row>
-          <Row label="Border" title="An outline around the whole design (patches, stickers)">
+          <Row label="Border" title="An outline around the whole design (great for patches and stickers)">
             <Seg
               full
               value={settings.outline}
@@ -1516,7 +1560,7 @@ function StylePane({ v }: { v: Digitize }) {
             />
           </Row>
           {settings.outline === "satin" && (
-            <Row label="Border width">
+            <Row label="Border width" title="Width of the satin border around the design">
               <Slider min={0.8} max={6} step={0.1} unit="mm" value={settings.outlineWidthMm} onChange={(v) => set({ outlineWidthMm: v })} />
             </Row>
           )}
@@ -1524,16 +1568,16 @@ function StylePane({ v }: { v: Digitize }) {
       )}
       {output === "shapes" && settings.photoZigzag && (
         <Group title="Zig-zag photo">
-          <Row label="Row spacing" title="Distance between the rows — wider: lighter, more graphic">
+          <Row label="Row spacing" title="Distance between rows — wider gives a lighter, more graphic look">
             <Slider min={0.5} max={3} step={0.1} unit="mm" value={settings.photoSpacing} onChange={(v) => set({ photoSpacing: v })} />
           </Row>
-          <Row label="Angle" title="Direction of the rows">
+          <Row label="Angle" title="Direction of the zig-zag rows">
             <Slider min={-90} max={90} step={5} digits={0} unit="°" value={settings.photoAngle} onChange={(v) => set({ photoAngle: v })} />
           </Row>
-          <Row label="Contrast" title="Higher: darker darks, lighter lights">
+          <Row label="Contrast" title="Higher makes dark areas denser and light areas more open">
             <Slider min={0.5} max={3} step={0.1} value={settings.photoContrast} onChange={(v) => set({ photoContrast: v })} />
           </Row>
-          <Row label="Leave light" title="Parts lighter than this stay empty (the fabric shows)">
+          <Row label="Skip light areas" title="Areas lighter than this stay unstitched so the fabric shows through">
             <Slider min={0} max={60} step={1} digits={0} unit="%" value={Math.round(settings.photoMin * 100)} onChange={(v) => set({ photoMin: v / 100 })} />
           </Row>
         </Group>
@@ -1549,15 +1593,20 @@ function StylePane({ v }: { v: Digitize }) {
         }
       >
         <div className="dz-size">
-          <label>
+          <label title="Target width of the digitized design in millimetres (height scales proportionally)">
             <span>W</span>
             <Num value={widthMm} unit="mm" step={5} min={10} max={1000} digits={1} onChange={setWidthMm} />
           </label>
-          <label>
+          <label title="Target height of the digitized design in millimetres (width scales proportionally)">
             <span>H</span>
             <Num value={heightMm} unit="mm" step={5} min={10} max={1000} digits={1} onChange={(v) => setWidthMm(v / Math.max(aspect, 1e-6))} />
           </label>
-          <button className="btn sm" onClick={fitHoop} disabled={!preview} title={`Scale to 90 % of the ${doc.hoop.name} hoop`}>
+          <button
+            className="btn sm"
+            onClick={fitHoop}
+            disabled={!preview}
+            title={!preview ? "Load an image first" : `Scale to 90% of the ${doc.hoop.name} hoop`}
+          >
             <Maximize2 size={12} /> Fit hoop
           </button>
         </div>
@@ -1605,19 +1654,19 @@ function ColoursPane({ v }: { v: Digitize }) {
   return (
     <>
       <Group title="Palette">
-        <Row label="Colours">
+        <Row label="Colours" title="Maximum number of thread colours to reduce the picture to">
           {fixedColors.length ? (
-            <span className="badge" title="The palette is locked: regions stay where they are">
+            <span className="badge" title="The palette is locked so colour regions stay fixed — unlock below to re-pick colours automatically">
               <Lock size={11} /> Locked · {fixedColors.length}
             </span>
           ) : (
             <Slider min={2} max={16} step={1} digits={0} value={settings.colors} onChange={(v) => set({ colors: v })} />
           )}
         </Row>
-        <Row label="Merge similar" title="Merge colours closer than this (CIEDE2000; 0 = off)">
+        <Row label="Merge similar" title="Merge colours closer than this colour difference (ΔE; 0 = off — under 3 is barely noticeable in thread)">
           <Slider min={0} max={12} step={0.5} digits={1} unit="ΔE" value={settings.mergeDeltaE} onChange={(v) => set({ mergeDeltaE: v })} />
         </Row>
-        <Row label="Thread chart" title="Snap colours to real threads">
+        <Row label="Thread chart" title="Match colours to real thread spools from a chart">
           <ChartSelect value={chart} onChange={setChart} none="Exact colours" />
         </Row>
       </Group>
@@ -1625,10 +1674,10 @@ function ColoursPane({ v }: { v: Digitize }) {
         title="Background & left-out areas"
         hint={
           settings.backgroundScope === "outside"
-            ? "The border colour is left out where it reaches the edge of the picture, and in plain holes (letter counters, the inside of rings and outlines). Small enclosed areas (highlights) and ones with shapes on them (a badge face) are stitched."
+            ? "The border colour is left out where it reaches the edge of the picture, and in plain holes (the insides of letters, rings and outlines). Small enclosed highlights and shapes with details inside (like a badge face) stay stitched."
             : settings.backgroundScope === "border"
               ? "The border colour is left out only where it reaches the edge of the picture: every area enclosed by the design is stitched (a logo's white faces inside its outlines)."
-              : "The border colour is left out everywhere, also inside shapes (letter counters, holes)."
+              : "The border colour is left out everywhere, including inside shapes (the insides of letters and holes)."
         }
       >
         <Row label="Background" title="Leave out the colour that dominates the image border">
@@ -1661,7 +1710,7 @@ function ColoursPane({ v }: { v: Digitize }) {
               className={`btn sm ${tab === "colours" ? "primary" : ""}`}
               disabled={!preview}
               onClick={() => setTab("colours")}
-              title="Show what is left out — click areas to stitch them or leave them out"
+              title={!preview ? "Load an image first" : "Show what is left out — click areas to stitch them or leave them out"}
             >
               <Eye size={12} /> Review
             </button>
@@ -1679,7 +1728,7 @@ function ColoursPane({ v }: { v: Digitize }) {
           <span className="dz-head-actions">
             <button
               className="icon-btn"
-              title={fixedColors.length ? "Unlock palette (re-quantise)" : "Lock this palette"}
+              title={fixedColors.length ? "Unlock palette — re-pick colours automatically" : "Lock this palette — keep regions fixed while recolouring"}
               onClick={fixedColors.length ? () => (setFixedColors([]), setOverrides({})) : lockPalette}
               disabled={!colors.length}
             >
@@ -1701,7 +1750,9 @@ function ColoursPane({ v }: { v: Digitize }) {
                 key={r.id}
                 className={pickRole === r.id ? "on" : ""}
                 disabled={!img}
-                title={`Click colours in the picture (or in Review) to make them: ${r.label.toLowerCase()} — click again to stop`}
+                title={
+                  !img ? "Load an image first" : `Click colours in the picture (or in Regions) to make them: ${r.label.toLowerCase()} — click again to stop`
+                }
                 onClick={() => {
                   const next = pickRole === r.id ? null : (r.id as Exclude<Role, "auto">);
                   setPickRole(next);
@@ -1730,7 +1781,7 @@ function ColoursPane({ v }: { v: Digitize }) {
               </span>
               <span
                 className="dz-cover"
-                title={`${((c.coverage - (c.removed ?? 0)) * 100).toFixed(1)} % of the picture stitched${c.removed ? `, ${(c.removed * 100).toFixed(1)} % left out` : ""}`}
+                title={`${((c.coverage - (c.removed ?? 0)) * 100).toFixed(1)}% of the picture stitched${c.removed ? `, ${(c.removed * 100).toFixed(1)}% left out` : ""}`}
               >
                 <i style={{ width: `${Math.min(100, c.coverage * 100)}%` }} className="all" />
                 <i style={{ width: `${Math.min(100, Math.max(0, c.coverage - (c.removed ?? 0)) * 100)}%` }} />
@@ -1749,7 +1800,11 @@ function ColoursPane({ v }: { v: Digitize }) {
                   disabled={c.background}
                   aria-pressed={hasEdge(c)}
                   aria-label={`${c.name}: satin edge`}
-                  title="Satin edge — a satin in this colour's thread where its shapes meet the background (as wide as the border's satin)"
+                  title={
+                    c.background
+                      ? "Enable this colour first to add a satin edge"
+                      : "Satin edge — sews a satin border in this colour where its shapes meet the background"
+                  }
                   onClick={() => toggleEdge(c)}
                 >
                   <StitchSatin size={12} />
@@ -1820,13 +1875,13 @@ function ShapesPane({ v }: { v: Digitize }) {
   return (
     <>
       <Group title="Picture">
-        <Row label="Resolution" title="Working resolution — more is slower but keeps finer shapes">
+        <Row label="Resolution" title="Working resolution — higher keeps finer shapes but takes longer">
           <Slider min={200} max={1600} step={20} digits={0} unit="px" value={settings.maxPixels} onChange={(v) => set({ maxPixels: v })} />
         </Row>
-        <Row label="Denoise" title="Edge-preserving smoothing before colours are reduced (photos, JPEG noise)">
+        <Row label="Denoise" title="Smooth out grain and JPEG noise before reducing colours while keeping sharp edges">
           <Slider min={0} max={4} step={1} digits={0} value={settings.denoise} onChange={(v) => set({ denoise: v })} />
         </Row>
-        <Row label="Pixel art" title="Depixelize sprites and icons into smooth shapes (Kopf & Lischinski)">
+        <Row label="Pixel art" title="Turn pixel art, sprites and small icons into smooth shapes">
           <Seg
             value={settings.pixelArt}
             onChange={(v) => set({ pixelArt: v })}
@@ -1841,22 +1896,22 @@ function ShapesPane({ v }: { v: Digitize }) {
       <Group title="Tracing">
         <Row
           label="Seamless"
-          title="Neighbouring shapes share one traced boundary (no gaps, no overlaps); corners stay sharp, pixel steps become smooth curves"
+          title="Neighbouring shapes share one traced boundary (no gaps, no overlaps); corners stay sharp and pixel steps become smooth curves"
         >
           <Toggle on={settings.seamless} onChange={(v) => set({ seamless: v })} />
         </Row>
         {settings.seamless && (
-          <Row label="Corners over" title="Boundary turns sharper than this stay corners">
+          <Row label="Corners over" title="Boundary turns sharper than this stay crisp corners instead of smoothing into curves">
             <Slider min={20} max={120} step={5} digits={0} unit="°" value={settings.cornerAngle} onChange={(v) => set({ cornerAngle: v })} />
           </Row>
         )}
-        <Row label="Gradients" title="Smooth colour ramps become dithered gradient fills instead of bands">
+        <Row label="Gradients" title="Smooth colour transitions become blended gradient fills instead of flat bands">
           <Toggle on={settings.gradients} onChange={(v) => set({ gradients: v })} />
         </Row>
         {settings.gradients && (
           <Row
             label="Gradient rows"
-            title="Straight rows, or streamlines that follow the picture (the colours share them and interleave) — uses the flow settings under Stitches"
+            title="Straight rows, or curved rows that follow the picture's contours (colours blend smoothly) — uses the Flow settings under Stitches"
           >
             <Seg
               value={settings.gradientFlow ? "flow" : "straight"}
@@ -1870,16 +1925,16 @@ function ShapesPane({ v }: { v: Digitize }) {
         )}
       </Group>
       <Group title="Cleanup">
-        <Row label="Smoothing" title="Majority-filter passes that remove noise">
+        <Row label="Smoothing" title="Passes that clean up jagged edges and tiny colour specks — higher is smoother">
           <Slider min={0} max={6} step={1} digits={0} value={settings.smoothing} onChange={(v) => set({ smoothing: v })} />
         </Row>
-        <Row label="Min. region" title="Smaller specks merge into their neighbour">
+        <Row label="Min. region" title="Specks smaller than this merge into their neighbour — lower to keep tiny details">
           <Slider min={0} max={10} step={0.25} unit="mm²" value={settings.minRegionMm2} onChange={(v) => set({ minRegionMm2: v })} />
         </Row>
-        <Row label="Simplify" title="Contour simplification tolerance">
+        <Row label="Simplify" title="How closely traced outlines hug small bumps — higher produces smoother, simpler shapes">
           <Slider min={0.02} max={0.5} step={0.01} unit="mm" value={settings.simplifyMm} onChange={(v) => set({ simplifyMm: v })} />
         </Row>
-        <Row label="Overlap" title="Grow fills so neighbouring colours don't gap after pull">
+        <Row label="Overlap" title="Expand fills slightly so neighbouring colours don't leave gaps when thread tension pulls the fabric">
           <Slider min={0} max={0.8} step={0.05} unit="mm" value={settings.overlapMm} onChange={(v) => set({ overlapMm: v })} />
         </Row>
       </Group>
@@ -1894,26 +1949,26 @@ function LinesPane({ v }: { v: Digitize }) {
     <>
       <Group
         title="Lines in the picture"
-        hint="Outlines, ink strokes and narrow shapes become stitched lines along their centre — through junctions, small gaps bridged — and the fills continue under them, so nothing gapes."
+        hint="Outlines, ink strokes and narrow shapes become stitched lines along their centre — through junctions, with small gaps bridged — and fills continue underneath so nothing gapes."
         extra={<Toggle on={settings.lineNetworks} onChange={(v) => set({ lineNetworks: v })} />}
       >
         {settings.lineNetworks && (
           <>
-            <Row label="Ink lines" title="Dark lines found on the picture itself, even where the colour reduction merged them into a neighbour (0 = off)">
+            <Row label="Ink lines" title="Find dark outlines directly in the picture, even where colour reduction merged them into a neighbour (0 = off)">
               <Slider min={0} max={100} step={5} digits={0} unit="%" value={settings.inkSensitivity} onChange={(v) => set({ inkSensitivity: v })} />
             </Row>
             <Row label="Max. width" title="Lines up to this width become stitched lines; wider shapes stay fills">
               <Slider min={0.5} max={8} step={0.1} digits={1} unit="mm" value={settings.lineMaxWidthMm} onChange={(v) => set({ lineMaxWidthMm: v })} />
             </Row>
-            <Row label="Bridge gaps" title="Join line ends that point at each other (or at another line) across a gap up to this size">
+            <Row label="Bridge gaps" title="Join line ends that point at each other (or at another line) across gaps up to this size">
               <Slider min={0} max={4} step={0.1} digits={1} unit="mm" value={settings.lineGapMm} onChange={(v) => set({ lineGapMm: v })} />
             </Row>
-            <Row label="Min. length" title="Shorter lines and side branches (corners, specks) are left out">
+            <Row label="Min. length" title="Shorter lines and tiny stray stubs are left out">
               <Slider min={0.5} max={10} step={0.5} digits={1} unit="mm" value={settings.lineMinMm} onChange={(v) => set({ lineMinMm: v })} />
             </Row>
             <Row
               label="Through junctions"
-              title="A line continues through a junction when it bends less than this — fewer, longer lines (0: every junction ends the lines)"
+              title="Keep sewing straight through a junction when it bends less than this — gives fewer, longer lines (0: stop at every junction)"
             >
               <Slider min={0} max={60} step={5} digits={0} unit="°" value={settings.lineContinuity} onChange={(v) => set({ lineContinuity: v })} />
             </Row>
@@ -1926,7 +1981,7 @@ function LinesPane({ v }: { v: Digitize }) {
               </span>
             </Row>
             {settings.outlineLineMm <= 0 && (
-              <Row label="Follow width" title="Satin lines get wider and narrower like the drawn line">
+              <Row label="Follow width" title="Let satin lines widen and taper to match the drawn stroke">
                 <Toggle on={settings.lineTaper} onChange={(v) => set({ lineTaper: v })} />
               </Row>
             )}
@@ -1937,12 +1992,12 @@ function LinesPane({ v }: { v: Digitize }) {
               <Toggle on={settings.routeLines} onChange={(v) => set({ routeLines: v })} />
             </Row>
             <Row
-              label="Sub-pixel"
-              title="Line centres follow the drawn line (its darkness profile), not the pixel grid — thin, smoothed lines stay straight and smooth"
+              label="Fine alignment"
+              title="Centres lines smoothly along the drawn stroke instead of snapping to the pixel grid — keeps thin lines crisp and straight"
             >
               <Toggle on={settings.lineSubpixel} onChange={(v) => set({ lineSubpixel: v })} />
             </Row>
-            <Row label="Thin lines" title="Lines narrower than the hairline width">
+            <Row label="Thin lines" title="Stitch style for lines narrower than the hairline width — Triple sews three times per step for a bolder line">
               <Seg
                 value={settings.thinTriple ? "triple" : "running"}
                 onChange={(v) => set({ thinTriple: v === "triple" })}
@@ -1955,8 +2010,8 @@ function LinesPane({ v }: { v: Digitize }) {
           </>
         )}
       </Group>
-      <Group title="Stitch types" hint="Lines narrower than the hairline width are running stitch, wider ones satin.">
-        <Row label="Satin strokes" title="Narrow, elongated regions become satin columns along their medial axis">
+      <Group title="Stitch types" hint="Lines narrower than the hairline width become running stitch; wider ones become satin columns.">
+        <Row label="Satin strokes" title="Turn narrow, elongated shapes into satin columns along their centre line">
           <span className="dz-inline">
             <Toggle on={settings.allowSatin} onChange={(v) => set({ allowSatin: v })} />
             {settings.allowSatin && (
@@ -1967,7 +2022,7 @@ function LinesPane({ v }: { v: Digitize }) {
             )}
           </span>
         </Row>
-        <Row label="Hairlines" title="Very thin lines become running stitch">
+        <Row label="Hairlines" title="Turn very thin strokes into running stitch">
           <span className="dz-inline">
             <Toggle on={settings.allowRunning} onChange={(v) => set({ allowRunning: v })} />
             {settings.allowRunning && (
@@ -1991,10 +2046,10 @@ function LinesPane({ v }: { v: Digitize }) {
         {extra === "colour" && (
           <>
             {!settings.seamless && <p className="dz-hint warn">Colour edges need seamless tracing — turn it on under Shapes.</p>}
-            <Row label="Contrast" title="Only edges between colours at least this different (CIEDE2000) — higher: fewer lines">
+            <Row label="Contrast" title="Only outline edges between colours at least this different (ΔE) — higher draws fewer lines">
               <Slider min={5} max={80} step={1} digits={0} unit="ΔE" value={settings.edgeContrast} onChange={(v) => set({ edgeContrast: v })} />
             </Row>
-            <Row label="Stitch">
+            <Row label="Stitch" title="Sew colour edges as a thin running line or a wider satin border">
               <Seg
                 value={settings.edgeOutlines === "satin" ? "satin" : "running"}
                 onChange={(v) => set({ edgeOutlines: v })}
@@ -2005,7 +2060,7 @@ function LinesPane({ v }: { v: Digitize }) {
               />
             </Row>
             {settings.edgeOutlines === "satin" && (
-              <Row label="Width" title="Satin width (the border uses it too)">
+              <Row label="Width" title="Satin width (shared with the outer border)">
                 <Slider min={0.8} max={6} step={0.1} unit="mm" value={settings.outlineWidthMm} onChange={(v) => set({ outlineWidthMm: v })} />
               </Row>
             )}
@@ -2013,7 +2068,7 @@ function LinesPane({ v }: { v: Digitize }) {
           </>
         )}
         {extra !== "none" && extra !== "colour" && (
-          <Row label="Amount" title="More lines, and fainter ones, with higher values">
+          <Row label="Amount" title="Higher values pick up more lines, including fainter details">
             <Slider min={0} max={1} step={0.05} value={settings.lineStrength} onChange={(v) => set({ lineStrength: v })} />
           </Row>
         )}
@@ -2028,27 +2083,27 @@ function CrossPane({ v }: { v: Digitize }) {
   const { cross, setCross, crossed } = v;
   return (
     <>
-      <Group title="Cells" hint="One cross per cell; the cells line up with the canvas grid, so crosses of different colours meet exactly.">
-        <Row label="Cell" title="Size of one cross (Ink/Stitch pattern size)">
+      <Group title="Cells" hint="One cross per cell; the cells line up with the canvas grid so crosses of different colours meet cleanly.">
+        <Row label="Cell" title="Size of each cross-stitch cell">
           <span className="dz-inline">
             <Num value={cross.cell} step={0.1} min={0.8} max={12} unit="mm" onChange={(v) => setCross({ cell: v })} />
             {!cross.square && <Num value={cross.cellY} step={0.1} min={0.8} max={12} unit="mm" onChange={(v) => setCross({ cellY: v })} />}
-            <Toggle on={cross.square} onChange={(v) => setCross({ square: v, cellY: cross.cell })} title="Square cells" />
+            <Toggle on={cross.square} onChange={(v) => setCross({ square: v, cellY: cross.cell })} title="Keep cross cells square" />
           </span>
         </Row>
-        <Row label="Coverage" title="How much of a cell must be stitched to get a cross">
+        <Row label="Coverage" title="How much of a cell must be covered by the picture to get a cross">
           <Slider min={10} max={100} step={5} digits={0} unit="%" value={Math.round(cross.coverage * 100)} onChange={(v) => setCross({ coverage: v / 100 })} />
         </Row>
         {crossed && (
           <p className="dz-hint">
-            {crossed.cols} × {crossed.rows} cells · <b>{crossed.crosses.toLocaleString()}</b> crosses in {crossed.threads.length} colour
-            {crossed.threads.length === 1 ? "" : "s"}
+            {crossed.cols} × {crossed.rows} cells · <b>{crossed.crosses.toLocaleString()}</b> cross{crossed.crosses === 1 ? "" : "es"} in{" "}
+            {crossed.threads.length} colour{crossed.threads.length === 1 ? "" : "s"}
           </p>
         )}
       </Group>
       <Group title="Stitches" hint={CROSS_KINDS.find((k) => k[0] === cross.kind)?.[2]}>
         <Seg full value={cross.kind} options={CROSS_KINDS} onChange={(k) => setCross({ kind: k })} />
-        <Row label="Grid on the cells" title="After adding, show the canvas grid at the cell size">
+        <Row label="Grid on the cells" title="After adding, turn on the canvas grid matched to the cell size">
           <Toggle on={cross.grid} onChange={(v) => setCross({ grid: v })} />
         </Row>
       </Group>
@@ -2078,7 +2133,7 @@ function StitchesPane({ v }: { v: Digitize }) {
             </button>
           ))}
         </div>
-        <Row label="Density" title="Row spacing — smaller is denser">
+        <Row label="Density" title="Distance between fill rows — smaller is denser and covers more fabric; larger is lighter">
           <Slider
             min={0.15}
             max={settings.fillMethod === "hilbert" || settings.fillMethod === "stipple" || settings.fillMethod === "meander" ? 3 : 1}
@@ -2088,13 +2143,13 @@ function StitchesPane({ v }: { v: Digitize }) {
             onChange={(v) => set({ rowSpacing: v })}
           />
         </Row>
-        <Row label="Underlay" title="A light foundation layer under each fill">
+        <Row label="Underlay" title="Foundation stitches sewn first beneath each fill to steady the fabric and stop it showing through">
           <Toggle on={settings.underlay} onChange={(v) => set({ underlay: v })} />
         </Row>
       </Group>
       {settings.fillMethod === "flow" && (
         <Group title="Flow" hint="Lower strength straightens the rows towards the base direction.">
-          <Row label="Strength" title="How much rows follow the picture (100 %) instead of the base direction (0 %)">
+          <Row label="Strength" title="How strongly rows follow the picture's contours (100%) instead of the base direction (0%)">
             <Slider
               min={0}
               max={100}
@@ -2105,10 +2160,10 @@ function StitchesPane({ v }: { v: Digitize }) {
               onChange={(v) => set({ flowStrength: v / 100 })}
             />
           </Row>
-          <Row label="Detail" title="Field cells across each shape — more follow smaller features, fewer give long sweeping rows">
+          <Row label="Detail" title="How finely rows bend around details in each shape — higher follows smaller features, lower gives long sweeping curves">
             <Slider min={8} max={100} step={2} digits={0} value={settings.flowDetail} onChange={(v) => set({ flowDetail: v })} />
           </Row>
-          <Row label="Smoothing" title="Smoothing passes of the picture's edge flow — more give calmer curves">
+          <Row label="Smoothing" title="Smoothness of the curved stitch flow — higher gives calmer, gentler curves">
             <Slider min={1} max={8} step={1} digits={0} value={settings.flowSmoothing} onChange={(v) => set({ flowSmoothing: v })} />
           </Row>
         </Group>
@@ -2129,7 +2184,7 @@ function StitchesPane({ v }: { v: Digitize }) {
             options={DIRECTIONS.map(([id, label]) => [id, label])}
           />
           {direction === "fixed" && (
-            <Row label="Angle">
+            <Row label="Angle" title="Fixed stitch angle for every fill shape (-90° to 90°)">
               <Slider min={-90} max={90} step={5} digits={0} unit="°" value={settings.fillAngle ?? 45} onChange={(v) => set({ fillAngle: v })} />
             </Row>
           )}
@@ -2163,27 +2218,45 @@ function AiPane({ v }: { v: Digitize }) {
   return (
     <>
       <p className="dz-hint">
-        <span className="badge">on-device</span> The models are bundled with Filum and run on this computer.
+        <span className="badge">on-device</span> Everything runs locally on this computer — nothing is uploaded.
       </p>
-      <Group title="Objects" hint="MobileSAM: click an object in the picture, then decide what happens to it.">
+      <Group title="Objects" hint="Click an object in the picture to keep, remove, erase or separate it.">
         <button
           className={`btn sm ${samMode ? "primary" : ""}`}
           style={{ width: "100%" }}
           disabled={!bmp}
+          title={
+            !bmp
+              ? "Load an image first to select objects"
+              : samMode
+                ? "Finish selecting objects"
+                : "Click objects in the picture to isolate, remove or separate them"
+          }
           onClick={() => (samMode ? setSamMode(false) : startSam())}
         >
           <MousePointerClick size={13} /> {samMode ? "Done selecting" : "Select objects"}
         </button>
         {samMode && (
           <>
-            <p className="dz-hint">Click to add · Alt- or right-click to exclude a part.</p>
+            <p className="dz-hint">Click to add · {ALT_KEY}- or right-click to exclude a part.</p>
             <div className="dz-mask-actions">
               {MASK_MODES.map(([mode, label, hint]) => (
-                <button key={mode} className={`btn sm ${mode}`} disabled={!curMask} onClick={() => applyMask(mode)} title={hint}>
+                <button
+                  key={mode}
+                  className={`btn sm ${mode}`}
+                  disabled={!curMask}
+                  onClick={() => applyMask(mode)}
+                  title={!curMask ? "Click on an object in the picture first" : hint}
+                >
                   {label}
                 </button>
               ))}
-              <button className="btn sm ghost" disabled={!samPts.length} onClick={() => (setSamPts([]), setCurMask(null))}>
+              <button
+                className="btn sm ghost"
+                disabled={!samPts.length}
+                onClick={() => (setSamPts([]), setCurMask(null))}
+                title="Clear current selection points"
+              >
                 Clear
               </button>
             </div>
@@ -2194,7 +2267,7 @@ function AiPane({ v }: { v: Digitize }) {
             {masks.map((m, i) => (
               <span key={i} className={`chip ${m.mode}`} title={MASK_MODES.find((x) => x[0] === m.mode)?.[2]}>
                 {MASK_MODES.find((x) => x[0] === m.mode)?.[1]} {i + 1}
-                <button className="mini" onClick={() => setMasks(masks.filter((_, k) => k !== i))} title="Delete">
+                <button className="mini" onClick={() => setMasks(masks.filter((_, k) => k !== i))} title="Remove this mask">
                   <Trash2 size={11} />
                 </button>
               </span>
@@ -2202,14 +2275,20 @@ function AiPane({ v }: { v: Digitize }) {
           </div>
         )}
       </Group>
-      <Group title="Text" hint="Tesseract: ticked lines are erased from the picture and added as real lettering.">
-        <button className="btn sm" style={{ width: "100%" }} disabled={!img || !!busy} onClick={runOcr}>
+      <Group title="Text" hint="Ticked text lines are erased from the picture and added as real editable lettering.">
+        <button
+          className="btn sm"
+          style={{ width: "100%" }}
+          disabled={!img || !!busy}
+          title={!img ? "Load an image first to find text" : busy ? busy : "Detect text in the picture so you can replace it with crisp embroidery lettering"}
+          onClick={runOcr}
+        >
           <ScanText size={13} /> {textLines ? "Find text again" : "Find text"}
         </button>
         {textLines && textLines.length > 0 && (
           <div className="dz-text">
             {textLines.map((l, i) => (
-              <label key={i} className="dz-textline" title={`${Math.round(l.confidence)}% confident`}>
+              <label key={i} className="dz-textline" title={`${Math.round(l.confidence)}% confidence`}>
                 <input type="checkbox" checked={!!textPick[i]} onChange={(e) => setTextPick(textPick.map((v, k) => (k === i ? e.target.checked : v)))} />
                 <span>{l.text}</span>
                 <i className="stat">{Math.round(l.confidence)}%</i>
@@ -2223,7 +2302,7 @@ function AiPane({ v }: { v: Digitize }) {
   );
 }
 
-/** The original picture with click-to-select objects (MobileSAM). */
+/** The original picture with click-to-select objects. */
 function SamCanvas({
   bmp,
   sam,

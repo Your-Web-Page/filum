@@ -45,7 +45,7 @@ export interface ConvertPlan {
 export type UnderlayPreset = "auto" | "none" | "centre" | "edges" | "full";
 
 export interface FillToSatinOptions {
-  /** Start and end at the first and last rung (Ink/Stitch "Start / end at rung"). */
+  /** Start and end at the first and last rung. */
   skipEndSection: boolean;
   pullComp: number;
   underlay: UnderlayPreset;
@@ -82,18 +82,33 @@ export const DEFAULT_CONVERT: ConvertOptions = {
   satinToRails: { width: 3 },
   zigzagToSatin: DEFAULT_ZIGZAG,
   patternSatin: DEFAULT_PATTERN,
-  // Ink/Stitch: 20 px² ≈ 1.4 mm²
+  // 20 px² ≈ 1.4 mm²
   breakApart: { method: "simple", minArea: 1.4 },
   dedupe: DEFAULT_DEDUPE,
   connectLines: DEFAULT_CONNECT,
 };
 
 export const UNDERLAYS: [UnderlayPreset, string, Partial<SatinParams>, string][] = [
-  ["auto", "Auto", { underlayAuto: true }, "Chosen by the column's width and the fabric"],
-  ["none", "None", { underlayAuto: false, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false }, "No underlay — thin columns"],
-  ["centre", "Centre", { underlayAuto: false, centerWalk: true, contourUnderlay: false, zigzagUnderlay: false }, "Centre walk — narrow columns"],
-  ["edges", "Edges", { underlayAuto: false, centerWalk: false, contourUnderlay: true, zigzagUnderlay: false }, "Contour underlay — crisp edges"],
-  ["full", "Full", { underlayAuto: false, centerWalk: false, contourUnderlay: true, zigzagUnderlay: true }, "Contour + zig-zag — wide columns"],
+  ["auto", "Auto", { underlayAuto: true }, "Chosen automatically from the column width and fabric"],
+  ["none", "None", { underlayAuto: false, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false }, "No underlay — best for very thin columns"],
+  [
+    "centre",
+    "Centre",
+    { underlayAuto: false, centerWalk: true, contourUnderlay: false, zigzagUnderlay: false },
+    "Centre walk — a single running line down the middle for narrow columns",
+  ],
+  [
+    "edges",
+    "Edges",
+    { underlayAuto: false, centerWalk: false, contourUnderlay: true, zigzagUnderlay: false },
+    "Contour underlay — edge lines along both sides for crisp borders",
+  ],
+  [
+    "full",
+    "Full",
+    { underlayAuto: false, centerWalk: false, contourUnderlay: true, zigzagUnderlay: true },
+    "Contour + zig-zag — stabilises and lifts wide columns",
+  ],
 ];
 
 // ---------------------------------------------------------------------------
@@ -188,12 +203,12 @@ interface FillToSatinOut {
   used_rungs: number[];
 }
 
-/** Ink/Stitch "Fill to satin": the selected fill shapes cut into satins by the selected rung lines. */
+/** Fill to satin: the selected fill shapes cut into satins by the selected direction lines (rungs). */
 export async function planFillToSatin(sel: DesignObject[], o: FillToSatinOptions): Promise<ConvertPlan | string> {
   const fills = sel.filter(isFillObj);
   const rungObjs = sel.filter((x) => !x.text && !fills.includes(x) && openLines(x).length > 0);
-  if (!fills.length) return "Select a fill shape — its outline becomes the satin's edges";
-  if (!rungObjs.length) return "Also select the rungs: lines drawn across the shape that set the stitch direction";
+  if (!fills.length) return "Select a fill shape — its outline becomes the satin column's sides";
+  if (!rungObjs.length) return "Also select direction lines (rungs) drawn across the shape to set the stitch angle";
   const rungs = rungObjs.flatMap((x) => openLines(x).map((sp) => flattenSubPath(sp, 0.1)));
   const replace: Record<string, DesignObject[]> = {};
   const select: string[] = [];
@@ -228,13 +243,13 @@ export async function planFillToSatin(sel: DesignObject[], o: FillToSatinOptions
     }
     replace[f.id] = [...rest, ...made];
   }
-  if (!satins) return "No rung crosses a fill outline exactly twice — draw the rungs right across the shape";
+  if (!satins) return "No direction line crosses a fill outline twice — draw each line all the way across the shape";
   if (o.keep !== "all") for (const x of rungObjs) replace[x.id] = [];
   const unusedRungs = rungs.length - usedAny.size;
   return {
     replace,
     select,
-    summary: `${plural(satins, "satin")} from ${plural(fills.length - missed, "fill")}${missed ? ` · ${missed} without rungs left as they are` : ""}${unusedRungs ? ` · ${plural(unusedRungs, "rung")} not crossing the outline twice` : ""}`,
+    summary: `${plural(satins, "satin")} from ${plural(fills.length - missed, "fill")}${missed ? ` · ${missed} without direction lines left unchanged` : ""}${unusedRungs ? ` · ${plural(unusedRungs, "line")} did not cross the outline twice` : ""}`,
   };
 }
 
@@ -244,7 +259,7 @@ interface CentreLineOut {
   closed: boolean;
 }
 
-/** Ink/Stitch "Fill to stroke": the centre lines of the selected fills (selected lines cut them first). */
+/** Fill to stroke: the centre lines of the selected fills (selected lines cut them first). */
 export async function planFillToStroke(sel: DesignObject[], o: FillToStrokeOptions): Promise<ConvertPlan | string> {
   const fills = sel.filter(isFillObj);
   if (!fills.length) return "Select one or more fill shapes";
@@ -276,12 +291,12 @@ export async function planFillToStroke(sel: DesignObject[], o: FillToStrokeOptio
     select.push(...made.map((m) => m.id));
     replace[f.id] = o.keepOriginal ? [f, ...made] : made;
   }
-  if (!n) return "No centre line found — lower the dead-end threshold for small shapes";
+  if (!n) return "No centre line found — lower “Dead ends under” for small shapes";
   if (!o.keepOriginal) for (const x of cutObjs) replace[x.id] = [];
-  return { replace, select, summary: `${plural(n, "line")}${o.output === "running" && n > 1 ? " · Path → Auto-route joins them into one" : ""}` };
+  return { replace, select, summary: `${plural(n, "line")}${o.output === "running" && n > 1 ? " · Path ▸ Auto-route joins them into one" : ""}` };
 }
 
-/** Ink/Stitch "Satin to stroke": a running stitch along the middle of every selected satin. */
+/** Satin to stroke: a running stitch along the middle of every selected satin. */
 export async function planSatinToStroke(sel: DesignObject[], o: { keepSatin: boolean }): Promise<ConvertPlan | string> {
   const satins = sel.filter(isSatinObj);
   if (!satins.length) return "Select one or more satin columns";
@@ -299,14 +314,14 @@ export async function planSatinToStroke(sel: DesignObject[], o: { keepSatin: boo
     select.push(run.id);
     replace[s.id] = o.keepSatin ? [run, s] : [run];
   }
-  if (!select.length) return "These satins have no usable rails";
-  return { replace, select, summary: `${plural(select.length, "running stitch line")} along the satin centre${o.keepSatin ? " (satins kept)" : ""}` };
+  if (!select.length) return "These satin columns have no usable side edges (rails)";
+  return { replace, select, summary: `${plural(select.length, "running-stitch line")} along the satin centre${o.keepSatin ? " (satins kept)" : ""}` };
 }
 
-/** Ink/Stitch "Stroke to satin": centre-line satins (and lines) as two editable rails with rungs. */
+/** Stroke to satin: centre-line satins (and lines) as two editable side edges (rails) with direction rungs. */
 export async function planSatinToRails(sel: DesignObject[], o: { width: number }): Promise<ConvertPlan | string> {
   const objs = sel.filter((x) => isCentreSatin(x) || isLineObj(x));
-  if (!objs.length) return "Select centre-line satins or lines";
+  if (!objs.length) return "Select one or more centre-line satins or lines";
   const replace: Record<string, DesignObject[]> = {};
   const select: string[] = [];
   for (const x of objs) {
@@ -322,14 +337,18 @@ export async function planSatinToRails(sel: DesignObject[], o: { width: number }
     select.push(...made.map((m) => m.id));
     replace[x.id] = made;
   }
-  if (!select.length) return "Nothing to convert";
-  return { replace, select, summary: `${plural(select.length, "satin")} with editable rails — drag the rails and rungs with the node tool (A)` };
+  if (!select.length) return "Nothing to convert — the selected paths are too short";
+  return {
+    replace,
+    select,
+    summary: `${plural(select.length, "satin")} with editable side edges (rails) — adjust edges and direction rungs with the Node tool (A)`,
+  };
 }
 
-/** Ink/Stitch "Zig-zag line to satin". */
+/** Zig-zag line to satin. */
 export async function planZigzagToSatin(sel: DesignObject[], o: ZigzagOptions): Promise<ConvertPlan | string> {
   const objs = sel.filter((x) => !x.text && openLines(x).some((sp) => sp.nodes.length >= 4));
-  if (!objs.length) return "Select a zig-zag line: a line drawn back and forth between the two edges of the column";
+  if (!objs.length) return "Select a zig-zag line drawn back and forth between the two sides of the column";
   const replace: Record<string, DesignObject[]> = {};
   const select: string[] = [];
   for (const x of objs) {
@@ -346,14 +365,14 @@ export async function planZigzagToSatin(sel: DesignObject[], o: ZigzagOptions): 
     select.push(...made.map((m) => m.id));
     replace[x.id] = made;
   }
-  if (!select.length) return "Too few points for a column";
+  if (!select.length) return "Too few points for a satin column (need at least 4)";
   return { replace, select, summary: `${plural(select.length, "satin")} from zig-zag lines` };
 }
 
-/** Ink/Stitch "Stroke to live path effect satin", baked: a patterned satin along every selected line. */
+/** Patterned satin along every selected line. */
 export async function planPatternSatin(sel: DesignObject[], o: PatternOptions): Promise<ConvertPlan | string> {
   const objs = sel.filter((x) => isLineObj(x) || isCentreSatin(x));
-  if (!objs.length) return "Select lines (running stitch) or centre-line satins";
+  if (!objs.length) return "Select running-stitch lines or centre-line satins";
   const replace: Record<string, DesignObject[]> = {};
   const select: string[] = [];
   for (const x of objs) {
@@ -367,13 +386,13 @@ export async function planPatternSatin(sel: DesignObject[], o: PatternOptions): 
     select.push(...made.map((m) => m.id));
     replace[x.id] = made;
   }
-  if (!select.length) return "The lines are shorter than one repeat";
+  if (!select.length) return "The selected lines are shorter than one pattern repeat";
   return { replace, select, summary: `${plural(select.length, "patterned satin")}` };
 }
 
 type BreakOut = { kind: "valid" } | { kind: "removed" } | { kind: "parts"; parts: { rings: Vec2[][]; source: (number | null)[] }[] };
 
-/** Ink/Stitch "Break apart fill objects": repair and split the selected fills. */
+/** Break apart fill objects: repair and split the selected fills. */
 export async function planBreakApart(sel: DesignObject[], o: { method: "simple" | "complex"; minArea: number }): Promise<ConvertPlan | string> {
   // a gradient's, tartan's or blend's layers share one shape: split together they'd fall apart
   const fills = sel.filter((x) => isFillObj(x) && !(x.stitch.type === "fill" && (x.stitch.gradient || x.stitch.tartan || x.stitch.ramp?.group)));
@@ -397,7 +416,7 @@ export async function planBreakApart(sel: DesignObject[], o: { method: "simple" 
       replace[f.id] = [];
       continue;
     }
-    // smaller parts sew last (on top), as in Ink/Stitch
+    // smaller parts sew last (on top)
     const made = r.parts.map((p, i) => ({
       ...f,
       id: uid(),
@@ -412,7 +431,7 @@ export async function planBreakApart(sel: DesignObject[], o: { method: "simple" 
     select.push(...made.map((m) => m.id));
     replace[f.id] = made;
   }
-  if (!parts && !removed) return `Nothing to repair: ${valid === 1 ? "the shape is" : "the shapes are"} already one valid outline with holes`;
+  if (!parts && !removed) return `Nothing to repair — ${valid === 1 ? "the shape is" : "the shapes are"} already clean and valid`;
   return {
     replace,
     select,
@@ -422,7 +441,7 @@ export async function planBreakApart(sel: DesignObject[], o: { method: "simple" 
   };
 }
 
-/** Ink/Stitch "Remove duplicated points". Two-rail satins drop only node pairs, so their rungs stay matched. */
+/** Remove overlapping points. Two-rail satins drop only node pairs, so their rungs stay matched. */
 export async function planDedupe(sel: DesignObject[], o: DedupeOptions): Promise<ConvertPlan | string> {
   const objs = sel.filter((x) => !x.text);
   if (!objs.length) return "Select one or more shapes";
@@ -448,8 +467,8 @@ export async function planDedupe(sel: DesignObject[], o: DedupeOptions): Promise
     }
     if (paths !== x.paths && paths.some((sp, i) => sp !== x.paths[i])) replace[x.id] = [{ ...x, paths }];
   }
-  if (!removed) return "No duplicated points";
-  return { replace, select: objs.map((x) => x.id), summary: `${plural(removed, "duplicated point")} removed` };
+  if (!removed) return "No overlapping points found within the tolerance";
+  return { replace, select: objs.map((x) => x.id), summary: `${plural(removed, "overlapping point")} removed` };
 }
 
 /**

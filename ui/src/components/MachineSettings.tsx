@@ -60,19 +60,19 @@ export function MachineSettings() {
         {profile && (
           <div className="mc-card">
             <dl className="mc-facts">
-              <div>
+              <div title="Number of needles — single-needle machines pause so you can rethread at every colour change">
                 <dt>Needles</dt>
                 <dd>{profile.needles ?? 1}</dd>
               </div>
-              <div title={profile.speed?.source}>
+              <div title={profile.speed ? `${profile.speed.spm} stitches per minute — ${profile.speed.source}` : "Rated top embroidery speed"}>
                 <dt>Top speed</dt>
-                <dd>{profile.speed ? `${profile.speed.spm} spm` : "—"}</dd>
+                <dd>{profile.speed ? `${profile.speed.spm} stitches/min` : "—"}</dd>
               </div>
-              <div>
+              <div title="Largest embroidery area the machine can sew">
                 <dt>Field</dt>
                 <dd>{fmtField(profile.field.width, profile.field.height)}</dd>
               </div>
-              <div>
+              <div title="Stitch file formats this machine reads (preferred format first)">
                 <dt>Reads</dt>
                 <dd>{profile.formats.map((f) => "." + f.toUpperCase()).join(" ")}</dd>
               </div>
@@ -110,30 +110,30 @@ export function MachineSettings() {
         )}
       </Section>
       <Section title="Stitch-out">
-        <Row label="Tie-in / tie-off" title="Lock stitches at the start and end of every piece">
+        <Row label="Tie-in / tie-off" title="Tiny anchor stitches at the start and end of every piece so the thread won't unravel">
           <Toggle on={m.ties} onChange={(v) => up({ ties: v })} />
         </Row>
         {m.ties && (
           <>
-            <Row label="Start lock" title="Lock stitch shape where a piece starts (Ink/Stitch lock styles)">
+            <Row label="Start lock" title="Anchor stitch shape where a piece begins so the thread stays secure">
               <LockPicker value={m.lockStart ?? "halfStitch"} onChange={(v) => up({ lockStart: v })} />
             </Row>
-            <Row label="End lock" title="Lock stitch shape where a piece ends">
+            <Row label="End lock" title="Anchor stitch shape where a piece ends so the thread won't pull loose">
               <LockPicker value={m.lockEnd ?? "halfStitch"} onChange={(v) => up({ lockEnd: v })} />
             </Row>
             {[m.lockStart, m.lockEnd].some((l) => l && l !== "halfStitch" && l !== "backForth") && (
-              <Row label="Lock size" title="Size of the shaped locks">
+              <Row label="Lock size" title="Scale of the shaped anchor stitches — larger locks hold tighter on loose fabrics">
                 <Num value={m.lockScale ?? 100} unit="%" step={10} min={30} max={300} digits={0} onChange={(v) => up({ lockScale: v })} />
               </Row>
             )}
             {[m.lockStart, m.lockEnd].includes("backForth") && (
-              <Row label="Lock length" title="Length of the back-and-forth lock">
+              <Row label="Lock length" title="Length of each back-and-forth anchor stitch">
                 <Num value={m.lockLength ?? 0.7} unit="mm" step={0.1} min={0.2} max={3} onChange={(v) => up({ lockLength: v })} />
               </Row>
             )}
           </>
         )}
-        <Row label="Trim jumps over" title="Longer travel becomes tie-off + trim + jump">
+        <Row label="Trim jumps over" title="Jumps longer than this add a tie-off and thread cut instead of leaving a loose thread across the fabric">
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
         </Row>
         <Row label="Thread cutter" title="What the machine cuts: jumps it leaves are shown as thread and counted as hand trims">
@@ -155,10 +155,10 @@ export function MachineSettings() {
             <Num value={cut.over} unit="mm" step={1} min={0} max={50} digits={0} onChange={(v) => up({ cutOver: v })} />
           </Row>
         )}
-        <Row label="Min. stitch" title="Shorter stitches are dropped">
+        <Row label="Min. stitch" title="Drop stitches shorter than this — prevents thread nests, stiff bumps and needle breaks">
           <Num value={m.minStitch} unit="mm" step={0.05} min={0} onChange={(v) => up({ minStitch: v })} />
         </Row>
-        <Row label="Max. stitch" title="Longer stitches are split">
+        <Row label="Max. stitch" title="Split stitches longer than this — prevents loose loops that can snag and pull">
           <Num value={m.maxStitch} unit="mm" step={0.5} min={2} max={12.7} onChange={(v) => up({ maxStitch: v })} />
         </Row>
       </Section>
@@ -166,13 +166,13 @@ export function MachineSettings() {
         title="Time estimates"
         hint="The rated top speed: dense designs with short stitches run slower. A one-needle machine waits for you to rethread at every colour change."
       >
-        <Row label="Speed">
+        <Row label="Speed" title="Rated sewing speed in stitches per minute — used to estimate stitch-out time">
           <Num value={m.spm} unit="spm" step={50} min={100} digits={0} onChange={(v) => up({ spm: v })} />
         </Row>
-        <Row label="Trim time">
+        <Row label="Trim time" title="Estimated seconds added for each thread trim">
           <Num value={m.trimSeconds} unit="s" step={1} min={0} onChange={(v) => up({ trimSeconds: v })} />
         </Row>
-        <Row label="Colour change">
+        <Row label="Colour change" title="Estimated seconds added for each colour change (longer on single-needle machines while you rethread)">
           <Num value={m.colorChangeSeconds} unit="s" step={1} min={0} onChange={(v) => up({ colorChangeSeconds: v })} />
         </Row>
       </Section>

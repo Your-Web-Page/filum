@@ -1,7 +1,6 @@
 // Export: format, machine and frame, options; on the right what the machine
 // will make of the file — checks against the machine's limits and the colour
-// sequence as the machine shows it. One file, or several at once in a ZIP
-// (Ink/Stitch zip.py: formats, thread list, pictures, repeats).
+// sequence as the machine shows it. One file, or several at once in a ZIP.
 
 import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react";
 import { exportTarget, exportZip, isPicture, PICTURE_SETTINGS, PNG_TARGETS, targetExtension, type PictureSettings } from "../lib/exportFiles";
@@ -11,6 +10,7 @@ import { engine } from "../engine/client";
 import { defaultDesignOptions, objectBounds, objectBoundsCached, unionBoxes } from "../lib/geometry";
 import { cleanFileName, exportChecks, MACHINES, machineById, pickFrame, presetById, type CheckLevel, type OvalReach } from "../lib/machines";
 import { inHoop, ovalNorm } from "../lib/materials";
+import { deltaLabel } from "../lib/threads";
 import { useStore } from "../store";
 import { FLAG, type ExportOptions, type FormatInfo, type MachineColorInfo, type PlanData } from "../types";
 import { Dialog, fmtTime, Num, Seg } from "./ui";
@@ -33,27 +33,31 @@ const FORMAT_HINT: Record<string, string> = {
   csv: "Stitch list (spreadsheet)",
   txt: "Stitch list (text)",
   col: "Thread colours (text)",
-  edr: "Thread colours (Embird)",
+  edr: "Thread colours (EDR)",
   inf: "Thread colours (Viking, Pfaff)",
-  threadlist: "Thread list (Ink/Stitch)",
+  threadlist: "Thread list (text)",
   png_realistic: "Realistic picture",
   png_simple: "Simple picture (lines)",
 };
 const PROJECT = ["filum", "svg"];
+const PROJECT_HINT: Record<string, string> = {
+  filum: "Filum project — lossless, keeps every editable object, stitch setting and thread colour",
+  svg: "Ink/Stitch-compatible SVG — keeps editable shapes and stitch parameters for Inkscape / Ink/Stitch",
+};
 // files for people and software, not for the machine: what each one is for
 const DATA_HINT: Record<string, string> = {
   csv: "Every stitch and command as a spreadsheet — for checking or scripting, not for the machine.",
-  txt: "Every stitch and command as plain text (Ink/Stitch's TXT) — for checking, not for the machine.",
-  col: "Only the thread colours, one per colour block. Save it next to a file without colours (such as a DST) under the same name so software shows the right threads.",
-  edr: "Only the thread colours, one per colour block (Embird). Save it next to a file without colours (such as a DST) under the same name so software shows the right threads.",
-  inf: "Only the threads (colour, name, chart), one per colour block. Save it next to the stitch file under the same name for Viking and Pfaff software.",
+  txt: "Every stitch and command as plain text — for checking, not for the machine.",
+  col: "Only the thread colours, one per colour block. Save it next to a stitch file without colours (such as a DST) using the same name so software shows the right threads.",
+  edr: "Only the thread colours, one per colour block (EDR format). Save it next to a stitch file without colours (such as a DST) using the same name so software shows the right threads.",
+  inf: "Only the threads (colour, name and chart), one per colour block. Save it next to the stitch file using the same name for Viking and Pfaff software.",
   threadlist:
-    "Ink/Stitch's thread list: design details and the thread of every colour block, as text for the operator. Threads ▸ Apply thread list reads it back onto a design (e.g. a DST).",
+    "Design details and the thread of every colour block as plain text for the operator. Threads ▸ Apply thread list reads it back onto a design (e.g. a DST).",
 };
 const DATA = Object.keys(DATA_HINT);
 const PICTURE_HINT: Record<string, string> = {
-  png_realistic: "The design as it will look sewn (Ink/Stitch PNG realistic) — for mock-ups, shops and customers.",
-  png_simple: "Every stitch as a flat line in its thread colour (Ink/Stitch PNG simple) — clear for checking and for colouring sheets.",
+  png_realistic: "The design as it will look sewn — ideal for mock-ups, shops and customer approval.",
+  png_simple: "Every stitch drawn as a flat line in its thread colour — clear for checking stitch paths and printing guides.",
 };
 const loadJson = <T,>(key: string, fallback: T): T => {
   try {
@@ -63,7 +67,7 @@ const loadJson = <T,>(key: string, fallback: T): T => {
     return fallback;
   }
 };
-/** SEW stores at most 12 colours (pystitch). */
+/** SEW stores at most 12 colours. */
 const SEW_MAX_COLOURS = 12;
 
 export function ExportDialog({ onClose }: { onClose: () => void }) {
@@ -102,7 +106,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     doc.hoop.width === f.width && doc.hoop.height === f.height && (doc.hoop.shape ?? "rect") === (f.shape ?? "rect");
   const [name, setName] = useState(doc.name || "design");
   const [colours, setColours] = useState<MachineColorInfo[] | null>(null);
-  // several files at once (Ink/Stitch ZIP export)
+  // several files at once in a ZIP
   const [zipMode, setZipMode] = useState(() => localStorage.getItem("filum.zip") === "1");
   const [zipTargets, setZipTargets] = useState<string[]>(() => {
     try {
@@ -114,7 +118,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     return [localStorage.getItem("filum.format") ?? "pes", "threadlist", "png_realistic"];
   });
   const [pics, setPics] = useState<PictureSettings>(() => loadJson("filum.pictures", PICTURE_SETTINGS));
-  // repeats: next to each other with a 5 mm gap by default (Ink/Stitch: 100 mm)
+  // repeats: next to each other with a 5 mm gap by default
   const [repeat, setRepeat] = useState<ExportOptions>(() => ({
     xRepeats: 1,
     yRepeats: 1,
@@ -231,7 +235,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       id: "far",
       level: "warn",
       title: `${far} colour${far === 1 ? " looks" : "s look"} different on the machine screen`,
-      detail: `The nearest Brother colour is more than ΔE 10 away — the order is right, load your own spool${pesVersion === 1 ? "; PES v6 also stores the exact threads" : ""}`,
+      detail: `The nearest Brother screen colour is visibly different (colour difference > ΔE 10) — the sewing order is unchanged, just load your chosen spool${pesVersion === 1 ? "; PES v6 also saves exact thread details" : ""}`,
     });
   const blocks = stats?.stitches ? stats.colorChanges + 1 : 0;
   if (checkFmt === "sew" && blocks > SEW_MAX_COLOURS)
@@ -248,6 +252,15 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const pictureKinds = zipMode ? zipTargets.filter(isPicture) : isPicture(fmt) ? [fmt] : [];
   const hasPes = zipMode ? zipTargets.includes("pes") : fmt === "pes";
   const hasStitches = zipMode ? zipTargets.some((t) => t !== "svg" && t !== "filum") : !PROJECT.includes(fmt);
+  const exportDisabled = (!stats?.stitches && hasStitches) || (zipMode && !zipTargets.length);
+  const exportTitle =
+    zipMode && !zipTargets.length
+      ? "Select at least one format on the left to include in the ZIP"
+      : !stats?.stitches && hasStitches
+        ? "Add stitched objects to the design before exporting"
+        : errors
+          ? "The machine will probably reject this file — review the problems on the right"
+          : undefined;
   /** A format button: picks the format, or in ZIP mode adds / removes it. */
   const fmtButton = (ext: string, label: string, hint: string, extra = "", title?: string) => {
     const on = zipMode ? zipTargets.includes(ext) : fmt === ext;
@@ -312,12 +325,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button
-            className={`btn ${errors ? "danger" : "primary"}`}
-            disabled={(!stats?.stitches && hasStitches) || (zipMode && !zipTargets.length)}
-            onClick={doExport}
-            title={errors ? "The machine will probably reject this file" : undefined}
-          >
+          <button className={`btn ${errors ? "danger" : "primary"}`} disabled={exportDisabled} onClick={doExport} title={exportTitle}>
             {errors ? "Export anyway" : zipMode ? `Export ${fileName}.zip` : `Export ${fileName}.${ext}`}
           </button>
         </>
@@ -350,7 +358,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               options={
                 [
                   [false, "One file", "Save one file"],
-                  [true, "Several · ZIP", "Several formats, the thread list and pictures in one ZIP (Ink/Stitch ZIP export)"],
+                  [true, "Several · ZIP", "Save several stitch formats, a thread list and preview pictures together in one ZIP archive"],
                 ] as const
               }
               onChange={(v) => setZipMode(v)}
@@ -366,7 +374,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                   reads ? f.name : `${f.name} — not read by ${machine.brand} machines`,
                 );
               })}
-              {PROJECT.map((e) => fmtButton(e, `.${e === "filum" ? "FILUM" : "SVG"}`, e === "svg" ? "Ink/Stitch, editable" : "Project, lossless", "project"))}
+              {PROJECT.map((e) =>
+                fmtButton(e, `.${e === "filum" ? "FILUM" : "SVG"}`, e === "svg" ? "Ink/Stitch SVG" : "Project, lossless", "project", PROJECT_HINT[e]),
+              )}
             </div>
           </section>
 
@@ -375,7 +385,13 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               <h4>Thread lists &amp; stitch data</h4>
               <div className="xp-formats">
                 {dataFormats.map((f) =>
-                  fmtButton(f.extension, `.${targetExtension(f.extension).toUpperCase()}`, FORMAT_HINT[f.extension] ?? f.name, "", f.name),
+                  fmtButton(
+                    f.extension,
+                    `.${targetExtension(f.extension).toUpperCase()}`,
+                    FORMAT_HINT[f.extension] ?? f.name,
+                    "",
+                    DATA_HINT[f.extension] ?? f.name,
+                  ),
                 )}
               </div>
             </section>
@@ -389,12 +405,13 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           <section className="xp-sec">
             <h4>File</h4>
             <label className="xp-name">
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} />
+              <input className="input" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} aria-label="Export file name" />
               <span className="stat">{zipMode ? ".zip" : `.${ext}`}</span>
             </label>
             {fileName !== name.trim() && (
               <p className="hint">
                 Saved as “{fileName}.{zipMode ? "zip" : ext}”
+                {machineFormat && machine.fileNames === "brother" ? " — Brother machines hide files with spaces or special characters" : ""}
               </p>
             )}
             {hasPes && (
@@ -405,13 +422,19 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                   value={pesVersion}
                   options={
                     [
-                      [1, "v1 · Brother colours", "What Ink/Stitch writes: colours are entries of Brother's thread table — every Brother machine reads it"],
-                      [6, "v6 · exact threads", "Adds the exact thread list (brand, code, name, colour) for machines and software that read PES 6"],
+                      [1, "v1 · Brother colours", "Maps colours to Brother's built-in thread table — read by every Brother and Baby Lock machine"],
+                      [
+                        6,
+                        "v6 · exact threads",
+                        "Stores your exact thread list (brand, code, name and colour) for newer machines and software that read PES v6",
+                      ],
                     ] as const
                   }
                   onChange={(v) => setPesVersion(v)}
                 />
-                <p className="hint">{pesVersion === 1 ? "Most compatible — Brother thread colours." : "Exact threads; older machines may not read v6."}</p>
+                <p className="hint">
+                  {pesVersion === 1 ? "Most compatible — uses Brother thread colours." : "Stores exact threads; older machines may not read v6."}
+                </p>
               </>
             )}
             {pictureKinds.length > 0 && <PictureOptionsPanel kinds={pictureKinds} pics={pics} set={setPics} />}
@@ -438,9 +461,9 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                 </div>
                 <div className="k">mm</div>
               </div>
-              <div className="stat-card">
+              <div className="stat-card" title={`Estimated sew time at ${doc.machine.spm} stitches per minute (Design ▸ Time estimates)`}>
                 <div className="v">{fmtTime(fileStats.seconds)}</div>
-                <div className="k">at {doc.machine.spm} spm</div>
+                <div className="k">at {doc.machine.spm} stitches/min</div>
               </div>
             </div>
           )}
@@ -467,8 +490,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             <p className="hint">
               {DATA_HINT[fmt] ??
                 (fmt === "svg"
-                  ? "An SVG with Ink/Stitch parameters: open it in Inkscape with Ink/Stitch to keep editing or export from there."
-                  : "The Filum project keeps every object, setting and colour edit.")}
+                  ? "An Ink/Stitch-compatible SVG — open it in Inkscape with Ink/Stitch to keep editing or export from there."
+                  : "The Filum project keeps every object, stitch setting and colour edit.")}
             </p>
           )}
         </div>
@@ -494,38 +517,49 @@ function MachineColours({ colours, fmt }: { colours: MachineColorInfo[]; fmt: st
           {noColours
             ? "This format stores no colours: the machine stops at every change — load the threads in this order."
             : exact
-              ? "The file stores the exact threads."
+              ? "The file stores your exact threads."
               : `The file stores ${table} thread-table colours; load your spool when the machine shows its ${table} colour.`}
         </span>
       </div>
       <div className="exp-colours-list">
-        {colours.map((c) => (
-          <div key={c.block} className="exp-colour">
-            <span className="ec-n">{c.block + 1}</span>
-            <i style={{ background: c.color }} />
-            <span className="ec-name" title={[c.brand, c.code, c.name].filter(Boolean).join(" ")}>
-              {[c.brand, c.code].filter(Boolean).join(" ")} <span className="stat">{c.name}</span>
-            </span>
-            {c.shown && !c.exact && (
-              <>
-                <span className="stat">→</span>
-                <i style={{ background: c.shown.color }} />
-                <span className="ec-name" title={`${table} ${c.shown.code} ${c.shown.name}`}>
-                  {table} {c.shown.code} <span className="stat">{c.shown.name}</span>
+        {colours.map((c) => {
+          const de = c.deltaE ?? 0;
+          return (
+            <div key={c.block} className="exp-colour">
+              <span className="ec-n">{c.block + 1}</span>
+              <i style={{ background: c.color }} />
+              <span className="ec-name" title={[c.brand, c.code, c.name].filter(Boolean).join(" ")}>
+                {[c.brand, c.code].filter(Boolean).join(" ")} <span className="stat">{c.name}</span>
+              </span>
+              {c.shown && !c.exact && (
+                <>
+                  <span className="stat">→</span>
+                  <i style={{ background: c.shown.color }} />
+                  <span className="ec-name" title={`${table} ${c.shown.code} ${c.shown.name}`}>
+                    {table} {c.shown.code} <span className="stat">{c.shown.name}</span>
+                  </span>
+                  <span
+                    className={`ec-de ${de > 10 ? "far" : ""}`}
+                    title={`Colour difference on machine screen: ΔE ${de.toFixed(1)} (${deltaLabel(de)}) — < 1 invisible, < 3 barely noticeable in thread, > 6 visibly different`}
+                  >
+                    ΔE {de.toFixed(0)}
+                  </span>
+                </>
+              )}
+              {c.exact && (
+                <span className="badge ok" title="Exact thread colour stored in the file">
+                  exact
                 </span>
-                <span className={`ec-de ${(c.deltaE ?? 0) > 10 ? "far" : ""}`}>ΔE {(c.deltaE ?? 0).toFixed(0)}</span>
-              </>
-            )}
-            {c.exact && <span className="badge ok">exact</span>}
-          </div>
-        ))}
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
 }
 
-/** Where the design sits in the machine file: its centre (the usual), or a
- *  chosen point (Ink/Stitch "origin" command) — e.g. the top-left corner. */
+/** Where the design sits in the machine file: its centre (the usual), or a chosen point — e.g. the top-left corner. */
 function OriginChoice() {
   const origin = useStore((s) => s.doc.options?.origin);
   const commit = useStore((s) => s.commit);
@@ -537,9 +571,13 @@ function OriginChoice() {
   };
   return (
     <>
-      <h4>Origin</h4>
+      <h4 title="Where the machine places the needle at the start of the design">Origin</h4>
       <div className="seg seg-full">
-        <button className={!origin ? "on" : ""} onClick={() => set(undefined)} title="The design is centred on the needle position (machine default)">
+        <button
+          className={!origin ? "on" : ""}
+          onClick={() => set(undefined)}
+          title="Centres the design on the needle start position (standard for most machines)"
+        >
           Centre
         </button>
         <button
@@ -548,17 +586,17 @@ function OriginChoice() {
             const c = corner();
             if (c) set(c);
           }}
-          title="A fixed point becomes the needle position: the top-left corner of the design, or the point set here (Ink/Stitch origin command)"
+          title="Sets a fixed needle start point — defaults to the design's top-left corner, or enter custom coordinates below"
         >
           Point
         </button>
       </div>
       {origin && (
         <div className="xp-origin">
-          <label className="ctx-field">
+          <label className="ctx-field" title="Horizontal needle start position in hoop coordinates (mm from left edge)">
             X <Num value={origin[0]} unit="mm" step={1} onChange={(v) => set([v, origin[1]])} />
           </label>
-          <label className="ctx-field">
+          <label className="ctx-field" title="Vertical needle start position in hoop coordinates (mm from top edge)">
             Y <Num value={origin[1]} unit="mm" step={1} onChange={(v) => set([origin[0], v])} />
           </label>
         </div>

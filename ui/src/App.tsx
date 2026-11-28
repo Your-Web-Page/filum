@@ -23,6 +23,7 @@ import { nodeToolKey } from "./lib/nodeActions";
 import { referenceKey } from "./lib/references";
 import { applyAccent } from "./lib/prefs";
 import { StatusHints } from "./components/StatusHints";
+import { TooltipHost } from "./components/TooltipHost";
 import type { Tool } from "./types";
 import { compoundSelection, joinSelection, releaseSelection } from "./lib/pathActions";
 import { averageSelectedNodes } from "./lib/nodeActions";
@@ -144,7 +145,11 @@ function useShortcuts() {
           const sg = selectedGradient();
           if (sg && is2D(sg.params.kind)) {
             if (!removeNodes(sg.group, s.gradNodes))
-              s.toast(sg.params.kind === "mesh" ? "The mesh border stays — select an inner node" : "A gradient keeps at least one colour point");
+              s.toast(
+                sg.params.kind === "mesh"
+                  ? "Mesh edge points define the grid boundary and can't be deleted — select an inner point instead"
+                  : "A gradient needs at least one colour point",
+              );
             return;
           }
         }
@@ -209,13 +214,31 @@ function ViewModes() {
   const finished = useStore((s) => s.finished);
   return (
     <div className="viewmodes" role="group" aria-label="View mode">
-      <button className={`icon-btn ${mode === "vector" ? "on" : ""}`} title="Vector view (1)" onClick={() => set("vector")}>
+      <button
+        className={`icon-btn ${mode === "vector" ? "on" : ""}`}
+        aria-label="Vector view"
+        aria-pressed={mode === "vector"}
+        title="Vector view (1) — clean shapes and outlines for drawing and editing"
+        onClick={() => set("vector")}
+      >
         <Spline size={15} />
       </button>
-      <button className={`icon-btn ${mode === "stitch" ? "on" : ""}`} title="Stitch view (2)" onClick={() => set("stitch")}>
+      <button
+        className={`icon-btn ${mode === "stitch" ? "on" : ""}`}
+        aria-label="Stitch view"
+        aria-pressed={mode === "stitch"}
+        title="Stitch view (2) — individual stitch paths, needle points and stitch direction"
+        onClick={() => set("stitch")}
+      >
         <StitchRunning size={15} />
       </button>
-      <button className={`icon-btn ${mode === "realistic" ? "on" : ""}`} title="Realistic view (3)" onClick={() => set("realistic")}>
+      <button
+        className={`icon-btn ${mode === "realistic" ? "on" : ""}`}
+        aria-label="Realistic view"
+        aria-pressed={mode === "realistic"}
+        title="Realistic view (3) — simulated thread sheen and fabric texture"
+        onClick={() => set("realistic")}
+      >
         <Box size={15} />
       </button>
       <span className="vsep" />
@@ -247,11 +270,11 @@ function EmptyHint() {
         </button>
         <button className="card" onClick={importFile}>
           <Upload size={18} />
-          <b>Import</b>Ink/Stitch SVG, PES, DST, JEF, EXP, VP3…
+          <b>Import</b>Open an SVG or embroidery file (PES, DST, JEF, EXP, VP3…).
         </button>
         <button className="card" onClick={() => useStore.getState().setTool("text")}>
           <Type size={18} />
-          <b>Lettering</b>Click to type: stitched embroidery fonts, TTF/OTF, arcs.
+          <b>Lettering</b>Add text with stitched embroidery fonts or regular fonts, straight or curved.
         </button>
         <button className="card" onClick={loadSample}>
           <Mountain size={18} />
@@ -267,14 +290,14 @@ function PlanningIndicator() {
   const err = useStore((s) => s.planError);
   if (err)
     return (
-      <div className="planning" style={{ color: "var(--accent)" }}>
-        Engine: {err}
+      <div className="planning error" role="alert" title="The stitch preview may be out of date — undo your last edit or check the Issues tab">
+        Could not update stitches: {err}
       </div>
     );
   if (!planning) return null;
   return (
-    <div className="planning">
-      <span className="dot-pulse" /> generating stitches…
+    <div className="planning" role="status" aria-live="polite">
+      <span className="dot-pulse" /> Generating stitches…
     </div>
   );
 }
@@ -325,6 +348,7 @@ export default function App() {
       <StatusHints />
       <Dialogs />
       <Toasts />
+      <TooltipHost />
     </div>
   );
 }

@@ -212,13 +212,16 @@ const LayerRow = memo(function LayerRow({
         onClick={(e) => e.stopPropagation()}
         onChange={(e) => ctl.check(rowKey, e.target.checked)}
         aria-label={`Select ${o.name}`}
+        title={sel ? `Remove ${o.name} from the selection` : `Add ${o.name} to the selection`}
       />
-      <span className="idx">{i + 1}</span>
+      <span className="idx" title={`Stitch order ${i + 1} of ${n} — 1 sews first, the top of the list sews last. Drag to reorder`}>
+        {i + 1}
+      </span>
       <Thumb o={o} color={color} />
       <span
         className="lname"
         onDoubleClick={() => (o.text ? s().set({ editingText: o.text.group }) : ctl.rename(rowKey))}
-        title={o.text ? "Lettering · double-click to edit the text" : o.name}
+        title={o.text ? "Lettering · double-click to edit the text" : `${o.name} · double-click to rename`}
       >
         {o.text ? (
           <>
@@ -246,7 +249,7 @@ const LayerRow = memo(function LayerRow({
       <LinkMark o={o} ctl={ctl} />
       <button
         className="mini"
-        title={`${o.visible ? `Hide ${o.name}` : `Show ${o.name}`} · Alt-click: show only this`}
+        title={`${o.visible ? `Hide ${o.name} (hidden objects aren't stitched)` : `Show ${o.name} on the canvas and in the stitch-out`} · Alt-click: show only this`}
         onClick={(e) => {
           e.stopPropagation();
           ctl.toggle(o, e.altKey);
@@ -256,7 +259,7 @@ const LayerRow = memo(function LayerRow({
       </button>
       <button
         className="mini"
-        title={`Move ${o.name} later in stitch order`}
+        title={i === n - 1 ? `${o.name} already stitches last (top of the list)` : `Move ${o.name} later in the stitch order (stitches on top)`}
         onClick={(e) => (e.stopPropagation(), s().moveInOrder(o.id, 1))}
         disabled={i === n - 1}
       >
@@ -264,7 +267,7 @@ const LayerRow = memo(function LayerRow({
       </button>
       <button
         className="mini"
-        title={`Move ${o.name} earlier in stitch order`}
+        title={i === 0 ? `${o.name} already stitches first (bottom of the list)` : `Move ${o.name} earlier in the stitch order (stitches underneath)`}
         onClick={(e) => (e.stopPropagation(), s().moveInOrder(o.id, -1))}
         disabled={i === 0}
       >
@@ -746,43 +749,67 @@ function ReferencesList() {
   return (
     <div className="refs">
       <div className="refs-head">
-        <span>References</span>
-        <button className="mini" title="Add a picture to trace (or drop / paste one on the canvas)" onClick={add}>
+        <span title="Reference pictures sit under the stitch layers for tracing and are never stitched">References</span>
+        <button className="mini" title="Add a picture to trace (or drop or paste one onto the canvas)" onClick={add}>
           <ImagePlus size={14} />
         </button>
       </div>
       {!refs.length && <div className="hint refs-empty">Drop or paste a picture on the canvas to trace over it.</div>}
-      {[...refs].reverse().map((r) => (
+      {[...refs].reverse().map((r, idx, list) => (
         <div
           key={r.id}
           className={`layer ref-row ${refEdit === r.id ? "sel" : ""} ${r.visible ? "" : "hidden-obj"}`}
           onDoubleClick={() => !r.locked && useStore.getState().set({ refEdit: r.id })}
-          title={r.locked ? r.name : `${r.name} · double-click to adjust`}
+          title={r.locked ? `${r.name} (locked)` : `${r.name} · double-click to adjust it on the canvas`}
         >
           <img className="thumb ref-thumb" src={r.src} alt="" />
           <span className="lname">{r.name}</span>
-          <span className="stat">{Math.round(r.opacity * 100)}%</span>
+          <span className="stat" title="Picture opacity">
+            {Math.round(r.opacity * 100)}%
+          </span>
           <button
             className="mini"
-            title={r.locked ? "Locked" : "Adjust on the canvas"}
+            title={
+              r.locked
+                ? "Unlock the picture first to adjust it on the canvas"
+                : refEdit === r.id
+                  ? "Finish adjusting on the canvas"
+                  : "Move, scale or rotate this picture on the canvas"
+            }
             disabled={r.locked}
             onClick={() => useStore.getState().set({ refEdit: refEdit === r.id ? null : r.id })}
           >
             <Move size={13} />
           </button>
-          <button className="mini" title={r.locked ? "Unlock" : "Lock"} onClick={() => updateReference(r.id, { locked: !r.locked })}>
+          <button
+            className="mini"
+            title={r.locked ? "Unlock the picture so it can be moved or scaled" : "Lock the picture in place so it isn't nudged while tracing"}
+            onClick={() => updateReference(r.id, { locked: !r.locked })}
+          >
             {r.locked ? <Lock size={13} /> : <Unlock size={13} />}
           </button>
-          <button className="mini" title={r.visible ? "Hide" : "Show"} onClick={() => updateReference(r.id, { visible: !r.visible })}>
+          <button
+            className="mini"
+            title={r.visible ? "Hide the reference picture" : "Show the reference picture"}
+            onClick={() => updateReference(r.id, { visible: !r.visible })}
+          >
             {r.visible ? <Eye size={14} /> : <EyeOff size={14} />}
           </button>
-          <button className="mini" title="Up (drawn later)" onClick={() => moveReference(r.id, 1)}>
+          <button
+            className="mini"
+            title={idx === 0 ? "Already above all other reference pictures" : "Bring the picture forward (drawn above other references)"}
+            onClick={() => moveReference(r.id, 1)}
+          >
             <ChevronUp size={14} />
           </button>
-          <button className="mini" title="Down (drawn earlier)" onClick={() => moveReference(r.id, -1)}>
+          <button
+            className="mini"
+            title={idx === list.length - 1 ? "Already behind all other reference pictures" : "Send the picture back (drawn behind other references)"}
+            onClick={() => moveReference(r.id, -1)}
+          >
             <ChevronDown size={14} />
           </button>
-          <button className="mini" title="Remove" onClick={() => removeReference(r.id)}>
+          <button className="mini" title="Remove the reference picture from this design" onClick={() => removeReference(r.id)}>
             <Trash2 size={13} />
           </button>
         </div>

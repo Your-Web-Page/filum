@@ -1,6 +1,5 @@
-// Shape checks (Ink/Stitch "Troubleshoot": fill and satin validation) and
-// cleanup of tiny objects (Ink/Stitch "Cleanup document"). Shared: the Issues
-// panel, the cleanup action and the export checks use them.
+// Shape checks (fill and satin validation) and cleanup of tiny objects.
+// Shared: the Issues panel, the cleanup action and the export checks use them.
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
@@ -65,36 +64,49 @@ export interface ShapeProblem {
   at?: Vec2;
 }
 
-/** Geometry problems of one object (Ink/Stitch's fill and satin validation). */
+/** Geometry problems of one object (fill and satin validation). */
 export function shapeProblems(o: DesignObject): ShapeProblem[] {
   const out: ShapeProblem[] = [];
   const st = o.stitch;
   if (st.type === "fill") {
     const closed = o.paths.filter((sp) => sp.closed && sp.nodes.length >= 3);
     if (!closed.length)
-      out.push({ level: "error", title: "Not a closed shape", detail: "A fill needs a closed outline — close the path or use a running stitch." });
-    else if (fillArea(o) < 0.05) out.push({ level: "error", title: "Invalid shape", detail: "The outline encloses no area." });
+      out.push({
+        level: "error",
+        title: "Not a closed shape",
+        detail: "A fill needs a closed outline — close it with the Node tool (A) or switch to a running stitch.",
+      });
+    else if (fillArea(o) < 0.05)
+      out.push({
+        level: "error",
+        title: "Empty fill shape",
+        detail: "The outline encloses no area — reshape it with the Node tool (A) or delete it.",
+      });
     for (const sp of closed) {
       const x = selfCrossing(sp);
       if (x) {
         out.push({
           level: "warning",
           title: "Border crosses itself",
-          detail: "Parts of the shape may be left out or sewn twice — untangle the outline (Path ▸ Shape builder can split it).",
+          detail: "Parts of the shape may be left out or sewn twice — untangle the outline with the Node tool (A), or split it with Path ▸ Shape builder.",
           at: x,
         });
         break;
       }
     }
     if (st.method === "guided" && !st.guide)
-      out.push({ level: "warning", title: "Guided fill without a guide line", detail: "Draw a guide line, or the rows fall back to straight ones." });
+      out.push({
+        level: "warning",
+        title: "Guided fill without a guide line",
+        detail: "Draw a guide line with the Stitch direction tool (D), otherwise the rows fall back to straight lines.",
+      });
     if (st.method === "cross") {
       const cell = st.crossSize ?? 2.5;
       if (fillArea(o) < cell * cell * 0.5)
         out.push({
           level: "warning",
           title: "Shape too small for its crosses",
-          detail: `Smaller than half a ${cell} mm cell — no cross fits. Use a smaller cell.`,
+          detail: `Smaller than half a ${cell} mm cell — no cross fits. Use a smaller cell size.`,
         });
     }
   }
@@ -116,14 +128,15 @@ export function shapeProblems(o: DesignObject): ShapeProblem[] {
         out.push({
           level: "warning",
           title: "Rung misses a rail",
-          detail: "A rung that doesn't cross both rails is ignored — lengthen it across the column.",
+          detail: "A direction guide (rung) must cross both outer edges (rails) or it is ignored — drag its ends across the column with the Node tool (A).",
           at: dangling.nodes[0].p,
         });
       if (!rungs.length && !st.guides?.length && r0.nodes.length !== r1.nodes.length)
         out.push({
           level: "info",
           title: "Rails with unequal points",
-          detail: "The rails pair up by length only. Add direction guides (D) to control the stitch angle.",
+          detail:
+            "The two outer edges (rails) have different point counts and pair up by length only. Add direction guides with the Stitch direction tool (D) to control the stitch angle.",
         });
     }
   }

@@ -1,7 +1,7 @@
-// Rebuild shapes from stitches (Ink/Stitch "Outline"): the stitches of the
-// selected objects — typically the colour blocks of an imported machine file —
-// are thickened until neighbouring rows merge, shrunk back, cleaned of small
-// bits and smoothed into paths that can be stitched again as fills.
+// Rebuild shapes from stitches: the stitches of the selected objects —
+// typically the colour blocks of an imported stitch file — are thickened until
+// neighbouring rows merge, shrunk back, cleaned of small bits and smoothed
+// into editable paths that can be stitched again as fills or outlines.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { engine } from "../engine/client";
@@ -13,7 +13,7 @@ import "../output.css";
 import { loadMerged, safeSetItem } from "../lib/storage";
 import { planBounds } from "../lib/planBounds";
 
-/** Ink/Stitch's outline options (mm, threshold mm²). */
+/** Rebuild outline options (mm, threshold mm²). */
 interface OutlineParams {
   buffer: number;
   inset: number;
@@ -25,14 +25,19 @@ const PRESETS: { id: string; label: string; hint: string; p: OutlineParams }[] =
   {
     id: "fill",
     label: "Filled areas",
-    hint: "Merges the rows of fills and satins (rows up to 0.6 mm apart) into solid shapes",
+    hint: "Merges solid fill and satin rows (up to 0.6 mm apart) into clean closed shapes",
     p: { buffer: 0.3, inset: 0.3, smoothness: 0.3, threshold: 10 },
   },
-  { id: "open", label: "Open fills", hint: "Light fills and wide rows (up to 1.2 mm apart)", p: { buffer: 0.6, inset: 0.6, smoothness: 0.4, threshold: 10 } },
+  {
+    id: "open",
+    label: "Open fills",
+    hint: "Bridges wider gaps in light or open fills (rows up to 1.2 mm apart)",
+    p: { buffer: 0.6, inset: 0.6, smoothness: 0.4, threshold: 10 },
+  },
   {
     id: "loops",
     label: "Closed lines",
-    hint: "Ink/Stitch's defaults: only closed loops of stitches make shapes (outlines, running stitch)",
+    hint: "Traces only closed stitch loops (running-stitch outlines) without merging neighbouring rows",
     p: { buffer: 0.001, inset: 0, smoothness: 0.3, threshold: 10 },
   },
 ];
@@ -46,13 +51,21 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
   const [keep, setKeep] = useState(false);
   const [as, setAs] = useState<"fill" | "running">("fill");
   const [result, setResult] = useState<{ id: string; paths: SubPath[] }[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLCanvasElement>(null);
   const plan = useStore((s) => s.plan);
 
   useEffect(() => {
+    if (!objects.length) {
+      setResult(null);
+      setError(null);
+      setBusy(false);
+      return;
+    }
     let live = true;
     setBusy(true);
+    setError(null);
     const t = setTimeout(() => {
       engine
         .stitchOutline(
@@ -60,8 +73,16 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
           objects.map((o) => o.id),
           p,
         )
-        .then((r) => live && setResult(r))
-        .catch(() => live && setResult([]))
+        .then((r) => {
+          if (!live) return;
+          setResult(r);
+          setError(null);
+        })
+        .catch(() => {
+          if (!live) return;
+          setResult(null);
+          setError("Could not trace shapes — try adjusting the settings or re-selecting objects");
+        })
         .finally(() => live && setBusy(false));
     }, 200);
     return () => {
@@ -173,18 +194,33 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <span className="stat">
+          <span className={`stat${error ? " warn" : ""}`}>
             {busy
-              ? "Working…"
-              : result
-                ? `${shapes} shape${shapes === 1 ? "" : "s"}${empty ? ` · ${empty} object${empty === 1 ? "" : "s"} gave none — try a larger buffer` : ""}`
-                : ""}
+              ? "Tracing shapes…"
+              : error
+                ? error
+                : result
+                  ? `${shapes} shape${shapes === 1 ? "" : "s"}${empty ? ` · ${empty} object${empty === 1 ? "" : "s"} gave none — try a larger buffer` : ""}`
+                  : ""}
           </span>
           <div className="spacer" />
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!shapes} onClick={apply}>
+          <button
+            className="btn primary"
+            disabled={!shapes || busy}
+            title={
+              !objects.length
+                ? "Select stitched objects first"
+                : !shapes
+                  ? "No shapes found — try adjusting Buffer or Threshold"
+                  : keep
+                    ? "Add rebuilt shapes to the design"
+                    : "Replace the selected objects with the rebuilt shapes"
+            }
+            onClick={apply}
+          >
             {keep ? "Add shapes" : "Replace with shapes"}
           </button>
         </>
@@ -193,9 +229,12 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
       <div className="rb">
         <div>
           <p className="hint" style={{ marginTop: 0 }}>
-            Turns stitches back into shapes (Ink/Stitch Outline) — for designs from a machine file, so they can be re-stitched, resized or given new fills.
+            Turns individual stitches back into editable shapes — ideal for an imported stitch file (DST, PES, JEF…) so you can resize it cleanly, adjust
+            density or choose new fills.
           </p>
-          {!objects.length && <p className="hint">Select the objects to rebuild (e.g. the colours of an imported DST).</p>}
+          {!objects.length && (
+            <p className="hint warn">Select the objects to rebuild first (for example, the colour blocks of an imported stitch file — DST, PES, JEF…).</p>
+          )}
           <div className="chips" style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 8 }}>
             {PRESETS.map((x) => (
               <button key={x.id} className={`chip ${x.p.buffer === p.buffer && x.p.inset === p.inset ? "on" : ""}`} title={x.hint} onClick={() => set(x.p)}>
@@ -205,32 +244,35 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
           </div>
           <Row
             label="Buffer"
-            title="Thicken the stitch lines by this much (Ink/Stitch buffer): half the row spacing or more merges the rows of a fill into one shape"
+            title="Expands each stitch line outwards by this distance — set to at least half the row spacing to merge neighbouring fill rows into one solid shape"
           >
             <Num value={p.buffer} unit="mm" step={0.05} min={0.001} max={2} digits={3} onChange={(v) => set({ buffer: v })} />
           </Row>
-          <Row label="Inset" title="Shrink the shapes back (Ink/Stitch inset) — usually as much as the buffer, so the shapes keep their size">
+          <Row label="Inset" title="Shrinks the merged outline back inwards — usually set equal to Buffer so the rebuilt shape keeps its original size">
             <Num value={p.inset} unit="mm" step={0.05} min={0} max={5} digits={3} onChange={(v) => set({ inset: v })} />
           </Row>
-          <Row label="Smoothness" title="How far the smooth outline may leave the stitches (Ink/Stitch smoothness): more gives simpler, rounder paths">
+          <Row
+            label="Smoothness"
+            title="How far the rebuilt outline may simplify away from individual stitch points — higher gives cleaner, rounder curves with fewer nodes"
+          >
             <Num value={p.smoothness} unit="mm" step={0.05} min={0.01} max={5} onChange={(v) => set({ smoothness: v })} />
           </Row>
-          <Row label="Threshold" title="Leave out shapes and holes smaller than this area (Ink/Stitch threshold)">
+          <Row label="Threshold" title="Drops tiny stray shapes and holes smaller than this area so thread knots or trim stubs don't become objects">
             <Num value={p.threshold} unit="mm²" step={1} min={0} max={100} onChange={(v) => set({ threshold: v })} />
           </Row>
-          <Row label="Stitch as" title="What the new shapes are stitched as">
+          <Row label="Stitch as" title="Choose how the rebuilt shapes will be stitched">
             <Seg
               value={as}
               options={
                 [
-                  ["fill", "Fill", "Fill stitch (a fill keeps its settings)"],
-                  ["running", "Outline", "A running stitch along the outlines"],
+                  ["fill", "Fill", "Stitch rebuilt shapes as fills (existing fills keep their current settings)"],
+                  ["running", "Outline", "Stitch rebuilt shapes as single running-stitch outlines"],
                 ] as const
               }
               onChange={(v) => setAs(v)}
             />
           </Row>
-          <Row label="Keep original" title="Add the shapes and keep the stitched objects (Ink/Stitch keep original)">
+          <Row label="Keep original" title="Add the rebuilt shapes alongside the original stitched objects instead of replacing them">
             <Toggle on={keep} onChange={setKeep} />
           </Row>
         </div>

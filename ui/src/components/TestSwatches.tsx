@@ -1,6 +1,6 @@
-// Test swatches (Ink/Stitch "Generate test swatches"): the selected object
-// copied in a grid with one stitch setting stepped from copy to copy, each
-// copy named after its value — sew once, pick the best.
+// Test swatches: copy the selected object into a grid with one stitch setting
+// stepped from copy to copy, each copy named after its value — sew once, pick
+// the best.
 
 import { useMemo, useState } from "react";
 import { objectBoundsCached, transformObject, translateMat, uid } from "../lib/geometry";
@@ -12,26 +12,114 @@ import { Dialog, Num, Row } from "./ui";
  * Numeric stitch settings worth stepping, by stitch type. `scale`: shown
  * (and stepped) as the stored value times this (fractions as %).
  */
-type Param = { key: string; label: string; step: number; unit: string; scale?: number };
+interface Param {
+  key: string;
+  label: string;
+  step: number;
+  unit: string;
+  scale?: number;
+  min?: number;
+  desc: string;
+}
 const PARAMS: Record<string, Param[]> = {
   running: [
-    { key: "length", label: "Stitch length", step: 0.5, unit: "mm" },
-    { key: "beanRepeats", label: "Bean repeats", step: 2, unit: "" },
+    {
+      key: "length",
+      label: "Stitch length",
+      step: 0.5,
+      unit: "mm",
+      min: 0.5,
+      desc: "Length of each running stitch — shorter hugs tight curves cleanly, longer sews faster with a softer look.",
+    },
+    {
+      key: "beanRepeats",
+      label: "Bean repeats",
+      step: 2,
+      unit: "",
+      min: 0,
+      desc: "Extra back-and-forth passes per step for bold lines (0 = single line, 2 = triple stitch, 4 = heavy five-pass line).",
+    },
   ],
   satin: [
-    { key: "spacing", label: "Spacing (density)", step: 0.05, unit: "mm" },
-    { key: "pullComp", label: "Pull compensation", step: 0.1, unit: "mm" },
-    { key: "width", label: "Width", step: 0.5, unit: "mm" },
-    { key: "shortStitchInset", label: "Short stitch", step: 10, unit: "%", scale: 100 },
+    {
+      key: "spacing",
+      label: "Spacing (density)",
+      step: 0.05,
+      unit: "mm",
+      min: 0.1,
+      desc: "Distance between zigzag rows — smaller is denser and covers more fabric, larger is lighter and softer.",
+    },
+    {
+      key: "pullComp",
+      label: "Pull compensation",
+      step: 0.1,
+      unit: "mm",
+      min: -2,
+      desc: "Stitches the column slightly wider to counter thread tension pulling the fabric inwards.",
+    },
+    {
+      key: "width",
+      label: "Width",
+      step: 0.5,
+      unit: "mm",
+      min: 0.5,
+      desc: "Width of the satin column in millimetres — over ~7 mm stitches may snag unless split.",
+    },
+    {
+      key: "shortStitchInset",
+      label: "Short stitch",
+      step: 10,
+      unit: "%",
+      scale: 100,
+      min: 0,
+      desc: "How far alternating stitches pull back on tight inside curves to avoid bunching (0% = off, 50% = half width).",
+    },
   ],
   fill: [
-    { key: "rowSpacing", label: "Row spacing (density)", step: 0.05, unit: "mm" },
-    { key: "pullComp", label: "Pull compensation", step: 0.1, unit: "mm" },
-    { key: "angle", label: "Angle", step: 15, unit: "°" },
-    { key: "maxStitchLength", label: "Stitch length", step: 0.5, unit: "mm" },
-    { key: "underlaySpacing", label: "Underlay spacing", step: 0.25, unit: "mm" },
+    {
+      key: "rowSpacing",
+      label: "Row spacing (density)",
+      step: 0.05,
+      unit: "mm",
+      min: 0.1,
+      desc: "Distance between fill rows — smaller is denser and covers more fabric, larger is lighter with fewer stitches.",
+    },
+    {
+      key: "pullComp",
+      label: "Pull compensation",
+      step: 0.1,
+      unit: "mm",
+      min: -2,
+      desc: "Stitches the shape slightly wider to counter thread tension pulling the fabric inwards.",
+    },
+    {
+      key: "angle",
+      label: "Angle",
+      step: 15,
+      unit: "°",
+      min: -180,
+      desc: "Direction of the stitch rows in degrees — changes how light catches the thread sheen and how the fabric pulls.",
+    },
+    {
+      key: "maxStitchLength",
+      label: "Stitch length",
+      step: 0.5,
+      unit: "mm",
+      min: 0.5,
+      desc: "Maximum length of individual fill stitches — shorter is tighter and flatter, longer adds sheen.",
+    },
+    {
+      key: "underlaySpacing",
+      label: "Underlay spacing",
+      step: 0.25,
+      unit: "mm",
+      min: 0.2,
+      desc: "Spacing between foundation underlay rows sewn first — smaller adds stability on stretchy or textured fabric.",
+    },
   ],
 };
+
+const fmtVal = (v: number, unit: string) => (!unit ? `${v}` : unit === "°" || unit === "%" ? `${v}${unit}` : `${v} ${unit}`);
 
 export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
   const doc = useStore((s) => s.doc);
@@ -53,19 +141,28 @@ export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
   const [gap, setGap] = useState(5);
   const from = start ?? cur;
   const step = inc ?? p?.step ?? 0.1;
-  const values = useMemo(() => Array.from({ length: cols * rows }, (_, i) => +(from + i * step).toFixed(4)), [from, step, cols, rows]);
+  const values = useMemo(
+    () =>
+      Array.from({ length: cols * rows }, (_, i) => {
+        const raw = +(from + i * step).toFixed(4);
+        return p?.min != null ? Math.max(p.min, raw) : raw;
+      }),
+    [from, step, cols, rows, p?.min],
+  );
+  const bounds = o ? objectBoundsCached(o) : null;
+  const gridW = bounds ? cols * bounds.w + Math.max(0, cols - 1) * gap : 0;
+  const gridH = bounds ? rows * bounds.h + Math.max(0, rows - 1) * gap : 0;
+  const tooBig = bounds ? gridW > doc.hoop.width + 0.05 || gridH > doc.hoop.height + 0.05 : false;
   const make = () => {
-    if (!o || !p) return;
-    const b = objectBoundsCached(o);
-    if (!b) return;
+    if (!o || !p || !bounds) return;
     const copies: DesignObject[] = values.map((v, i) => {
-      const dx = (i % cols) * (b.w + gap);
-      const dy = Math.floor(i / cols) * (b.h + gap);
+      const dx = (i % cols) * (bounds.w + gap);
+      const dy = Math.floor(i / cols) * (bounds.h + gap);
       const moved = transformObject(o, translateMat(dx, dy));
       return {
         ...moved,
         id: uid(),
-        name: `${o.name} · ${p.label.toLowerCase()} ${v}${p.unit}`,
+        name: `${o.name} · ${p.label.toLowerCase()} ${fmtVal(v, p.unit)}`,
         stitch: { ...o.stitch, [p.key]: +(v / scale).toFixed(6) } as DesignObject["stitch"],
       };
     });
@@ -73,9 +170,14 @@ export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
     // the swatches take the original's place in the sewing order
     s.commit((d) => ({ ...d, objects: d.objects.flatMap((x) => (x.id === o.id ? copies : [x])) }));
     s.select(copies.map((c) => c.id));
-    s.toast(`${copies.length} swatches: ${p.label.toLowerCase()} ${values[0]}–${values[values.length - 1]}${p.unit}`);
+    s.toast(`${copies.length} swatches: ${p.label.toLowerCase()} ${values[0]}–${fmtVal(values[values.length - 1], p.unit)}`, "success");
     onClose();
   };
+  const makeTitle = !o
+    ? "Select a running stitch, satin or fill object on the canvas first"
+    : !p
+      ? `Objects with ${o.stitch.type} stitches don't support test swatches — select a running stitch, satin or fill`
+      : `Replaces “${o.name}” with ${cols * rows} test swatches (Undo restores the original)`;
   return (
     <Dialog
       title="Test swatches"
@@ -85,20 +187,25 @@ export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!o || !p} onClick={make}>
-            Make {cols * rows} swatches
+          <button className="btn primary" disabled={!o || !p} title={makeTitle} onClick={make}>
+            Make {cols * rows} swatch{cols * rows === 1 ? "" : "es"}
           </button>
         </>
       }
     >
-      {!o || !p ? (
-        <p className="hint">Select a running stitch, satin or fill to make swatches of.</p>
+      {!o ? (
+        <p className="hint">Select a running stitch, satin or fill object on the canvas to build a grid of test swatches.</p>
+      ) : !p ? (
+        <p className="hint">
+          “{o.name}” uses {o.stitch.type} stitches, which don't support automatic test swatches. Select a running stitch, satin or fill object instead.
+        </p>
       ) : (
         <>
           <p className="hint">
-            Copies of “{o.name}” in a grid, one setting stepped from copy to copy and named after its value — sew them once and keep the best.
+            Copies “{o.name}” into a grid, stepping one setting from copy to copy and naming each swatch after its value — sew once and keep the best. Replaces
+            the selected object (Undo restores it).
           </p>
-          <Row label="Setting">
+          <Row label="Setting" title="Which stitch parameter to step across the test swatches">
             <select className="select" style={{ width: "100%" }} value={p.key} onChange={(e) => (setKey(e.target.value), setStart(null), setInc(null))}>
               {params.map((x) => (
                 <option key={x.key} value={x.key}>
@@ -107,25 +214,48 @@ export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
               ))}
             </select>
           </Row>
-          <Row label="From · step">
+          <p className="hint" style={{ margin: "2px 0 4px" }}>
+            {p.desc}
+          </p>
+          <Row label="From · Step" title="Starting value for the first swatch and the step added for each following swatch">
             <span className="dz-inline">
-              <Num value={from} step={p.step} unit={p.unit} onChange={setStart} />
-              <Num value={step} step={p.step / 2} unit={p.unit} onChange={setInc} />
+              <span className="stat">From</span>
+              <span title={`Starting ${p.label.toLowerCase()} for the first swatch`}>
+                <Num value={from} step={p.step} min={p.min} unit={p.unit} onChange={setStart} />
+              </span>
+              <span className="stat">Step</span>
+              <span title={`Amount added to ${p.label.toLowerCase()} between swatches (use a negative step to count down)`}>
+                <Num value={step} step={p.step / 2} unit={p.unit} onChange={setInc} />
+              </span>
             </span>
           </Row>
-          <Row label="Grid">
+          <Row label="Columns × Rows" title="Number of swatches across (columns) and down (rows)">
             <span className="dz-inline">
-              <Num value={cols} step={1} min={1} max={10} digits={0} onChange={(v) => setCols(Math.round(v))} />
+              <span title="Number of swatches across (columns)">
+                <Num value={cols} step={1} min={1} max={10} digits={0} onChange={(v) => setCols(Math.max(1, Math.round(v)))} />
+              </span>
               <span className="stat">×</span>
-              <Num value={rows} step={1} min={1} max={10} digits={0} onChange={(v) => setRows(Math.round(v))} />
-              <Num value={gap} step={1} min={0} max={50} unit="mm" onChange={setGap} />
+              <span title="Number of swatches down (rows)">
+                <Num value={rows} step={1} min={1} max={10} digits={0} onChange={(v) => setRows(Math.max(1, Math.round(v)))} />
+              </span>
             </span>
+          </Row>
+          <Row label="Gap" title="Empty space left between neighbouring swatches in millimetres">
+            <Num value={gap} step={1} min={0} max={50} unit="mm" onChange={setGap} />
           </Row>
           <p className="hint">
             Values: {values.slice(0, 8).join(", ")}
-            {values.length > 8 ? " …" : ""}
-            {p.unit && ` ${p.unit}`}
+            {values.length > 8 ? "…" : ""}
+            {p.unit && (p.unit === "°" || p.unit === "%" ? p.unit : ` ${p.unit}`)}
           </p>
+          {bounds && (
+            <p className={`hint ${tooBig ? "warn" : ""}`}>
+              Grid size: {gridW.toFixed(1)} × {gridH.toFixed(1)} mm
+              {tooBig
+                ? ` — exceeds the ${doc.hoop.width.toFixed(0)} × ${doc.hoop.height.toFixed(0)} mm hoop. Reduce columns, rows or gap, or pick a larger hoop.`
+                : ` (fits inside the ${doc.hoop.width.toFixed(0)} × ${doc.hoop.height.toFixed(0)} mm hoop).`}
+            </p>
+          )}
         </>
       )}
     </Dialog>

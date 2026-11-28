@@ -104,8 +104,8 @@ export function FitStrip({ onPick, active }: { onPick?: (threadId: string) => vo
     <div className={`fit-strip ${showNeeds ? "two" : ""}`}>
       {showNeeds && (
         <div className="fs-labels">
-          <span>Sewn</span>
-          <span>Needs</span>
+          <span title="The actual thread spool stitched in each colour block">Sewn</span>
+          <span title="Original design colours mapped onto each spool — multiple swatches share one spool">Needs</span>
         </div>
       )}
       <div className="fs-blocks">
@@ -117,7 +117,7 @@ export function FitStrip({ onPick, active }: { onPick?: (threadId: string) => vo
                 type="button"
                 className="fs-spool"
                 style={{ background: b.thread.color, color: inkOn(b.thread.color) }}
-                title={`${b.index + 1}. ${threadTitle(b.thread)}\n${b.stitches.toLocaleString()} stitches · ${b.metres.toFixed(1)} m${b.needs.length > 1 ? `\n${b.needs.length} threads on this spool` : ""}`}
+                title={`${b.index + 1}. ${threadTitle(b.thread)}\n${b.stitches.toLocaleString()} stitches · ${b.metres.toFixed(1)} m${b.needs.length > 1 ? `\n${b.needs.length} threads sharing this spool` : ""}`}
                 onClick={() => b.threadId && onPick?.(b.threadId)}
               >
                 {b.index + 1}
@@ -136,7 +136,7 @@ export function FitStrip({ onPick, active }: { onPick?: (threadId: string) => vo
                       key={i}
                       className={`${n.threadId === active ? "on" : ""} ${n.d > 6 ? "far" : ""}`}
                       style={{ flexGrow: n.stitches, background: n.need.color }}
-                      title={`Needs ${[n.need.name, n.need.brand, n.need.code].filter(Boolean).join(" ")} ${n.need.color.toUpperCase()}\nSewn with ${threadTitle(b.thread)} · ΔE ${n.d.toFixed(1)} (${deltaLabel(n.d)})`}
+                      title={`Original colour: ${[n.need.name, n.need.brand, n.need.code].filter(Boolean).join(" ")} ${n.need.color.toUpperCase()}\nSewn with ${threadTitle(b.thread)} · ΔE ${n.d.toFixed(1)} (${deltaLabel(n.d)})`}
                       onClick={() => onPick?.(n.threadId)}
                     />
                   ))}
@@ -163,6 +163,7 @@ function ThreadRow({
   need,
   shared,
   locked,
+  defaultWeight,
 }: {
   locked?: boolean;
   matchLabel?: string;
@@ -178,6 +179,7 @@ function ThreadRow({
   match: (ChartEntry & { d: number }) | null;
   others: Thread[];
   onSelect: () => void;
+  defaultWeight: number;
 }) {
   const colorRef = useRef<HTMLInputElement>(null);
   // the thread when its colour editing began: brand and code come back if the colour does
@@ -188,13 +190,16 @@ function ThreadRow({
   useEffect(() => setHex(t.color.toUpperCase()), [t.color]);
   const used = usage.objects > 0;
   const exact = match && match.d < 0.5 && (t.code === match.code || !t.code);
+  const swatchTitle = usage.blocks.length
+    ? `Click to edit colour\nSewn in colour block${usage.blocks.length === 1 ? "" : "s"} ${usage.blocks.join(", ")}`
+    : "Click to edit colour (not used by any object yet)";
   return (
     <div className={`tm-row ${selected ? "on" : ""}`} onClick={onSelect}>
       <button
         type="button"
         className="tm-swatch"
         style={{ background: t.color, color: inkOn(t.color) }}
-        title="Edit colour"
+        title={swatchTitle}
         onClick={(e) => {
           e.stopPropagation();
           onSelect();
@@ -226,7 +231,7 @@ function ThreadRow({
           <select
             className="input tm-weight"
             value={t.weight ?? ""}
-            title="Thread weight — a heavier or finer thread than the design's gets its own spacing and counts by its thickness in the density map"
+            title={`Thread weight override — “wt” uses the design's ${defaultWeight} wt from Design ▸ Fabric & thread; choosing another weight adjusts spacing and density-map thickness for this colour`}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => updateThread(t.id, { weight: e.target.value ? Number(e.target.value) : undefined })}
           >
@@ -257,6 +262,7 @@ function ThreadRow({
             className="input mono tm-hex"
             value={hex}
             spellCheck={false}
+            title="Hex colour code (#RRGGBB)"
             onChange={(e) => setHex(e.target.value)}
             onBlur={() => {
               const h = normHex(hex);
@@ -298,7 +304,10 @@ function ThreadRow({
           <span className="tm-fit" title={`Originally ${[need.name, need.brand, need.code].filter(Boolean).join(" ")} ${need.color.toUpperCase()}`}>
             <i style={{ background: need.color }} />
             <span className="stat">→</span>
-            <b className={`q-${qualityOf(deltaE(lab(need.color), lab(t.color)))}`} title={`${qualityOf(deltaE(lab(need.color), lab(t.color)))} match`}>
+            <b
+              className={`q-${qualityOf(deltaE(lab(need.color), lab(t.color)))}`}
+              title={`Colour difference ΔE ${deltaE(lab(need.color), lab(t.color)).toFixed(1)} (${qualityOf(deltaE(lab(need.color), lab(t.color)))} match — < 1 invisible, < 3 barely noticeable)`}
+            >
               ΔE {deltaE(lab(need.color), lab(t.color)).toFixed(1)}
             </b>
             {!!shared && (
@@ -309,7 +318,7 @@ function ThreadRow({
             <button
               type="button"
               className="icon-btn"
-              title="Back to the original colour"
+              title="Revert this thread to its original colour"
               onClick={(e) => {
                 e.stopPropagation();
                 revertFit([t.id]);
@@ -321,7 +330,7 @@ function ThreadRow({
         ) : (
           match &&
           (exact ? (
-            <span className="badge ok" title={`${match.brand} ${match.code}`}>
+            <span className="badge ok" title={`Exact match: ${match.brand} ${match.code}`}>
               {matchLabel} ✓
             </span>
           ) : (
@@ -344,7 +353,7 @@ function ThreadRow({
         <button
           type="button"
           className={`icon-btn ${locked ? "on" : ""}`}
-          title={locked ? "Locked: fitting keeps this spool — click to unlock" : "Lock: fitting keeps this spool"}
+          title={locked ? "Locked — Fit all keeps this spool (click to unlock)" : "Lock — keep this spool unchanged when running Fit all"}
           onClick={() => toggleLock(t.id)}
         >
           {locked ? <Lock size={13} /> : <Unlock size={13} />}
@@ -352,7 +361,7 @@ function ThreadRow({
         <button
           type="button"
           className="icon-btn"
-          title="Select its objects"
+          title={used ? `Select all ${usage.objects} object${usage.objects === 1 ? "" : "s"} using this thread` : "Unused thread — no objects use this colour"}
           disabled={!used}
           onClick={() => {
             const s = useStore.getState();
@@ -362,19 +371,44 @@ function ThreadRow({
         >
           <Crosshair size={14} />
         </button>
-        <button type="button" className="icon-btn" title="Move up" disabled={index === 0} onClick={() => moveThread(t.id, -1)}>
+        <button
+          type="button"
+          className="icon-btn"
+          title={
+            index === 0
+              ? "Already at the top of the thread list"
+              : "Move up in the thread list (changes palette order only — use Layers or Optimise stitch order to change sewing order)"
+          }
+          disabled={index === 0}
+          onClick={() => moveThread(t.id, -1)}
+        >
           <ChevronUp size={14} />
         </button>
-        <button type="button" className="icon-btn" title="Move down" disabled={index === count - 1} onClick={() => moveThread(t.id, 1)}>
+        <button
+          type="button"
+          className="icon-btn"
+          title={
+            index === count - 1
+              ? "Already at the bottom of the thread list"
+              : "Move down in the thread list (changes palette order only — use Layers or Optimise stitch order to change sewing order)"
+          }
+          disabled={index === count - 1}
+          onClick={() => moveThread(t.id, 1)}
+        >
           <ChevronDown size={14} />
         </button>
-        <button type="button" className="icon-btn" title="Duplicate" onClick={() => duplicateThread(t.id)}>
+        <button
+          type="button"
+          className="icon-btn"
+          title="Duplicate this thread as a separate entry in the design palette"
+          onClick={() => duplicateThread(t.id)}
+        >
           <Copy size={14} />
         </button>
         <select
           className="select tm-merge"
           value=""
-          title="Merge into another thread: its objects take that thread"
+          title={!others.length ? "Add another thread before merging" : "Merge into another thread — all objects using this thread switch to the chosen thread"}
           disabled={!others.length}
           onChange={(e) => e.target.value && mergeThreads([t.id], e.target.value)}
         >
@@ -388,7 +422,7 @@ function ThreadRow({
         <button
           type="button"
           className="icon-btn"
-          title={used ? "In use: merge it into another thread instead" : "Delete"}
+          title={used ? "Cannot delete while in use — merge it into another thread instead" : "Delete this unused thread"}
           disabled={used}
           onClick={() => deleteThread(t.id)}
         >
@@ -419,6 +453,10 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
     for (const t of mine.filter(hit)) by.set(t.brand || "Other", [...(by.get(t.brand || "Other") ?? []), t]);
     return [...by].sort((a, b) => a[0].localeCompare(b[0]));
   }, [mine, q]);
+  const doImportMine = async () => {
+    const n = await importMyThreads();
+    if (n > 0) toast(`Added ${n} spool${n === 1 ? "" : "s"} to My threads`, "success");
+  };
   return (
     <div className="mine">
       <div className="mine-head">
@@ -433,24 +471,29 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
         <div className="spacer" />
         <button
           className="icon-btn"
-          title="Add the design's threads to My threads"
+          title={!doc.threads.length ? "No threads in this design to add" : "Add all threads from this design to My threads"}
           disabled={!doc.threads.length}
           onClick={() => {
             const n = addDesignThreadsToMine();
-            toast(n ? `Added ${n} thread${n === 1 ? "" : "s"} to My threads` : "They are all in My threads already");
+            toast(n ? `Added ${n} thread${n === 1 ? "" : "s"} to My threads` : "All design threads are already in My threads");
           }}
         >
           <Spool size={14} />
         </button>
-        <button className="icon-btn" title="Import spools from a .gpl palette" onClick={async () => toast(`Added ${await importMyThreads()} spools`)}>
+        <button className="icon-btn" title="Import spools into My threads from a Thread palette (.gpl) file" onClick={doImportMine}>
           <Upload size={14} />
         </button>
-        <button className="icon-btn" title="Export My threads as a .gpl palette" disabled={!mine.length} onClick={() => exportMyThreads()}>
+        <button
+          className="icon-btn"
+          title={!mine.length ? "Add spools to My threads before exporting" : "Export My threads as a Thread palette (.gpl) file"}
+          disabled={!mine.length}
+          onClick={() => exportMyThreads()}
+        >
           <Download size={14} />
         </button>
         <button
           className="icon-btn"
-          title="Remove every spool from My threads"
+          title={!mine.length ? "My threads is already empty" : "Remove every spool from My threads"}
           disabled={!mine.length}
           onClick={() => window.confirm(`Remove all ${mine.length} spools from My threads?`) && clearMyThreads()}
         >
@@ -460,7 +503,7 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
 
       {mode === "add" ? (
         <>
-          <p className="hint">Click the colours you own — they get a check mark; click again to take them out. Search by code or name.</p>
+          <p className="hint">Click the colours you own — they get a check mark; click again to remove them. Search by code or name.</p>
           <ChartBrowser
             markOwned
             near={selected?.color}
@@ -476,11 +519,19 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
             <button className="btn sm primary" onClick={() => setMode("add")}>
               <ListPlus size={13} /> Add from charts
             </button>
-            <button className="btn sm" disabled={!doc.threads.length} onClick={() => addDesignThreadsToMine()}>
+            <button
+              className="btn sm"
+              disabled={!doc.threads.length}
+              title={!doc.threads.length ? "No threads in this design yet" : "Add all threads from this design into My threads"}
+              onClick={() => {
+                const n = addDesignThreadsToMine();
+                toast(n ? `Added ${n} thread${n === 1 ? "" : "s"} to My threads` : "All design threads are already in My threads");
+              }}
+            >
               Add the design's threads
             </button>
-            <button className="btn sm" onClick={() => importMyThreads()}>
-              Import .gpl
+            <button className="btn sm" title="Import spools from a Thread palette (.gpl) file" onClick={doImportMine}>
+              Import palette (.gpl)
             </button>
           </div>
         </div>
@@ -488,13 +539,18 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
         <>
           {selected && closest.length > 0 && (
             <div className="chart-near">
-              <span className="chart-cap">Closest for {selected.name}</span>
+              <span
+                className="chart-cap"
+                title="Closest spools in My threads by colour difference (ΔE): < 1 invisible, < 3 barely noticeable in thread, > 6 visibly different"
+              >
+                Closest for {selected.name}
+              </span>
               {closest.map((e) => (
                 <button
                   key={ownedKey(e)}
                   type="button"
                   className="chart-near-item"
-                  title={`${e.brand} ${e.code} ${e.name} · ΔE ${e.d.toFixed(1)} (${deltaLabel(e.d)})`}
+                  title={`${e.brand} ${e.code} ${e.name} · ΔE ${e.d.toFixed(1)} (${deltaLabel(e.d)}) — click to assign`}
                   onClick={() => assignChart(selected.id, e)}
                 >
                   <i style={{ background: e.color }} />
@@ -519,7 +575,7 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
                     className="mine-row"
                     role="button"
                     tabIndex={0}
-                    title={selected ? `Give ${selected.name} this spool` : "Select a design thread to give it this spool"}
+                    title={selected ? `Assign this spool to ${selected.name}` : "Select a design thread on the left to assign this spool"}
                     onClick={() => (selected ? assignChart(selected.id, { ...t, lab: [0, 0, 0] }) : toast("Select a thread first"))}
                   >
                     <i style={{ background: t.color }} />
@@ -565,7 +621,7 @@ function CandidateStrip({ target, thread, matchKey }: { target: FitTarget; threa
   const sign = (v: number, unit: string) => `${v > 0 ? "+" : ""}${v.toFixed(0)}${unit}`;
   return (
     <div className="tm-cands">
-      <span className="tm-cands-need" title={`${need.name} ${need.color.toUpperCase()} — the colour wanted`}>
+      <span className="tm-cands-need" title={`${need.name} ${need.color.toUpperCase()} — target colour before fitting`}>
         <i style={{ background: need.color }} />
         <b>{need.name}</b>
       </span>
@@ -575,7 +631,7 @@ function CandidateStrip({ target, thread, matchKey }: { target: FitTarget; threa
           <button
             key={spoolKey(c.entry)}
             className={`tm-cand ${on ? "on" : ""}`}
-            title={`${[c.entry.brand, c.entry.code, c.entry.name].filter(Boolean).join(" ")}\nΔE ${c.d.toFixed(1)} (${qualityOf(c.d)}) · hue ${sign(c.hue, "°")} · saturation ${sign(c.chroma * 100, "%")} · lightness ${sign(c.lightness, "")}`}
+            title={`${[c.entry.brand, c.entry.code, c.entry.name].filter(Boolean).join(" ")}\nColour difference ΔE ${c.d.toFixed(1)} (${qualityOf(c.d)}) · hue ${sign(c.hue, "°")} · saturation ${sign(c.chroma * 100, "%")} · lightness ${sign(c.lightness, "")}\n${on ? "Currently assigned spool" : `Click to assign to ${thread.name}`}`}
             onClick={() => assignChart(thread.id, c.entry)}
           >
             <i style={{ background: c.entry.color }} />
@@ -615,6 +671,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
   const seq = colorSequence(doc, plan);
   const changes = Math.max(0, seq.length - 1);
   const metres = seq.reduce((a, b) => a + b.metres, 0);
+  const defaultWeight = doc.options?.threadWeight ?? 40;
   const selected = doc.threads.find((t) => t.id === sel) ?? null;
   const toast = useStore.getState().toast;
   const matches = useMemo(() => new Map(entries ? doc.threads.map((t) => [t.id, nearest(entries, t.color, 1)[0] ?? null]) : []), [entries, doc.threads]);
@@ -642,7 +699,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
   }, [doc.threads]);
   const runFit = async (only?: string[]) => {
     const r = await fitThreads(fitTarget, { only, match });
-    if (!r) return toast(fitTarget.kind === "mine" ? "No spools in My threads for this choice — add some first" : "The chart is empty", "info");
+    if (!r) return toast(fitTarget.kind === "mine" ? "No spools in My threads for this choice — add some first" : "The selected chart is empty", "info");
     setReport(r);
     toast(`Fitted ${r.fitted} thread${r.fitted === 1 ? "" : "s"} to ${r.target}${r.shared ? ` · ${r.shared} sharing a spool` : ""}`, "success");
   };
@@ -654,7 +711,10 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
       xwide
       footer={
         <>
-          <span className="tm-similar" title="Merge threads whose colours differ by less than this ΔE (CIEDE2000; 2–3 is barely visible)">
+          <span
+            className="tm-similar"
+            title="Merge threads whose colour difference (ΔE) is smaller than this threshold — < 1 is invisible, 2–3 is barely noticeable in thread"
+          >
             <button className="btn" onClick={mergeSimilarColours}>
               Merge similar
             </button>
@@ -663,6 +723,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           </span>
           <button
             className="btn"
+            title="Remove threads that aren't used by any object in the design"
             onClick={() => {
               const n = removeUnused();
               toast(n ? `Removed ${n} unused thread${n === 1 ? "" : "s"}` : "Every thread is in use");
@@ -671,10 +732,17 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
             Remove unused
           </button>
           <div className="spacer" />
-          <button className="icon-btn" title="Import a .gpl palette as threads" onClick={async () => toast(`Added ${await importPalette()} threads`)}>
+          <button
+            className="icon-btn"
+            title="Import a Thread palette (.gpl) file into this design's threads"
+            onClick={async () => {
+              const n = await importPalette();
+              if (n > 0) toast(`Added ${n} thread${n === 1 ? "" : "s"}`, "success");
+            }}
+          >
             <Upload size={15} />
           </button>
-          <button className="icon-btn" title="Export the threads as a .gpl palette" onClick={() => exportPalette()}>
+          <button className="icon-btn" title="Export this design's threads as a Thread palette (.gpl) file" onClick={() => exportPalette()}>
             <Download size={15} />
           </button>
           <button className="btn primary" onClick={onClose}>
@@ -685,28 +753,32 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
     >
       <div className="tm-top">
         <div className="tm-stats">
-          <span>
-            <b>{doc.threads.length}</b> threads
+          <span title="Total threads in this design's palette">
+            <b>{doc.threads.length}</b> thread{doc.threads.length === 1 ? "" : "s"}
           </span>
-          <span>
-            <b>{seq.length}</b> colour blocks
+          <span title="Number of consecutive single-colour sections sewn by the machine">
+            <b>{seq.length}</b> colour block{seq.length === 1 ? "" : "s"}
           </span>
-          <span>
+          <span title="Number of times the machine pauses to change thread colour">
             <b>{changes}</b> colour change{changes === 1 ? "" : "s"}
           </span>
-          <span>
+          <span title="Estimated metres of top embroidery thread needed for the design">
             <b>{metres.toFixed(1)}</b> m top thread
           </span>
           {fittedIds.length > 0 && (
-            <span className="fitted">
+            <span className="fitted" title="Threads currently matched to a spool — original colours are remembered so you can revert anytime">
               <b>{fittedIds.length}</b> fitted
             </span>
           )}
         </div>
-        <button className="btn sm" title="Reorder objects to minimise colour changes and jumps (keeps stacking)" onClick={optimizeOrder}>
+        <button className="btn sm" title="Reorder objects to minimise colour changes and jumps while preserving stacking order" onClick={optimizeOrder}>
           <SewOrder size={13} /> Optimise stitch order
         </button>
-        <button className="btn sm ghost" title="List threads in the order they are sewn" onClick={sortBySewOrder}>
+        <button
+          className="btn sm ghost"
+          title="Sort the thread list below in the order colours are sewn (does not alter stitch order)"
+          onClick={sortBySewOrder}
+        >
           <ArrowDownUp size={13} /> Sort by sew order
         </button>
       </div>
@@ -717,7 +789,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           className="select"
           value={target}
           onChange={(e) => setTarget(e.target.value)}
-          title="Fit to all your spools, one brand or one product line of My threads, or the chart chosen on the right"
+          title="Fit to all your spools, one brand or product line in My threads, or the chart open on the right"
         >
           <optgroup label="My threads">
             <option value="mine">All my threads ({mine.length})</option>
@@ -744,16 +816,28 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           className="btn sm primary"
           disabled={!doc.threads.length}
           onClick={() => runFit()}
-          title="Fit every unlocked thread with the matching options, starting from its original colour"
+          title={
+            !doc.threads.length
+              ? "Add or draw objects with threads before fitting"
+              : "Fit every unlocked thread using the active matching options, starting from each thread's original colour"
+          }
         >
           <Replace size={13} /> Fit all
         </button>
-        <button className="btn sm" disabled={!selected} onClick={() => selected && runFit([selected.id])} title="Fit only the selected thread">
+        <button
+          className="btn sm"
+          disabled={!selected}
+          onClick={() => selected && runFit([selected.id])}
+          title={!selected ? "Select a thread in the list below to fit just that thread" : `Fit only “${selected.name}” using the active matching options`}
+        >
           Fit selected
         </button>
         <div className="spacer" />
         {quality && (
-          <span className="tm-quality" title="Colour difference between the original colours and the spools (CIEDE2000)">
+          <span
+            className="tm-quality"
+            title="Colour difference (ΔE) between the original design colours and the fitted spools — < 1 invisible, < 3 barely noticeable in thread, > 6 visibly different"
+          >
             ΔE avg <b>{quality.mean.toFixed(1)}</b> · worst <b className={quality.worst > 6 ? "far" : ""}>{quality.worst.toFixed(1)}</b>
           </span>
         )}
@@ -761,14 +845,16 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           className="btn sm ghost"
           disabled={!fittedIds.length}
           onClick={() => (revertFit(), setReport(null))}
-          title="All threads back to their original colours (also undoes merges)"
+          title={
+            !fittedIds.length ? "No threads have been fitted or merged yet" : "Restore all fitted threads to their original colours (also undoes spool merges)"
+          }
         >
           <RotateCcw size={13} /> Revert all{fittedIds.length ? ` (${fittedIds.length})` : ""}
         </button>
       </div>
       {report && (
         <div className={`tm-report ${report.far.length ? "warn" : ""}`}>
-          <button className="icon-btn" title="Close" onClick={() => setReport(null)}>
+          <button className="icon-btn" title="Dismiss summary" onClick={() => setReport(null)}>
             <X size={12} />
           </button>
           <span>
@@ -783,7 +869,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
                   {m.a} + {m.b} <b>ΔE {m.d.toFixed(1)}</b>
                 </span>
               ))}
-              <span className="stat">— use “Distinct” or lock one to keep them apart</span>
+              <span className="stat">— use “Distinct” or lock a thread to keep them apart</span>
             </span>
           )}
           {report.far.length > 0 && (
@@ -816,9 +902,10 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
               need={sources[t.id] ? needOf(doc, t) : undefined}
               locked={isLocked(doc, t.id)}
               shared={(spoolCount.get(spoolKey(t)) ?? 1) - 1}
+              defaultWeight={defaultWeight}
             />
           ))}
-          {!doc.threads.length && <p className="hint">No threads yet — pick colours from the chart.</p>}
+          {!doc.threads.length && <p className="hint">No threads in this design yet — draw or import a design, or import a thread palette (.gpl) below.</p>}
         </div>
         <div className="tm-chart">
           <div className="seg seg-full tm-side">
@@ -842,7 +929,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
                     </span>
                   </>
                 ) : (
-                  <span className="stat">Select a thread to recolour it</span>
+                  <span className="stat">Select a thread on the left to recolour it</span>
                 )}
               </div>
               <ChartBrowser
@@ -859,7 +946,9 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
                   else toast("Select a thread first");
                 }}
               />
-              <p className="hint">Checked colours are in My threads. Matching uses CIEDE2000 (ΔE &lt; 1 is invisible, &lt; 3 barely visible in thread).</p>
+              <p className="hint">
+                Checked colours are in My threads. Colour difference (ΔE): &lt; 1 is invisible, &lt; 3 barely noticeable in thread, &gt; 6 visibly different.
+              </p>
             </>
           )}
         </div>

@@ -7,6 +7,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { REGION_REASON, type DigitizePreview, type RegionEdit } from "../types";
 
 type Rgb = [number, number, number];
+const ALT_KEY = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac") ? "⌥" : "Alt";
 
 /** The region under a point (0..1 of the image). */
 export function regionAt(p: DigitizePreview, fx: number, fy: number): number {
@@ -18,9 +19,9 @@ export function regionAt(p: DigitizePreview, fx: number, fy: number): number {
 const REASON_TEXT: Record<number, [string, string]> = {
   [REGION_REASON.stitched]: ["Stitched", "Click to leave this area out"],
   [REGION_REASON.background]: ["Left out · background", "Click to stitch this area"],
-  [REGION_REASON.colour]: ["Left out · colour switched off", "Click to stitch this area · Alt-click: the whole colour"],
-  [REGION_REASON.edit]: ["Left out by you", "Click to stitch it again"],
-  [REGION_REASON.transparent]: ["Transparent in the picture or masked", "Not editable here — use Select objects (AI)"],
+  [REGION_REASON.colour]: ["Left out · colour switched off", "Click to stitch this area"],
+  [REGION_REASON.edit]: ["Left out by you", "Click to stitch this area again"],
+  [REGION_REASON.transparent]: ["Transparent or masked out", "Transparent parts of the picture aren't stitched · adjust AI masks in the AI tab"],
 };
 
 function canvasOf(w: number, h: number) {
@@ -204,6 +205,14 @@ export function RegionEditor({
   const label = hover ? p.regionLabel[hover.region] : -1;
   const why = hover ? p.regionReason[hover.region] : 0;
   const colour = label >= 0 ? p.colors[label] : undefined;
+  const hint =
+    why === REGION_REASON.transparent
+      ? REASON_TEXT[why][1]
+      : alt && colour
+        ? why === REGION_REASON.stitched
+          ? `${ALT_KEY}-click: leave out the whole colour`
+          : `${ALT_KEY}-click: stitch the whole colour`
+        : `${REASON_TEXT[why]?.[1] ?? ""}${colour ? ` · ${ALT_KEY}-click: whole colour` : ""}`;
   return (
     <div className="region-editor" style={{ width: w, height: h }}>
       <canvas
@@ -229,13 +238,7 @@ export function RegionEditor({
             <b>{colour ? colour.name : label > p.colors.length ? "Gradient" : "Transparent"}</b>
             <span className={`rt-state ${why === REGION_REASON.stitched ? "on" : "off"}`}>{REASON_TEXT[why]?.[0]}</span>
           </div>
-          <span className="stat">
-            {alt && colour
-              ? why === REGION_REASON.stitched
-                ? "Alt-click: leave out the whole colour"
-                : "Alt-click: stitch the whole colour"
-              : REASON_TEXT[why]?.[1]}
-          </span>
+          <span className="stat">{hint}</span>
         </div>
       )}
     </div>

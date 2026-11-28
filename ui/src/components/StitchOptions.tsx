@@ -96,7 +96,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
   return (
     <>
       {st.method === "tatami" && (
-        <Row label="Density">
+        <Row label="Density" title="Quick row-spacing presets for standard tatami fill">
           <Presets
             items={[
               ["Light", 0.4, "0.40 mm rows — soft, flexible, fewer stitches"],
@@ -110,7 +110,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
       )}
       {st.method === "meander" && (
         <>
-          <Row label="Pattern" title="The lattice or Ink/Stitch tile the meander walks on">
+          <Row label="Pattern" title="Lattice or repeating tile pattern that the meander stitch follows">
             <MeanderPicker
               pattern={st.meanderPattern}
               tile={st.meanderTile}
@@ -118,9 +118,9 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             />
           </Row>
           {st.meanderTile ? (
-            <Row label="Scale" title="Size of the tile (Ink/Stitch meander scale) — bigger is looser and uses fewer stitches">
+            <Row label="Scale" title="Size of the repeating tile — larger values are looser and use fewer stitches">
               {(() => {
-                // 2.5 mm ≙ 100 %
+                // 2.5 mm ≙ 100%
                 const s = sl("meanderScale");
                 return (
                   <Slider
@@ -137,11 +137,11 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               })()}
             </Row>
           ) : (
-            <Row label="Scale" title="Cell size of the lattice — bigger is looser and uses fewer stitches">
+            <Row label="Scale" title="Cell size of the meander pattern — larger values are looser and use fewer stitches">
               <Slider min={1} max={10} step={0.1} value={st.meanderScale ?? 2.5} unit="mm" {...sl("meanderScale")} />
             </Row>
           )}
-          <Row label="Height" title="Stretch or squash the pattern: its height relative to its width (Ink/Stitch separate x / y meander scale)">
+          <Row label="Height" title="Stretch or squash the pattern vertically relative to its width">
             <Slider
               min={25}
               max={400}
@@ -152,28 +152,32 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               onChange={(v) => up({ meanderAspect: v / 100 })}
             />
           </Row>
-          <Row label="Smoothness" title="0 = sharp corners, 1 = soft curves">
+          <Row label="Smoothness" title="Round off corners along the meander path: 0 = sharp corners, 1 = soft curves">
             <Slider min={0} max={1} step={0.05} value={st.smoothness ?? 0.5} {...sl("smoothness")} />
           </Row>
-          <Row label="Zig-zag" title="Sew the meander as a zig-zag line — a bold, textured fill (Ink/Stitch zig-zag meander)">
+          <Row label="Zig-zag" title="Sew the meander path as a zig-zag line for a bold, textured fill">
             <span className="dz-inline">
               <Toggle on={(st.meanderZigzag ?? 0) > 0} onChange={(on) => up({ meanderZigzag: on ? 1.5 : 0 })} />
               {(st.meanderZigzag ?? 0) > 0 && (
                 <>
-                  <Num value={st.meanderZigzag ?? 1.5} step={0.1} min={0.2} max={6} unit="mm" onChange={(v) => up({ meanderZigzag: v })} />
-                  <Num value={st.meanderZigzagWidth ?? 3} step={0.25} min={0.3} max={10} unit="mm" onChange={(v) => up({ meanderZigzagWidth: v })} />
+                  <span title="Zig-zag spacing along the path">
+                    <Num value={st.meanderZigzag ?? 1.5} step={0.1} min={0.2} max={6} unit="mm" onChange={(v) => up({ meanderZigzag: v })} />
+                  </span>
+                  <span title="Zig-zag width across the path">
+                    <Num value={st.meanderZigzagWidth ?? 3} step={0.25} min={0.3} max={10} unit="mm" onChange={(v) => up({ meanderZigzagWidth: v })} />
+                  </span>
                 </>
               )}
             </span>
           </Row>
           <Row
             label="Clip to shape"
-            title="Keep every stitch inside the shape — smoothing, the zig-zag and Expand can carry them over the edge (Ink/Stitch clip)"
+            title="Keep every stitch strictly inside the shape — smoothing, the zig-zag and Expand can otherwise carry stitches over the edge"
           >
             <Toggle on={!!st.meanderClip} onChange={(v) => up({ meanderClip: v })} />
           </Row>
-          <Row label="Variation">
-            <button className="btn sm" onClick={() => up({ seed: ((st.seed ?? 1) % 9973) + 1 })}>
+          <Row label="Variation" title="Generate a different random meander path inside the shape">
+            <button className="btn sm" title="Try another random meander layout" onClick={() => up({ seed: ((st.seed ?? 1) % 9973) + 1 })}>
               Shuffle
             </button>
           </Row>
@@ -184,23 +188,20 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
           <p className="hint" style={{ margin: "2px 0 6px" }}>
             Rows follow the dashed guide line — drag its points and handles on the canvas.
           </p>
-          <Row
-            label="Rows"
-            title="Copies of the guide shifted across (they bunch where it bends), or parallel to it at an even distance — and round its ends (Ink/Stitch guided fill strategies)"
-          >
+          <Row label="Rows" title="How fill rows follow the guide line: shifted copies, even parallel curves, or wrapped around its ends">
             <Seg
               value={st.guidedStrategy ?? "copy"}
               options={
                 [
-                  ["copy", "Copies"],
-                  ["parallel", "Parallel"],
-                  ["buffer", "Around"],
+                  ["copy", "Copies", "Shift identical copies of the guide across the shape (rows bunch where it bends)"],
+                  ["parallel", "Parallel", "Offset rows parallel to the guide at an even distance"],
+                  ["buffer", "Around", "Wrap rows evenly around the guide and its ends"],
                 ] as const
               }
               onChange={(v) => up({ guidedStrategy: v })}
             />
           </Row>
-          <Row label="Guide">
+          <Row label="Guide" title="Reset the guide curve or use a custom line drawn on the canvas">
             <button
               className="btn sm"
               title="Reset the guide to an S-curve across the shape"
@@ -218,26 +219,33 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             >
               Reset
             </button>
-            <span className="stat" title="Select the fill and an open line together, then Path ▸ Use line as fill guide">
-              or draw a line → Path ▸ Use line as fill guide
+            <span className="stat" title="Select this fill and an open line together, then choose Path ▸ Use line as fill guide">
+              or draw a line, then Path ▸ Use line as fill guide
             </span>
           </Row>
         </>
       )}
       {st.method !== "hilbert" && st.method !== "stipple" && st.method !== "guided" && st.method !== "circular" && (
-        <Row label="Angle">
+        <Row label="Angle" title="Stitch direction in degrees — affects thread sheen and which way the fabric pulls">
           <Slider min={-90} max={90} step={1} value={st.angle} unit="°" digits={1} {...sl("angle")} onChange={(v) => up({ angle: normAngle(v) })} />
         </Row>
       )}
       {st.method === "curved" && !st.gradient && (
-        <Row label="Follow the shape" title="0 %: straight rows along the angle · 100 %: rows follow the outline">
+        <Row label="Follow the shape" title="0%: straight rows at the fill angle · 100%: rows curve to follow the outline">
           <Slider min={0} max={100} step={5} digits={0} unit="%" value={Math.round((st.curve ?? 1) * 100)} onChange={(v) => up({ curve: v / 100 })} />
         </Row>
       )}
       {/* cross stitch: the cell sets both (see the cross section below) */}
       {st.method !== "cross" && (
         <>
-          <Row label={st.method === "tatami" ? "Row spacing" : "Spacing"}>
+          <Row
+            label={st.method === "tatami" ? "Row spacing" : "Spacing"}
+            title={
+              st.method === "tatami"
+                ? "Distance between neighbouring stitch rows — smaller values give denser coverage"
+                : "Distance between neighbouring stitch passes — smaller values give denser coverage"
+            }
+          >
             <Slider
               min={0.15}
               max={st.method === "hilbert" || st.method === "stipple" ? 4 : 1.2}
@@ -247,7 +255,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               {...sl("rowSpacing")}
             />
           </Row>
-          <Row label="Max stitch">
+          <Row label="Max stitch" title="Maximum length of a single stitch before the needle drops again — keeps threads flat and snag-free">
             <Slider min={1} max={7} step={0.1} value={st.maxStitchLength} unit="mm" {...sl("maxStitchLength")} />
           </Row>
         </>
@@ -255,18 +263,21 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
       {["tatami", "contour", "spiral", "guided", "circular"].includes(st.method) && !st.gradient && (
         <RandomLength value={st.randomLength ?? 0} onChange={(v) => up({ randomLength: v })} onShuffle={() => up({ seed: ((st.seed ?? 1) % 9973) + 1 })} />
       )}
-      <Row label="Travel stitch" title="Length of the hidden running stitches that travel inside the shape">
+      <Row label="Travel stitch" title="Length of the hidden running stitches that travel inside the shape between sections">
         <Num value={st.travelLength} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ travelLength: v })} />
       </Row>
       {st.method === "tatami" && (
-        <Row label="Underpath" title="Travel inside the shape between sections, hidden under rows sewn later (off: along the outline only)">
+        <Row
+          label="Underpath"
+          title="Travel inside the shape between sections so travel stitches are hidden under rows sewn later (off: travel along the outline only)"
+        >
           <Toggle on={st.underpath ?? true} onChange={(v) => up({ underpath: v })} />
         </Row>
       )}
       {st.method === "tatami" && !st.gradient && (
         <Row
           label="Gap rows"
-          title="Extra rows sewn past the end of each section before travelling on, so no gap opens between sections on stretchy fabric (Ink/Stitch gap filling; always an even number)"
+          title="Extra rows sewn past the end of each section before travelling on, so no gap opens between sections on stretchy fabric (always an even number)"
         >
           <Num
             value={st.gapFillRows ?? 0}
@@ -280,7 +291,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
         </Row>
       )}
       {st.method === "cross" && (
-        <Row label="Cross order" title="Which diagonal goes first (all crosses alike), and how often each is sewn">
+        <Row label="Cross order" title="Which diagonal sews first (the same on every cross) and how many thread passes make each cross">
           <span className="dz-inline">
             <Seg
               value={!!st.crossFlip}
@@ -292,15 +303,17 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               }
               onChange={(v) => up({ crossFlip: v })}
             />
-            <Num
-              value={st.crossThreads ?? 1}
-              step={2}
-              min={1}
-              max={5}
-              digits={0}
-              unit="×"
-              onChange={(v) => up({ crossThreads: Math.max(1, Math.round((v - 1) / 2) * 2 + 1) })}
-            />
+            <span title="Number of thread passes per cross (1×, 3× or 5×)">
+              <Num
+                value={st.crossThreads ?? 1}
+                step={2}
+                min={1}
+                max={5}
+                digits={0}
+                unit="×"
+                onChange={(v) => up({ crossThreads: Math.max(1, Math.round((v - 1) / 2) * 2 + 1) })}
+              />
+            </span>
           </span>
         </Row>
       )}
@@ -326,33 +339,40 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
           </Row>
           <Row
             label="Skip last"
-            title="Leave out the last stitch of every row: it sits right next to the first of the next one (fewer stitches, less build-up at the edges)"
+            title="Leave out the last stitch of every row, since it sits right beside the first stitch of the next row — fewer stitches and less bulk at the edges"
           >
             <Toggle on={!!st.skipLast} onChange={(v) => up({ skipLast: v })} />
           </Row>
         </>
       )}
       {st.method === "spiral" && (
-        <Row label="Double spiral" title="In on every other ring and back out on the rest: it ends next to where it started">
+        <Row
+          label="Double spiral"
+          title="Spiral inwards on every other ring and back outwards on the rest, so the stitch-out ends right beside where it started"
+        >
           <Toggle on={!!st.contourDouble} onChange={(v) => up({ contourDouble: v })} />
         </Row>
       )}
       {(st.method === "contour" || st.method === "spiral") && (
-        <Row label="Clockwise" title="Go round clockwise (Ink/Stitch's default) or counter-clockwise">
+        <Row label="Clockwise" title="Which way each ring or spiral goes round the shape: clockwise (the default) or anticlockwise">
           <Toggle on={contourClockwise(st)} onChange={(v) => up({ contourClockwise: v, clockwise: undefined })} />
         </Row>
       )}
       {(st.method === "meander" || st.method === "circular" || st.method === "contour" || st.method === "spiral") && (
-        <Row label="Repeats" title="The path sewn this many times, and bean stitch: every stitch sewn back and forth (bolder lines)">
+        <Row label="Repeats" title="How many times to sew the path, plus optional bean repeats (back-and-forth passes on every stitch for bolder lines)">
           <span className="dz-inline">
-            <Num value={st.repeats ?? 1} step={1} min={1} max={5} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
+            <span title="Full passes along the path">
+              <Num value={st.repeats ?? 1} step={1} min={1} max={5} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
+            </span>
             <span className="stat">bean</span>
-            <Num value={st.beanRepeats ?? 0} step={2} min={0} max={6} digits={0} onChange={(v) => up({ beanRepeats: Math.round(v) })} />
+            <span title="Extra back-and-forth bean passes on each stitch (0 = single, 2 = triple stitch)">
+              <Num value={st.beanRepeats ?? 0} step={2} min={0} max={6} digits={0} onChange={(v) => up({ beanRepeats: Math.round(v) })} />
+            </span>
           </span>
         </Row>
       )}
       {st.method === "tatami" && !st.gradient && (
-        <Row label="Carving" title="Needle points lined up into a pattern (program split) — an embossed look">
+        <Row label="Carving" title="Line up needle penetrations into an embossed pattern across the fill">
           <span className="dz-inline">
             <select className="select" value={st.carve ?? "none"} onChange={(e) => up({ carve: e.target.value as NonNullable<typeof st.carve> })}>
               {(
@@ -370,17 +390,21 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
                 </option>
               ))}
             </select>
-            {(st.carve ?? "none") !== "none" && <Num value={st.carveSize ?? 6} unit="mm" step={0.5} min={1} max={40} onChange={(v) => up({ carveSize: v })} />}
+            {(st.carve ?? "none") !== "none" && (
+              <span title="Size of one carved pattern repeat">
+                <Num value={st.carveSize ?? 6} unit="mm" step={0.5} min={1} max={40} onChange={(v) => up({ carveSize: v })} />
+              </span>
+            )}
           </span>
         </Row>
       )}
       {st.method === "tartan" && st.tartan && <TartanSection t={st.tartan} />}
       {st.method === "cross" && (
         <>
-          <Row label="Cell" title="Size of one cross">
+          <Row label="Cell" title="Width (and default height) of one cross-stitch cell">
             <Slider min={1} max={8} step={0.1} unit="mm" value={st.crossSize ?? 2.5} onChange={(v) => up({ crossSize: v })} />
           </Row>
-          <Row label="Cell height" title="Cells taller or flatter than wide (Ink/Stitch pattern size x y); Square keeps them square">
+          <Row label="Cell height" title="Make cross cells taller or flatter than they are wide; Square makes the height match the cell width again">
             <span className="dz-inline">
               <span style={{ opacity: st.crossSizeY ? 1 : 0.55 }}>
                 <Num
@@ -393,13 +417,13 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
                 />
               </span>
               {!!st.crossSizeY && (
-                <button className="btn sm ghost" onClick={() => up({ crossSizeY: 0 })}>
+                <button className="btn sm ghost" title="Reset the cell height to match the cell width" onClick={() => up({ crossSizeY: 0 })}>
                   Square
                 </button>
               )}
             </span>
           </Row>
-          <Row label="Coverage" title="How much of a cell must be inside the shape to get a cross">
+          <Row label="Coverage" title="Minimum share of a cell that must fall inside the shape for it to be stitched">
             <Slider
               min={10}
               max={100}
@@ -410,14 +434,14 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               onChange={(v) => up({ crossCoverage: v / 100 })}
             />
           </Row>
-          <Row label="Stitches">
+          <Row label="Stitches" title="Style of cross stitch used in each cell">
             <Seg
               value={st.crossKind ?? "cross"}
               options={
                 [
-                  ["cross", "×", "Both diagonals"],
-                  ["half", "/", "Half cross: one diagonal"],
-                  ["upright", "+", "Upright cross"],
+                  ["cross", "×", "Standard cross: both diagonals"],
+                  ["half", "/", "Half cross: one diagonal only"],
+                  ["upright", "+", "Upright cross: horizontal and vertical"],
                   ["double", "✳", "Double cross: one diagonal, the upright cross, then the other diagonal on top"],
                   ["smyrna", "⁜", "Smyrna cross: the diagonal cross, then the upright cross on top"],
                 ] as const
@@ -426,68 +450,92 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             />
           </Row>
           {st.crossKind === "upright" && (
-            <Row label="Dense" title="A second grid of upright crosses shifted by half a cell — a closed, woven look (Ink/Stitch dense upright cross)">
+            <Row label="Dense" title="Add a second grid of upright crosses shifted by half a cell for a closed, woven look">
               <Toggle on={!!st.crossDense} onChange={(v) => up({ crossDense: v })} />
             </Row>
           )}
-          <Row label="Split longer" title="Split cross stitches longer than this — big cells stay secure (0 = never)">
+          <Row label="Split longer" title="Split cross stitches longer than this so large cells stay flat and secure (0 = never split)">
             <Num value={st.crossMaxLength ?? 11} step={0.5} min={0} max={20} unit="mm" onChange={(v) => up({ crossMaxLength: v })} />
           </Row>
         </>
       )}
       {st.method === "tatami" && (
         <>
-          <Row label="Staggers" title={st.rowOffsets?.length ? "Row offsets below set where each row begins" : "Rows repeat their needle pattern every N rows"}>
+          <Row
+            label="Staggers"
+            title={
+              st.rowOffsets?.length
+                ? "Row offsets below set where each row begins"
+                : "Shift needle drops across this many rows before repeating — prevents visible ridges across the fill"
+            }
+          >
             <Num value={st.staggers} step={1} min={1} max={12} digits={0} onChange={(v) => up({ staggers: Math.round(v) })} />
           </Row>
           <TatamiPattern st={st} up={up} />
-          <Row label="Gradient end" title="Row spacing at the far end (0 = off) — density gradient across the fill">
+          <Row label="Gradient end" title="Row spacing at the far end of the shape (0 = off) for a density gradient across the fill">
             <Num value={st.endRowSpacing} step={0.05} min={0} unit="mm" onChange={(v) => up({ endRowSpacing: v })} />
           </Row>
           {st.endRowSpacing > 0 && (
-            <Row label="Even blend" title="Change the density (not the spacing) evenly — two opposite gradients add up to full coverage (colour blending)">
+            <Row
+              label="Even blend"
+              title="Vary stitch density evenly instead of row spacing — two opposite gradients add up to even coverage for colour blending"
+            >
               <Toggle on={!!st.gradientDensity} onChange={(v) => up({ gradientDensity: v })} />
             </Row>
           )}
-          <Row label="Pull comp." title="Rows grow at both ends by this much, plus a share of their length">
+          <Row label="Pull comp." title="Extend rows slightly at both ends to offset fabric pull (a fixed distance plus a percentage of the row length)">
             <span className="dz-inline">
-              <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
-              <Num
-                value={Math.round((st.pullCompPct ?? 0) * 100)}
-                step={1}
-                min={0}
-                max={30}
-                unit="%"
-                digits={0}
-                onChange={(v) => up({ pullCompPct: v / 100 })}
-              />
+              <span title="Fixed pull compensation added at each end">
+                <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
+              </span>
+              <span title="Extra pull compensation as a percentage of the row length">
+                <Num
+                  value={Math.round((st.pullCompPct ?? 0) * 100)}
+                  step={1}
+                  min={0}
+                  max={30}
+                  unit="%"
+                  digits={0}
+                  onChange={(v) => up({ pullCompPct: v / 100 })}
+                />
+              </span>
             </span>
           </Row>
         </>
       )}
       {(st.method === "radial" || st.method === "circular") && (
         <div className="grid2">
-          <div className="row">
-            <label>cx</label>
+          <div className="row" title="Horizontal centre inside the shape (0 = left edge, 0.5 = middle, 1 = right edge)">
+            <label>Centre X</label>
             <Num value={st.center[0]} step={0.05} min={0} max={1} onChange={(v) => up({ center: [v, st.center[1]] })} />
           </div>
-          <div className="row">
-            <label>cy</label>
+          <div className="row" title="Vertical centre inside the shape (0 = top edge, 0.5 = middle, 1 = bottom edge)">
+            <label>Centre Y</label>
             <Num value={st.center[1]} step={0.05} min={0} max={1} onChange={(v) => up({ center: [st.center[0], v] })} />
           </div>
         </div>
       )}
       <Section
         title="Underlay"
-        extra={<Toggle on={st.underlay || !!st.underlayAuto} onChange={(v) => up(v ? { underlay: true } : { underlay: false, underlayAuto: false })} />}
+        extra={
+          <Toggle
+            on={st.underlay || !!st.underlayAuto}
+            title={st.underlay || !!st.underlayAuto ? "Turn fill underlay off" : "Turn fill underlay on — steadies the fabric beneath the top fill"}
+            onChange={(v) => up(v ? { underlay: true } : { underlay: false, underlayAuto: false })}
+          />
+        }
       >
         <Presets
           items={[
-            ["Auto", { underlayAuto: true, underlay: true }, "Chosen by the shape's size and the fabric"],
-            ["None", { underlayAuto: false, underlay: false }, "No underlay — light fills, stable fabric"],
-            ["Light", { underlayAuto: false, underlay: true, underlaySpacing: 1.2, underlayInset: 0.4 }, "Open grid that just holds the fabric"],
-            ["Standard", { underlayAuto: false, underlay: true, underlaySpacing: 0.75, underlayInset: 0.3 }, "Good for most fabrics"],
-            ["Heavy", { underlayAuto: false, underlay: true, underlaySpacing: 0.5, underlayInset: 0.2 }, "Stretchy or fluffy fabrics (knits, towels)"],
+            ["Auto", { underlayAuto: true, underlay: true }, "Chosen automatically from the shape's size and the fabric"],
+            ["None", { underlayAuto: false, underlay: false }, "No underlay — best for light fills on stable fabric"],
+            ["Light", { underlayAuto: false, underlay: true, underlaySpacing: 1.2, underlayInset: 0.4 }, "Open grid that anchors the fabric with minimal bulk"],
+            ["Standard", { underlayAuto: false, underlay: true, underlaySpacing: 0.75, underlayInset: 0.3 }, "Balanced support for most fabrics"],
+            [
+              "Heavy",
+              { underlayAuto: false, underlay: true, underlaySpacing: 0.5, underlayInset: 0.2 },
+              "Firmer support for stretchy or fluffy fabrics (knits, towels)",
+            ],
           ]}
           value={
             st.underlayAuto
@@ -501,26 +549,29 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
         {st.underlayAuto && <AutoUnderlayHint kind="fill" />}
         {st.underlay && !st.underlayAuto && (
           <>
-            <Row label="Edge run" title="A running stitch just inside the outline first: holds the edge so the fill's border stays crisp">
+            <Row label="Edge run" title="Sew a running stitch just inside the outline first so the fill's border stays crisp">
               <Toggle on={!!st.underlayEdge} onChange={(v) => up({ underlayEdge: v })} />
             </Row>
-            <Row label="Cross-hatch" title="Two tatami passes crossing at ±45° to the underlay angle (double tatami): for soft, stretchy and pile fabrics">
+            <Row label="Cross-hatch" title="Two underlay passes crossing at ±45° to the underlay angle — steadies soft, stretchy and pile fabrics">
               <Toggle on={!!st.underlayCross} onChange={(v) => up({ underlayCross: v })} />
             </Row>
-            <Row label="Skip last" title="Leave out the last underlay stitch of every row (fewer stitches at the edges)">
+            <Row label="Skip last" title="Leave out the last underlay stitch of every row to reduce thread build-up at the edges">
               <Toggle on={!!st.underlaySkipLast} onChange={(v) => up({ underlaySkipLast: v })} />
             </Row>
-            <Row label="Stitch length">
+            <Row label="Stitch length" title="Length of each underlay stitch — longer stitches lie flatter beneath the top fill">
               <Num value={st.underlayStitchLength} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
             </Row>
-            <Row label="Angle (rel.)" title="Relative to the fill angle. Or a list of angles for several passes, e.g. 30 90 150">
+            <Row
+              label="Angle (rel.)"
+              title="Underlay angle relative to the fill angle, or enter several space-separated angles for multiple passes (e.g. 30 90 150)"
+            >
               <span className="dz-inline">
                 <Num value={st.underlayAngle} step={15} unit="°" onChange={(v) => up({ underlayAngle: v, underlayAngles: undefined })} />
                 <input
                   className="input"
                   style={{ width: 90 }}
                   placeholder="or a list"
-                  title="Several passes: angles separated by spaces (Ink/Stitch's underlay angle list)"
+                  title="Optional list of angles separated by spaces for multiple underlay passes"
                   defaultValue={(st.underlayAngles ?? []).join(" ")}
                   onBlur={(e) => {
                     const list = e.target.value
@@ -532,10 +583,10 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
                 />
               </span>
             </Row>
-            <Row label="Spacing">
+            <Row label="Spacing" title="Distance between underlay rows — usually wider than the top fill to add support without bulk">
               <Num value={st.underlaySpacing} step={0.1} min={0.3} unit="mm" onChange={(v) => up({ underlaySpacing: v })} />
             </Row>
-            <Row label="Inset">
+            <Row label="Inset" title="Keep the underlay this far inside the outline so it stays hidden under the top fill">
               <Num value={st.underlayInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ underlayInset: v })} />
             </Row>
           </>
@@ -551,12 +602,12 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
   return (
     <>
       {st.method === "satin" && (
-        <Row label="Density">
+        <Row label="Density" title="Quick stitch-spacing presets for satin columns">
           <Presets
             items={[
               ["Open", 0.6, "0.6 mm — light, flexible"],
               ["Normal", 0.4, "0.4 mm — the standard"],
-              ["Dense", 0.3, "0.3 mm — full, shiny coverage"],
+              ["Dense", 0.3, "0.3 mm — full, glossy coverage"],
             ]}
             value={st.spacing}
             onPick={(v) => up({ spacing: v })}
@@ -564,29 +615,33 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
         </Row>
       )}
       {o.paths.length === 1 && (
-        <Row label="Width">
+        <Row label="Width" title="Width of the satin column">
           <Slider min={0.5} max={12} step={0.1} value={st.width} unit="mm" {...sl("width")} />
         </Row>
       )}
-      <Row label="Spacing">
+      <Row label="Spacing" title="Distance between side-to-side satin stitches — smaller values give denser, glossier coverage">
         <Slider min={0.2} max={2} step={0.01} value={st.spacing} unit="mm" {...sl("spacing")} />
       </Row>
-      <Row label="Pull comp.">
+      <Row label="Pull comp." title="Widen both sides of the satin column by a fixed amount to offset fabric pull">
         <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
       </Row>
-      <Row label="Pull comp. %">
+      <Row label="Pull comp. %" title="Widen the satin column by a percentage of its width to offset fabric pull">
         <Num value={st.pullCompPct} step={5} unit="%" onChange={(v) => up({ pullCompPct: v })} />
       </Row>
-      <Row label="Split above" title="Split stitches longer than this (0 = off)">
+      <Row label="Split longer" title="Split satin stitches longer than this so wide columns lie flat and don't snag (0 = off)">
         <Num value={st.maxStitchLength} step={0.5} min={0} unit="mm" onChange={(v) => up({ maxStitchLength: v })} />
       </Row>
-      <Row label="Short stitch" title="In tight curves every other stitch is shortened by this share, where stitches come closer than the distance">
+      <Row label="Short stitch" title="In tight inner curves, shorten every other stitch where needle drops come closer than the distance threshold">
         <span className="dz-inline">
-          <Num value={st.shortStitchInset * 100} step={5} min={0} max={90} unit="%" digits={0} onChange={(v) => up({ shortStitchInset: v / 100 })} />
-          <Num value={st.shortStitchDistance ?? 0.25} step={0.05} min={0} max={2} unit="mm" onChange={(v) => up({ shortStitchDistance: v })} />
+          <span title="How much shorter the shortened stitches are (% of the stitch)">
+            <Num value={st.shortStitchInset * 100} step={5} min={0} max={90} unit="%" digits={0} onChange={(v) => up({ shortStitchInset: v / 100 })} />
+          </span>
+          <span title="Shorten stitches when needle drops on the inner edge come closer than this distance">
+            <Num value={st.shortStitchDistance ?? 0.25} step={0.05} min={0} max={2} unit="mm" onChange={(v) => up({ shortStitchDistance: v })} />
+          </span>
         </span>
       </Row>
-      <Row label="Push comp." title="Pull the column's ends in: satins push the fabric out where they start and end">
+      <Row label="Push comp." title="Pull the column's ends inwards slightly — satin stitches push the fabric outwards where they start and end">
         <Num value={st.pushComp ?? 0} step={0.1} min={0} max={3} unit="mm" onChange={(v) => up({ pushComp: v })} />
       </Row>
       {!st.foam && !st.layered && (
@@ -599,21 +654,28 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
       )}
       {st.maxStitchLength > 0 && (
         <>
-          <Row
-            label="Split pattern"
-            title="Where long stitches are split: evenly (the points line up), staggered from stitch to stitch, or at a random phase (Ink/Stitch split methods)"
-          >
+          <Row label="Split pattern" title="How split needle points are arranged along wide satin columns">
             <div className="seg">
               {(
                 [
-                  ["even", "Even", { splitStaggers: 0, splitRandomPhase: false }],
+                  [
+                    "even",
+                    "Even",
+                    { splitStaggers: 0, splitRandomPhase: false },
+                    "Split each long stitch into equal parts — the split points line up down the column",
+                  ],
                   // Ink/Stitch "simple": the same split points on every stitch
-                  ["simple", "Simple", { splitStaggers: 1, splitRandomPhase: false }],
-                  ["s3", "Stagger 3", { splitStaggers: 3, splitRandomPhase: false }],
-                  ["s4", "Stagger 4", { splitStaggers: 4, splitRandomPhase: false }],
-                  ["random", "Random", { splitStaggers: 0, splitRandomPhase: true }],
+                  [
+                    "simple",
+                    "Simple",
+                    { splitStaggers: 1, splitRandomPhase: false },
+                    "Split at the max stitch length measured from one side — the same split points on every stitch",
+                  ],
+                  ["s3", "Stagger 3", { splitStaggers: 3, splitRandomPhase: false }, "Offset split points over a 3-stitch cycle to hide the seam"],
+                  ["s4", "Stagger 4", { splitStaggers: 4, splitRandomPhase: false }, "Offset split points over a 4-stitch cycle to hide the seam"],
+                  ["random", "Random", { splitStaggers: 0, splitRandomPhase: true }, "Place split points at varied positions for a natural look"],
                 ] as const
-              ).map(([k, l, patch]) => {
+              ).map(([k, l, patch, t]) => {
                 const cur = st.splitRandomPhase
                   ? "random"
                   : (st.splitStaggers ?? 0) >= 4
@@ -624,7 +686,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
                         ? "simple"
                         : "even";
                 return (
-                  <button key={k} className={cur === k ? "on" : ""} onClick={() => up(patch)}>
+                  <button key={k} title={t} className={cur === k ? "on" : ""} onClick={() => up(patch)}>
                     {l}
                   </button>
                 );
@@ -636,8 +698,8 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
               label="Split jitter"
               title={
                 st.splitRandomPhase
-                  ? "Vary the length of the split stitches by up to this much"
-                  : "Move every split point by up to this share of a split stitch"
+                  ? "Vary the length of split stitches by up to this percentage"
+                  : "Shift each split point by up to this percentage of a split stitch"
               }
             >
               <span className="dz-inline">
@@ -651,7 +713,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
                   onChange={(v) => up({ splitJitter: v / 100 })}
                 />
                 {st.splitRandomPhase && (
-                  <span title="Split stitches longer than this already (default: the max stitch length) — a gradual change between single and split stitches">
+                  <span title="Start splitting stitches once they exceed this length (defaults to the max stitch length) for a smoother change between single and split stitches">
                     <Num
                       value={st.splitMinLength || st.maxStitchLength}
                       step={0.5}
@@ -667,19 +729,31 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
           )}
         </>
       )}
-      <Row label="Texture" title="Random width (up to this much wider / narrower) and spacing for a hand-made look; Shuffle gives another pattern">
+      <Row label="Texture" title="Randomise satin width and spacing for a hand-stitched look; click Shuffle for a new variation">
         <span className="dz-inline">
-          <Num value={Math.round((st.randomWider ?? 0) * 100)} step={5} min={0} max={50} unit="%+" digits={0} onChange={(v) => up({ randomWider: v / 100 })} />
-          <Num
-            value={Math.round((st.randomNarrower ?? 0) * 100)}
-            step={5}
-            min={0}
-            max={50}
-            unit="%−"
-            digits={0}
-            onChange={(v) => up({ randomNarrower: v / 100 })}
-          />
-          <span title="Random spacing: each stitch's distance to the next varies by up to this much (Ink/Stitch random zig-zag spacing)">
+          <span title="Randomly widen stitches by up to this percentage">
+            <Num
+              value={Math.round((st.randomWider ?? 0) * 100)}
+              step={5}
+              min={0}
+              max={50}
+              unit="%+"
+              digits={0}
+              onChange={(v) => up({ randomWider: v / 100 })}
+            />
+          </span>
+          <span title="Randomly narrow stitches by up to this percentage">
+            <Num
+              value={Math.round((st.randomNarrower ?? 0) * 100)}
+              step={5}
+              min={0}
+              max={50}
+              unit="%−"
+              digits={0}
+              onChange={(v) => up({ randomNarrower: v / 100 })}
+            />
+          </span>
+          <span title="Randomly vary the spacing between neighbouring stitches by up to this percentage">
             <Num
               value={Math.round((st.randomSpacing ?? 0) * 100)}
               step={5}
@@ -691,13 +765,13 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
             />
           </span>
           {((st.randomWider ?? 0) > 0 || (st.randomNarrower ?? 0) > 0 || (st.randomSpacing ?? 0) > 0 || (st.splitJitter ?? 0) > 0 || !!st.splitRandomPhase) && (
-            <button className="btn sm ghost" title="Another random pattern" onClick={() => up({ randomSeed: ((st.randomSeed ?? 1) % 9973) + 1 })}>
+            <button className="btn sm ghost" title="Try another random stitch texture" onClick={() => up({ randomSeed: ((st.randomSeed ?? 1) % 9973) + 1 })}>
               Shuffle
             </button>
           )}
         </span>
       </Row>
-      <Row label="Direction" title="Direction guides: lines across the column that set the stitch angle there (Ink/Stitch rungs)">
+      <Row label="Direction" title="Direction guides drawn across the column to steer the stitch angle">
         <GuideActions />
       </Row>
       <Row
@@ -733,18 +807,15 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
           </div>
         )}
       </Row>
-      <Row label="Reverse">
+      <Row label="Reverse" title="Sew the satin column starting from the opposite end">
         <Toggle on={st.reverse} onChange={(v) => up({ reverse: v })} />
       </Row>
       {o.paths.length > 1 && (
         <>
-          <Row label="Swap rails">
+          <Row label="Swap rails" title="Swap the left and right rails if stitches start on the wrong side">
             <Toggle on={st.swapRails} onChange={(v) => up({ swapRails: v })} />
           </Row>
-          <Row
-            label="Rail direction"
-            title="A rail drawn the other way twists the satin: Auto detects it; set it by hand if a satin renders strangely (Ink/Stitch reverse rails)"
-          >
+          <Row label="Rail direction" title="If one rail was drawn backwards the satin twists — Auto detects this, or set it by hand if a satin looks wrong">
             <select
               className="select"
               value={st.reverseRails ?? "automatic"}
@@ -771,11 +842,11 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
         )}
         <Presets
           items={[
-            ["Auto", { underlayAuto: true }, "Chosen by the column's width and the fabric"],
+            ["Auto", { underlayAuto: true }, "Chosen automatically from the column's width and the fabric"],
             ["None", { underlayAuto: false, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false }, "No underlay — thin columns"],
             ["Centre", { underlayAuto: false, centerWalk: true, contourUnderlay: false, zigzagUnderlay: false }, "Centre walk — narrow columns (< 2.5 mm)"],
             ["Edges", { underlayAuto: false, centerWalk: false, contourUnderlay: true, zigzagUnderlay: false }, "Contour underlay — crisp edges (2.5–4 mm)"],
-            ["Full", { underlayAuto: false, centerWalk: false, contourUnderlay: true, zigzagUnderlay: true }, "Contour + zig-zag — wide columns, lofty look"],
+            ["Full", { underlayAuto: false, centerWalk: false, contourUnderlay: true, zigzagUnderlay: true }, "Contour + zig-zag — wide columns, raised look"],
           ]}
           value={
             st.underlayAuto
@@ -787,29 +858,33 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
         {st.underlayAuto && <AutoUnderlayHint kind="satin" />}
         {!st.underlayAuto && (
           <>
-            <Row label="Centre walk">
+            <Row label="Centre walk" title="Running stitch down the middle of the column — anchors narrow satins under 2.5 mm">
               <Toggle on={st.centerWalk} onChange={(v) => up({ centerWalk: v })} />
             </Row>
             {st.centerWalk && (
-              <Row label="Walk" title="Passes along the column (there and back = 2) and where across it (50 % = centre)">
+              <Row label="Walk" title="Passes along the column (2 = there and back) and position across the width (50% = centre)">
                 <span className="dz-inline">
-                  <Num
-                    value={st.centerWalkRepeats ?? 2}
-                    step={2}
-                    min={2}
-                    max={8}
-                    digits={0}
-                    onChange={(v) => up({ centerWalkRepeats: Math.max(2, Math.round(v / 2) * 2) })}
-                  />
-                  <Num
-                    value={Math.round((st.centerWalkPosition ?? 0.5) * 100)}
-                    step={5}
-                    min={0}
-                    max={100}
-                    unit="%"
-                    digits={0}
-                    onChange={(v) => up({ centerWalkPosition: v / 100 })}
-                  />
+                  <span title="Number of passes along the column (an even number)">
+                    <Num
+                      value={st.centerWalkRepeats ?? 2}
+                      step={2}
+                      min={2}
+                      max={8}
+                      digits={0}
+                      onChange={(v) => up({ centerWalkRepeats: Math.max(2, Math.round(v / 2) * 2) })}
+                    />
+                  </span>
+                  <span title="Position across the column width (50% = centre)">
+                    <Num
+                      value={Math.round((st.centerWalkPosition ?? 0.5) * 100)}
+                      step={5}
+                      min={0}
+                      max={100}
+                      unit="%"
+                      digits={0}
+                      onChange={(v) => up({ centerWalkPosition: v / 100 })}
+                    />
+                  </span>
                 </span>
               </Row>
             )}
@@ -818,48 +893,56 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
                 <Num value={st.underlayStitchLength ?? 2.5} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
               </Row>
             )}
-            <Row label="Contour">
+            <Row label="Contour" title="Running stitches along both inside edges — keeps satin borders crisp and even">
               <Toggle on={st.contourUnderlay} onChange={(v) => up({ contourUnderlay: v })} />
             </Row>
             {st.contourUnderlay && (
-              <Row label="Contour inset" title="Inset from the edges: a fixed distance plus a share of the column width">
+              <Row label="Contour inset" title="Keep the contour underlay inside the edges by a fixed distance plus a percentage of the column width">
                 <span className="dz-inline">
-                  <Num value={st.contourInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ contourInset: v })} />
-                  <Num
-                    value={Math.round((st.contourInsetPct ?? 0) * 100)}
-                    step={5}
-                    min={0}
-                    max={45}
-                    unit="%"
-                    digits={0}
-                    onChange={(v) => up({ contourInsetPct: v / 100 })}
-                  />
-                </span>
-              </Row>
-            )}
-            <Row label="Zig-zag">
-              <Toggle on={st.zigzagUnderlay} onChange={(v) => up({ zigzagUnderlay: v })} />
-            </Row>
-            {st.zigzagUnderlay && (
-              <>
-                <Row label="ZZ spacing">
-                  <Num value={st.zigzagUnderlaySpacing} step={0.25} min={0.5} unit="mm" onChange={(v) => up({ zigzagUnderlaySpacing: v })} />
-                </Row>
-                <Row label="ZZ inset" title="Inset from the edges: a fixed distance plus a share of the column width">
-                  <span className="dz-inline">
-                    <Num value={st.zigzagUnderlayInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ zigzagUnderlayInset: v })} />
+                  <span title="Fixed inset from each edge">
+                    <Num value={st.contourInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ contourInset: v })} />
+                  </span>
+                  <span title="Extra inset as a percentage of the column width">
                     <Num
-                      value={Math.round((st.zigzagInsetPct ?? 0) * 100)}
+                      value={Math.round((st.contourInsetPct ?? 0) * 100)}
                       step={5}
                       min={0}
                       max={45}
                       unit="%"
                       digits={0}
-                      onChange={(v) => up({ zigzagInsetPct: v / 100 })}
+                      onChange={(v) => up({ contourInsetPct: v / 100 })}
                     />
                   </span>
+                </span>
+              </Row>
+            )}
+            <Row label="Zig-zag" title="Wide zig-zag stitches underneath — add loft and stability on wider satin columns">
+              <Toggle on={st.zigzagUnderlay} onChange={(v) => up({ zigzagUnderlay: v })} />
+            </Row>
+            {st.zigzagUnderlay && (
+              <>
+                <Row label="Zig-zag spacing" title="Distance between zig-zag underlay stitches">
+                  <Num value={st.zigzagUnderlaySpacing} step={0.25} min={0.5} unit="mm" onChange={(v) => up({ zigzagUnderlaySpacing: v })} />
                 </Row>
-                <Row label="ZZ split" title="Split zig-zag underlay stitches longer than this (0 = never)">
+                <Row label="Zig-zag inset" title="Keep the zig-zag underlay inside the edges by a fixed distance plus a percentage of the column width">
+                  <span className="dz-inline">
+                    <span title="Fixed inset from each edge">
+                      <Num value={st.zigzagUnderlayInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ zigzagUnderlayInset: v })} />
+                    </span>
+                    <span title="Extra inset as a percentage of the column width">
+                      <Num
+                        value={Math.round((st.zigzagInsetPct ?? 0) * 100)}
+                        step={5}
+                        min={0}
+                        max={45}
+                        unit="%"
+                        digits={0}
+                        onChange={(v) => up({ zigzagInsetPct: v / 100 })}
+                      />
+                    </span>
+                  </span>
+                </Row>
+                <Row label="Zig-zag split" title="Split zig-zag underlay stitches longer than this (0 = never split)">
                   <Num value={st.zigzagUnderlayMaxStitch ?? 0} step={0.5} min={0} max={10} unit="mm" onChange={(v) => up({ zigzagUnderlayMaxStitch: v })} />
                 </Row>
               </>
@@ -877,16 +960,16 @@ function ZigzagLineOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { typ
   const zz = st.zigzag!;
   return (
     <>
-      <Row label="Width">
+      <Row label="Width" title="Side-to-side width of the zig-zag stitch">
         <Slider min={0.5} max={8} step={0.1} unit="mm" value={zz.width} onChange={(v) => up({ zigzag: { ...zz, width: v } })} />
       </Row>
-      <Row label="Spacing" title="Length of one zig and zag together">
+      <Row label="Spacing" title="Length of one zig and zag together along the path">
         <Slider min={0.2} max={4} step={0.05} unit="mm" value={zz.spacing} onChange={(v) => up({ zigzag: { ...zz, spacing: v } })} />
       </Row>
-      <Row label="Angle" title="Turn every zig-zag by this angle — spokes on curves (Ink/Stitch zig-zag angle)">
+      <Row label="Angle" title="Tilt each zig-zag stitch by this angle relative to the path">
         <Slider min={-89} max={89} step={1} digits={0} unit="°" value={zz.angle} onChange={(v) => up({ zigzag: { ...zz, angle: v } })} />
       </Row>
-      <Row label="Pull comp." title="Widen each side against the fabric pulling the zig-zag together">
+      <Row label="Pull comp." title="Widen each side slightly to offset the fabric pulling the zig-zag narrower">
         <Num value={zz.pullComp} step={0.05} min={-1} max={2} unit="mm" onChange={(v) => up({ zigzag: { ...zz, pullComp: v } })} />
       </Row>
       <Row label="Repeats" title="Passes along the path (2 = there and back on the same points)">
@@ -901,7 +984,7 @@ function RunningOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: 
   const { o, up, sl } = e;
   return (
     <>
-      <Row label="Stitch">
+      <Row label="Stitch" title="Quick stitch-length presets for running stitch">
         <Presets
           items={[
             ["Fine", 1.5, "1.5 mm — tight curves, small details"],
@@ -912,22 +995,22 @@ function RunningOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: 
           onPick={(v) => up({ length: v })}
         />
       </Row>
-      <Row label="Length">
+      <Row label="Length" title="Target length of each stitch along the path">
         <Slider min={0.5} max={6} step={0.1} value={st.length} unit="mm" {...sl("length")} />
       </Row>
-      <Row label="Tolerance" title="How closely stitches follow curves">
+      <Row label="Tolerance" title="How closely stitches follow curved paths — smaller values place shorter stitches on tight bends">
         <Num value={st.tolerance} step={0.05} min={0.01} unit="mm" onChange={(v) => up({ tolerance: v })} />
       </Row>
       <Row label="Repeats" title="Passes along the path (2 = there and back)">
         <Num value={st.repeats} step={1} min={1} max={9} digits={0} onChange={(v) => up({ repeats: Math.round(v) })} />
       </Row>
-      <Row label="Bean repeats" title="0 = single, 2 = triple (bean) stitch">
+      <Row label="Bean repeats" title="Extra back-and-forth passes on every stitch (0 = single stitch, 2 = triple/bean stitch, 4 = 5-ply)">
         <Num value={st.beanRepeats} step={2} min={0} max={8} digits={0} onChange={(v) => up({ beanRepeats: Math.round(v) })} />
       </Row>
       <CutworkSection o={o} />
       {!st.stem && !st.motif && (
         <Section title="Length pattern & texture" defaultOpen={!!(st.lengthPattern?.length || st.beanPattern?.length || st.randomLength)}>
-          <Row label="Lengths" title="Several stitch lengths used in turn, e.g. “2 1” for long-short (Ink/Stitch). Empty: the length above">
+          <Row label="Lengths" title="Cycle through several stitch lengths in turn, e.g. “2 1” for long-short. Leave empty to use the Length above">
             <PatternInput
               value={st.lengthPattern}
               placeholder={`${st.length} (even)`}
@@ -937,7 +1020,10 @@ function RunningOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: 
               onChange={(v) => up({ lengthPattern: v.length > 1 ? v : undefined, ...(v.length === 1 ? { length: v[0] } : {}) })}
             />
           </Row>
-          <Row label="Bean pattern" title="Back-and-forth repeats per stitch in turn, e.g. “0 1” (1 = triple), Ink/Stitch style. Empty: the bean repeats above">
+          <Row
+            label="Bean pattern"
+            title="Back-and-forth bean repeats per stitch in turn, e.g. “0 1” (0 = single, 1 = triple stitch, 2 = 5-ply). Leave empty to use Bean repeats above"
+          >
             <PatternInput
               value={passesToBeans(st.beanPattern)}
               placeholder={String(Math.ceil(st.beanRepeats / 2))}
@@ -956,13 +1042,13 @@ function RunningOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: 
         </Section>
       )}
       {st.stem && (
-        <Row label="Rope width" title="How far the stem stitches slant across the line">
+        <Row label="Rope width" title="How far the slanted stem stitches step across the line">
           <Slider min={0.2} max={3} step={0.1} unit="mm" value={st.stem.width} onChange={(v) => up({ stem: { width: v } })} />
         </Row>
       )}
       {st.motif && (
         <>
-          <Row label="Motif">
+          <Row label="Motif" title="Decorative stitch pattern repeated along the line">
             <select className="select" value={st.motif.kind} onChange={(e) => up({ motif: { ...st.motif!, kind: e.target.value as typeof st.motif.kind } })}>
               {(
                 [
@@ -980,7 +1066,7 @@ function RunningOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: 
               ))}
             </select>
           </Row>
-          <Row label="Motif size" title="Length of one motif along the line (its height: half of it)">
+          <Row label="Motif size" title="Length of one motif along the line (its height is half of this)">
             <Slider min={1.5} max={15} step={0.5} unit="mm" value={st.motif.size} onChange={(v) => up({ motif: { ...st.motif!, size: v } })} />
           </Row>
         </>
@@ -1003,10 +1089,19 @@ function AppliqueOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type:
       <Row label="Free edge" title="No tack-down: the placement line 5 mm inside, one stop to glue the fabric on, then the cover (Punch)">
         <Toggle on={!!st.freeEdge} onChange={(v) => up({ freeEdge: v })} />
       </Row>
-      <Section title="1 · Placement line" extra={<Toggle on={st.placement} onChange={(v) => up({ placement: v })} />}>
+      <Section
+        title="1 · Placement line"
+        extra={
+          <Toggle
+            on={st.placement}
+            title={st.placement ? "Turn off the placement line" : "Sew a placement line first so you know where to lay the appliqué fabric"}
+            onChange={(v) => up({ placement: v })}
+          />
+        }
+      >
         {st.placement && (
           <>
-            <Row label="Stitch length">
+            <Row label="Stitch length" title="Length of each stitch in the placement line">
               <Slider min={1} max={4} step={0.1} value={st.placementLength} unit="mm" {...sl("placementLength")} />
             </Row>
             {!st.freeEdge && (
@@ -1019,25 +1114,25 @@ function AppliqueOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type:
       </Section>
       {!st.freeEdge && (
         <Section title="2 · Tack-down">
-          <Row label="Stitch">
+          <Row label="Stitch" title="Stitch that secures the appliqué fabric before you trim the excess">
             <select className="select" style={{ width: "100%" }} value={st.tackdown} onChange={(e) => up({ tackdown: e.target.value })}>
               <option value="zigzag">Zig-zag</option>
-              <option value="eStitch">E-stitch</option>
+              <option value="eStitch">Blanket (E-stitch)</option>
               <option value="run">Running stitch</option>
               <option value="none">None</option>
             </select>
           </Row>
           {st.tackdown !== "none" && (
-            <Row label="Inset" title="Distance inside the edge">
+            <Row label="Inset" title="Distance inside the cut edge, so the tack-down stays hidden under the cover stitch">
               <Slider min={0} max={3} step={0.05} value={st.tackdownInset} unit="mm" {...sl("tackdownInset")} />
             </Row>
           )}
           {(st.tackdown === "zigzag" || st.tackdown === "eStitch") && (
             <>
-              <Row label="Width">
+              <Row label="Width" title="Width of the tack-down stitch">
                 <Slider min={0.5} max={4} step={0.1} value={st.tackdownWidth} unit="mm" {...sl("tackdownWidth")} />
               </Row>
-              <Row label="Spacing">
+              <Row label="Spacing" title="Distance between tack-down stitches">
                 <Slider min={0.4} max={4} step={0.1} value={st.tackdownSpacing} unit="mm" {...sl("tackdownSpacing")} />
               </Row>
             </>
@@ -1045,39 +1140,46 @@ function AppliqueOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type:
         </Section>
       )}
       <Section title={st.freeEdge ? "2 · Cover" : "3 · Cover"}>
-        <Row label="Stitch">
+        <Row label="Stitch" title="Final stitch that seals and finishes the fabric edge">
           <select className="select" style={{ width: "100%" }} value={st.cover} onChange={(e) => up({ cover: e.target.value })}>
             <option value="satin">Satin</option>
-            <option value="eStitch">E-stitch (blanket)</option>
+            <option value="eStitch">Blanket (E-stitch)</option>
             <option value="none">None (raw edge)</option>
           </select>
         </Row>
         {st.cover !== "none" && (
           <>
-            <Row label="Width">
+            <Row label="Width" title="Width of the cover stitch">
               <Slider min={1} max={8} step={0.1} value={st.coverWidth} unit="mm" {...sl("coverWidth")} />
             </Row>
-            <Row label="Spacing">
+            <Row label="Spacing" title="Distance between cover stitches — smaller values give denser coverage">
               <Slider min={0.2} max={2.5} step={0.05} value={st.coverSpacing} unit="mm" {...sl("coverSpacing")} />
             </Row>
-            <Row label="Offset" title="Shift the cover outwards (+) or inwards (−) from the edge">
+            <Row label="Offset" title="Shift the cover outwards (+) or inwards (−) from the shape edge">
               <Slider min={-2} max={2} step={0.05} value={st.coverOffset} unit="mm" {...sl("coverOffset")} />
             </Row>
-            <Row label="Pull comp.">
+            <Row label="Pull comp." title="Widen the cover stitch slightly to offset fabric pull">
               <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
             </Row>
-            <Row label="Underlay">
+            <Row label="Underlay" title="Add steadying underlay beneath the cover stitch">
               <Toggle on={st.coverUnderlay} onChange={(v) => up({ coverUnderlay: v })} />
             </Row>
             {st.cover === "eStitch" && (
-              <Row label="Flip prongs">
+              <Row label="Flip prongs" title="Point the blanket-stitch prongs outwards instead of into the appliqué">
                 <Toggle on={st.flip} onChange={(v) => up({ flip: v })} />
               </Row>
             )}
           </>
         )}
       </Section>
-      <Row label="Machine stops" title="Stop after the placement line and after the tack-down">
+      <Row
+        label="Machine stops"
+        title={
+          st.freeEdge
+            ? "Pause the machine after the placement line so you can glue the fabric down"
+            : "Pause the machine after the placement line and after the tack-down so you can lay and trim the fabric"
+        }
+      >
         <Toggle on={st.stops} onChange={(v) => up({ stops: v })} />
       </Row>
     </>
@@ -1090,19 +1192,19 @@ function ManualOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "
   return (
     <>
       <div className="hint">
-        Every node is a needle penetration (imported machine files use this). Edit nodes with the node tool (A), or{" "}
+        Every node is a needle penetration (imported machine files use this). Edit them with the Node tool (A), or{" "}
         <button
           className="link"
           onClick={() => useStore.getState().setDialog("rebuild")}
-          title="Turn the stitches back into shapes that can be stitched again (Ink/Stitch Outline)"
+          title="Turn the stitches back into editable shapes that can be stitched again as fills or outlines"
         >
           rebuild shapes from the stitches…
         </button>
       </div>
-      <Row label="Split longer" title="Split stitches longer than this into even parts (0 = keep them; Ink/Stitch max stitch length)">
+      <Row label="Split longer" title="Split stitches longer than this into even steps so threads don't snag (0 = keep as imported)">
         <Num value={st.maxLength ?? 0} step={0.5} min={0} max={12} unit="mm" onChange={(v) => up({ maxLength: v || undefined })} />
       </Row>
-      <Row label="Bean pattern" title="Back-and-forth repeats per stitch in turn, e.g. “1” (triple) or “0 1”">
+      <Row label="Bean pattern" title="Back-and-forth bean repeats per stitch in turn, e.g. “1” (triple stitch) or “0 1” (alternating single and triple)">
         <PatternInput
           value={passesToBeans(st.beanPattern)}
           placeholder="0"
@@ -1115,7 +1217,7 @@ function ManualOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "
   );
 }
 
-/** Random stitch length (Ink/Stitch): off, or ± a share of every stitch, with a new pattern on Shuffle. */
+/** Random stitch length: off, or ± a share of every stitch, with a new pattern on Shuffle. */
 /**
  * Long-short tatami: 4 and 2 mm in turn, the rows staggered (a quarter of the
  * pattern each with 4 staggers, so no two of four rows share a needle hole).
@@ -1170,14 +1272,14 @@ function RandomLength({ value, onChange, onShuffle }: { value: number; onChange:
   return (
     <Row
       label="Random length"
-      title="Vary every stitch length by up to this much, with a random start on each line — no lines or moiré across parallel rows (Ink/Stitch random stitch length)"
+      title="Vary every stitch length by up to this percentage, with a random start on each row — prevents unwanted lines or moiré across parallel rows"
     >
       <span className="dz-inline">
         <Toggle on={value > 0} onChange={(on) => onChange(on ? 10 : 0)} />
         {value > 0 && (
           <>
             <Num value={value} step={5} min={1} max={90} digits={0} unit="%" onChange={onChange} />
-            <button className="btn sm ghost" title="Another random pattern" onClick={onShuffle}>
+            <button className="btn sm ghost" title="Try another random stitch-length variation" onClick={onShuffle}>
               Shuffle
             </button>
           </>
@@ -1187,7 +1289,7 @@ function RandomLength({ value, onChange, onShuffle }: { value: number; onChange:
   );
 }
 
-/** Ripple stitch settings (Ink/Stitch ripple stitch): lines, guide, copies, grid. */
+/** Ripple stitch settings: lines, guide, copies, grid. */
 function RippleSection({ o }: { o: DesignObject }) {
   const targets = useEditTargets(o);
   const st = o.stitch;
@@ -1210,13 +1312,17 @@ function RippleSection({ o }: { o: DesignObject }) {
   return (
     <>
       <Section title="Ripple">
-        <Row label="Lines" title="How many ripples: a count, or as many as fit at a minimum distance (Ink/Stitch line count / minimum line distance)">
+        <Row label="Lines" title="How many ripples to make: a fixed count, or as many as fit at a minimum distance apart">
           <span className="dz-inline">
             <div className="seg">
-              <button className={!(r.minLineDist ?? 0) ? "on" : ""} onClick={() => up({ minLineDist: 0 })}>
+              <button className={!(r.minLineDist ?? 0) ? "on" : ""} title="Set an exact number of ripple lines" onClick={() => up({ minLineDist: 0 })}>
                 Count
               </button>
-              <button className={(r.minLineDist ?? 0) > 0 ? "on" : ""} onClick={() => up({ minLineDist: r.minLineDist || 2 })}>
+              <button
+                className={(r.minLineDist ?? 0) > 0 ? "on" : ""}
+                title="Fit as many ripple lines as there is room for at this minimum distance"
+                onClick={() => up({ minLineDist: r.minLineDist || 2 })}
+              >
                 Distance
               </button>
             </div>
@@ -1228,72 +1334,79 @@ function RippleSection({ o }: { o: DesignObject }) {
           </span>
         </Row>
         {closed ? (
-          <Row label="Inner size" title="Size of the innermost ripple (0 = shrinks to the centre)">
+          <Row label="Inner size" title="Size of the innermost ripple relative to the outline (0 = shrinks all the way to the centre)">
             <Slider min={0} max={0.95} step={0.01} value={r.minScale} onChange={(v) => up({ minScale: v })} />
           </Row>
         ) : (
           !rails &&
           !guide.length &&
           !r.fan && (
-            <Row label="Spacing" title="Distance between the copies">
+            <Row label="Spacing" title="Distance between neighbouring copies">
               <Slider min={0.3} max={10} step={0.1} unit="mm" value={r.spacing} onChange={(v) => up({ spacing: v })} />
             </Row>
           )
         )}
-        <Row label="Spread" title="Bunch the ripples towards one end (exponent above 1) or the other; Flip turns it round (Ink/Stitch exponent)">
+        <Row label="Spread" title="Bunch the ripples towards one end (values above 1) or the other (below 1); the switch reverses the direction">
           <span className="dz-inline">
             <Slider min={0.25} max={4} step={0.05} value={r.exponent ?? 1} onChange={(v) => up({ exponent: v })} />
-            <Toggle on={!!r.flipExponent} onChange={(v) => up({ flipExponent: v })} title="Flip" />
+            <Toggle on={!!r.flipExponent} onChange={(v) => up({ flipExponent: v })} title="Reverse which end the ripples bunch towards" />
           </span>
         </Row>
-        <Row label="Skip" title="Leave out ripples at the start and the end">
+        <Row label="Skip" title="Leave out this many ripples at the start and at the end">
           <span className="dz-inline">
-            <Num value={r.skipStart ?? 0} step={1} min={0} max={50} digits={0} unit="start" onChange={(v) => up({ skipStart: Math.round(v) })} />
-            <Num value={r.skipEnd ?? 0} step={1} min={0} max={50} digits={0} unit="end" onChange={(v) => up({ skipEnd: Math.round(v) })} />
+            <span title="Ripples skipped at the start">
+              <Num value={r.skipStart ?? 0} step={1} min={0} max={50} digits={0} unit="start" onChange={(v) => up({ skipStart: Math.round(v) })} />
+            </span>
+            <span title="Ripples skipped at the end">
+              <Num value={r.skipEnd ?? 0} step={1} min={0} max={50} digits={0} unit="end" onChange={(v) => up({ skipEnd: Math.round(v) })} />
+            </span>
           </span>
         </Row>
-        <Row label="Twist" title="Rotation from the first to the last ripple">
+        <Row label="Twist" title="Total rotation from the first ripple to the last">
           <Slider min={-360} max={360} step={1} digits={0} unit="°" value={r.rotation} onChange={(v) => up({ rotation: v })} />
         </Row>
-        <Row label="Reverse" title="Start at the centre / far copy">
+        <Row label="Reverse" title="Start sewing from the centre (or the farthest copy) instead of the outline">
           <Toggle on={r.reverse} onChange={(v) => up({ reverse: v })} />
         </Row>
       </Section>
       {!closed && (
         <Section title="Copies" defaultOpen={!!(r.joinPoint || r.flipCopies === false || r.staggers)}>
-          <Row label="Back and forth" title="Sew every other copy backwards; off: every copy the same way, joined at the ends">
+          <Row
+            label="Back and forth"
+            title="Sew every other copy in reverse for continuous stitching (off: every copy sews in the same direction, joined at the ends)"
+          >
             <Toggle on={r.flipCopies ?? true} onChange={(v) => up({ flipCopies: v })} />
           </Row>
-          <Row label="Joins" title="Where copies meet: flat connections, or points (Ink/Stitch join style)">
+          <Row label="Joins" title="How neighbouring copies connect at their ends: flat bridges or points">
             <Seg
               value={!!r.joinPoint}
               options={
                 [
-                  [false, "Flat"],
-                  [true, "Point"],
+                  [false, "Flat", "Connect copy ends with flat bridges"],
+                  [true, "Point", "Connect copy ends at sharp points"],
                 ] as const
               }
               onChange={(v) => up({ joinPoint: v })}
             />
           </Row>
-          <Row label="Staggers" title="Needle points shifted from line to line over this many lines (0 = even stitches)">
+          <Row label="Staggers" title="Shift needle points from line to line over this many lines (0 = aligned stitches)">
             <Num value={r.staggers ?? 0} step={1} min={0} max={12} digits={0} onChange={(v) => up({ staggers: Math.round(v) })} />
           </Row>
           {!rails && !guide.length && (
-            <Row label="Towards target" title="Without a guide: parallel copies, or copies fanned towards the target (Ink/Stitch)">
+            <Row label="Towards target" title="Without a guide: stack copies in parallel, or fan them towards the target handle on the canvas">
               <Seg
                 value={!!r.fan}
                 options={
                   [
-                    [false, "Parallel"],
-                    [true, "Fan"],
+                    [false, "Parallel", "Stack copies parallel to the original line"],
+                    [true, "Fan", "Fan copies towards the target handle on the canvas"],
                   ] as const
                 }
                 onChange={(v) => up({ fan: v })}
               />
             </Row>
           )}
-          <Row label="Manual points" title="The outline's own points are the stitches — no running stitch in between (Ink/Stitch manual pattern placement)">
+          <Row label="Manual points" title="Place a needle drop only at the outline's own points — no extra running stitches in between">
             <Toggle on={!!r.manual} onChange={(v) => up({ manual: v })} />
           </Row>
         </Section>
@@ -1305,45 +1418,56 @@ function RippleSection({ o }: { o: DesignObject }) {
               <p className="hint" style={{ margin: "2px 0 6px" }}>
                 {satinGuide ? "Copies are fitted between the rails of the satin guide." : "Copies follow the guide line — drag its points on the canvas."}
               </p>
-              <Row label="Scale" title="Size of the first and the last copy along the guide (Ink/Stitch scale start / end)">
+              <Row label="Scale" title="Size of the first and last copies along the guide">
                 <span className="dz-inline">
-                  <Num value={r.scaleStart ?? 100} step={5} min={0} max={400} digits={0} unit="%" onChange={(v) => up({ scaleStart: v })} />
-                  <Num value={r.scaleEnd ?? 100} step={5} min={0} max={400} digits={0} unit="%" onChange={(v) => up({ scaleEnd: v })} />
+                  <span title="Size of the first copy">
+                    <Num value={r.scaleStart ?? 100} step={5} min={0} max={400} digits={0} unit="%" onChange={(v) => up({ scaleStart: v })} />
+                  </span>
+                  <span title="Size of the last copy">
+                    <Num value={r.scaleEnd ?? 100} step={5} min={0} max={400} digits={0} unit="%" onChange={(v) => up({ scaleEnd: v })} />
+                  </span>
                 </span>
               </Row>
-              <Row label="Scale axes">
+              <Row label="Scale axes" title="Which directions the start and end sizes change along the guide">
                 <Seg
                   value={r.scaleAxis ?? "both"}
                   options={
                     [
-                      ["both", "X Y"],
-                      ["x", "X"],
-                      ["y", "Y"],
-                      ["none", "None"],
+                      ["both", "X Y", "Scale width and height together"],
+                      ["x", "X", "Scale width only"],
+                      ["y", "Y", "Scale height only"],
+                      ["none", "None", "Keep copies at their original size"],
                     ] as const
                   }
                   onChange={(k) => up({ scaleAxis: k })}
                 />
               </Row>
-              <Row label="Turn with guide" title="Copies turn with the guide's direction">
+              <Row label="Turn with guide" title="Rotate each copy to follow the guide's direction">
                 <Toggle on={r.rotateRipples ?? true} onChange={(v) => up({ rotateRipples: v })} />
               </Row>
               {satinGuide && (
-                <Row label="Copies at" title="By the line count, at the satin's rungs, or as many as fit without overlapping (Ink/Stitch pattern position)">
+                <Row
+                  label="Copies at"
+                  title="How copies are placed along the satin guide: by line count, at each direction guide, or as many as fit without overlapping"
+                >
                   <Seg
                     value={r.guidePosition ?? "lineCount"}
                     options={
                       [
-                        ["lineCount", "Count"],
-                        ["rungs", "Rungs"],
-                        ["adaptive", "Fit"],
+                        ["lineCount", "Count", "Space copies evenly using the Lines count above"],
+                        ["rungs", "Guides", "Place one copy at each of the satin's direction guides"],
+                        ["adaptive", "Fit", "Place as many copies as fit without overlapping"],
                       ] as const
                     }
                     onChange={(k) => up({ guidePosition: k })}
                   />
                 </Row>
               )}
-              <button className="btn sm ghost" onClick={() => up({ guide: undefined, anchor: undefined })}>
+              <button
+                className="btn sm ghost"
+                title="Detach the guide and go back to regular ripple spacing"
+                onClick={() => up({ guide: undefined, anchor: undefined })}
+              >
                 Remove guide
               </button>
             </>
@@ -1354,6 +1478,7 @@ function RippleSection({ o }: { o: DesignObject }) {
               </p>
               <button
                 className="btn sm"
+                title="Add an editable straight guide line across this ripple"
                 onClick={() => {
                   const g = defaultRippleGuide(o);
                   if (g) up({ guide: [g], scaleStart: 100, scaleEnd: 100 });
@@ -1366,14 +1491,14 @@ function RippleSection({ o }: { o: DesignObject }) {
         </Section>
       )}
       <Section title="Grid" defaultOpen={(r.gridSize ?? 0) > 0}>
-        <Row label="Grid" title="Lines across the ripples, their points this far apart — a net (Ink/Stitch grid)">
+        <Row label="Grid" title="Add cross-lines connecting the ripples at this spacing to form a net">
           <span className="dz-inline">
             <Toggle on={(r.gridSize ?? 0) > 0} onChange={(on) => up({ gridSize: on ? 3 : 0 })} />
             {(r.gridSize ?? 0) > 0 && <Num value={r.gridSize!} step={0.5} min={0.5} max={30} unit="mm" onChange={(v) => up({ gridSize: v })} />}
           </span>
         </Row>
         {(r.gridSize ?? 0) > 0 && (
-          <Row label="Grid first" title="Sew the grid before the ripples">
+          <Row label="Grid first" title="Sew the cross-lines first, underneath the ripples">
             <Toggle on={!!r.gridFirst} onChange={(v) => up({ gridFirst: v })} />
           </Row>
         )}
@@ -1382,7 +1507,12 @@ function RippleSection({ o }: { o: DesignObject }) {
         <p className="hint">
           {closed ? "Drag the target handle on the canvas to move the ripple centre." : "Drag the target handle to choose the side the copies go to."}
           {r.target && (
-            <button className="btn sm ghost" onClick={() => up({ target: undefined })} style={{ marginLeft: 6 }}>
+            <button
+              className="btn sm ghost"
+              title="Return the target handle to its default position"
+              onClick={() => up({ target: undefined })}
+              style={{ marginLeft: 6 }}
+            >
               Reset
             </button>
           )}

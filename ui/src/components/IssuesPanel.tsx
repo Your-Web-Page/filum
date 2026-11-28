@@ -50,11 +50,11 @@ export function IssuesPanel() {
       </span>
       <button
         className="btn sm"
-        title="Remove them in one step (undo brings them back) — Ink/Stitch Cleanup document"
+        title="Remove all tiny or empty objects in one step (Undo brings them back)"
         onClick={() => {
           const s = useStore.getState();
           const n = cleanupDocument(s.commit, s.doc);
-          s.toast(`Removed ${n} object${n > 1 ? "s" : ""}`);
+          s.toast(`Removed ${n} tiny or empty object${n === 1 ? "" : "s"}`);
         }}
       >
         Clean up
@@ -65,7 +65,7 @@ export function IssuesPanel() {
     return (
       cleanup ?? (
         <div className="hint" style={{ padding: 14 }}>
-          No problems found. Markers appear on the canvas while this tab is open.
+          No problems found. Any stitching warnings appear here and as markers on the canvas while this tab is open.
         </div>
       )
     );
@@ -76,7 +76,12 @@ export function IssuesPanel() {
       {issues.map((i) => {
         const o = doc.objects.find((x) => x.id === i.objId);
         return (
-          <div key={i.id} className="issue" onClick={() => locate(i)}>
+          <div
+            key={i.id}
+            className="issue"
+            onClick={() => locate(i)}
+            title={o ? "Click to select the object and centre this problem on the canvas" : "Click to centre this problem on the canvas"}
+          >
             <SeverityIcon level={i.level} />
             <div>
               <b>
@@ -91,6 +96,7 @@ export function IssuesPanel() {
             {i.fix && (o || i.fix.doc) && (
               <button
                 className="btn sm"
+                title={`Apply the suggested fix: ${i.fix.label}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   const { apply, scope, doc: whole } = i.fix!;

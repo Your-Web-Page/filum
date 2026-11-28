@@ -20,16 +20,15 @@ export function routableSelection(): DesignObject[] {
 }
 
 /**
- * Route the selected running-stitch lines (Ink/Stitch "Auto-route running
- * stitch"): the lines of one thread and stitch settings into one object,
- * placed where the first of them was, in their thread and settings (lines
- * of other threads or settings are routed apart, so each keeps its style);
- * lines sewn twice where the route travels.
+ * Route the selected running-stitch lines: the lines of one thread and stitch
+ * settings into one object, placed where the first of them was, in their
+ * thread and settings (lines of other threads or settings are routed apart,
+ * so each keeps its style); lines sewn twice where the route travels.
  */
 export function autoRouteSelection(redwork = false): string | null {
   const s = useStore.getState();
   const objs = routableSelection();
-  if (objs.length < 1) return "Select running-stitch lines";
+  if (objs.length < 1) return "Select one or more running-stitch lines to route";
   // one route per thread and stitch settings
   const sets = new Map<string, DesignObject[]>();
   for (const o of objs) {
@@ -59,7 +58,7 @@ export function autoRouteSelection(redwork = false): string | null {
       },
     });
   }
-  if (!routes.length) return "Nothing to route";
+  if (!routes.length) return "Nothing to route — the selected lines have no stitches";
   // the lines of a style that routed to nothing stay as they were
   const ids = new Set(routes.flatMap((r) => r.members));
   const at = new Map(routes.map((r) => [r.first, r.obj]));
@@ -72,30 +71,32 @@ export function autoRouteSelection(redwork = false): string | null {
   s.select(routes.map((r) => r.obj.id));
   const lines = routes.reduce((n, r) => n + r.lines, 0);
   const parts = routes.reduce((n, r) => n + r.parts, 0);
-  const apart = routes.length > 1 ? ` (${routes.length} routes: one per thread and stitch settings)` : "";
+  const apart = routes.length > 1 ? ` (${routes.length} separate routes, one per thread and stitch setting)` : "";
   if (redwork) {
     s.toast(
-      `Redwork: ${lines} line${lines > 1 ? "s" : ""} sewn out and back${parts > routes.length ? ` in ${parts} separate parts` : routes.length > 1 ? "" : " — one path, no jumps"}${apart}`,
+      `Redwork: ${lines} line${lines > 1 ? "s" : ""} stitched out and back${parts > routes.length ? ` in ${parts} separate parts` : routes.length > 1 ? "" : " — one continuous path, no jumps"}${apart}`,
+      "success",
     );
     return null;
   }
   const jumps = parts - routes.length;
   s.toast(
     `Routed ${lines} line${lines > 1 ? "s" : ""} into ${parts} path${parts > 1 ? "s" : ""}${jumps ? ` (${jumps} jump${jumps > 1 ? "s" : ""} between separate parts)` : " — no jumps"}${apart}`,
+    "success",
   );
   return null;
 }
 
 /**
- * Jump to stroke (Ink/Stitch): where the plan jumps from one object to the
- * next one in the same thread, a running-stitch connector is inserted
- * between them instead (between `min` and `max` mm long; longer jumps stay
- * jumps and get trimmed). Applies to the selection, or the whole design.
+ * Jump to stroke: where the plan jumps from one object to the next one in the
+ * same thread, a running-stitch connector is inserted between them instead
+ * (between `min` and `max` mm long; longer jumps stay jumps and get trimmed).
+ * Applies to the selection, or the whole design.
  */
 export function jumpsToStrokes(min = 1, max = 15): string | null {
   const s = useStore.getState();
   const plan = s.plan;
-  if (!plan) return "No stitches yet";
+  if (!plan) return "No stitches yet — add objects to the design first";
   const sel = new Set(s.selection);
   const objs = s.doc.objects;
   // first and last stitch of every object in the plan
@@ -134,7 +135,7 @@ export function jumpsToStrokes(min = 1, max = 15): string | null {
       },
     });
   }
-  if (!inserts.length) return `No jumps between ${min} and ${max} mm in the same thread`;
+  if (!inserts.length) return `No jumps between ${min} and ${max} mm in the same colour`;
   s.commit((d) => {
     const out: DesignObject[] = [];
     for (const o of d.objects) {
@@ -143,7 +144,7 @@ export function jumpsToStrokes(min = 1, max = 15): string | null {
     }
     return { ...d, objects: out };
   });
-  s.toast(`${inserts.length} jump${inserts.length > 1 ? "s" : ""} turned into running stitch`);
+  s.toast(`${inserts.length} jump${inserts.length > 1 ? "s" : ""} turned into running stitch`, "success");
   return null;
 }
 
@@ -162,16 +163,16 @@ export function setAutoSatinOptions(o: Partial<ReturnType<typeof autoSatinOption
 
 /**
  * Route the selected satin columns (with running lines showing where to
- * travel) into one sewing order: satins cut where the route turns, running
- * underpaths between them (Ink/Stitch "Auto-route satin columns").
+ * travel) into one sewing order: satins cut where the route turns, hidden
+ * running travel stitches between them.
  */
 export function autoRouteSatins(): string | null {
   const s = useStore.getState();
   const sel = s.doc.objects.filter((o) => s.selection.includes(o.id) && (o.stitch.type === "satin" || (o.stitch.type === "running" && !o.stitch.ripple)));
-  if (!sel.some((o) => o.stitch.type === "satin")) return "Select satin columns";
+  if (!sel.some((o) => o.stitch.type === "satin")) return "Select one or more satin columns to route";
   const opts = autoSatinOptions();
   const routed = autoSatin(sel, { ...opts, start: sel[0].start, end: sel[sel.length - 1].end });
-  if (!routed?.length) return "Nothing to route";
+  if (!routed?.length) return "Nothing to route — the selected satin columns could not be connected";
   const ids = new Set(sel.map((o) => o.id));
   const at = s.doc.objects.findIndex((o) => ids.has(o.id));
   const group = uid("g");
@@ -191,7 +192,8 @@ export function autoRouteSatins(): string | null {
   const satins = out.filter((o) => o.stitch.type === "satin").length;
   const runs = out.length - satins;
   s.toast(
-    `Auto-routed: ${satins} satin${satins > 1 ? "s" : ""}${runs ? ` and ${runs} underpath${runs > 1 ? "s" : ""}` : ""}${opts.trim ? ", trims between parts" : ""}`,
+    `Routed ${satins} satin${satins > 1 ? "s" : ""}${runs ? ` with ${runs} hidden travel stitch${runs > 1 ? "es" : ""}` : ""}${opts.trim ? ", trims between parts" : ""}`,
+    "success",
   );
   return null;
 }

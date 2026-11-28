@@ -1,4 +1,4 @@
-// Thread colours: colour science (CIE Lab, CIEDE2000), thread charts,
+// Thread colours: colour difference maths, thread charts,
 // recent colours, usage / sew sequence, thread operations (merge, replace,
 // merge similar, import / export palettes) and the display colouring of
 // stitches (thread, sequence, monochrome, focus on one colour).
@@ -43,12 +43,9 @@ export function deltaLabel(d: number): string {
 }
 
 // ---------------------------------------------------------------------------
-// Thread charts: the Ink/Stitch collection (public/palettes/index.json, made by
-// scripts/bundle-inkstitch.mjs), charts sampled from manufacturer colour cards
-// (scripts/bundle-cotona.mjs), the Embroidery Nerds collection once the user
-// has downloaded it (Preferences ▸ Downloads: charts with `download` in the
-// index are listed only when installed) and palettes the user installs
-// (Ink/Stitch "Install custom palette").
+// Thread charts: bundled charts, charts sampled from manufacturer colour cards,
+// optional downloadable charts (Edit ▸ Preferences ▸ Downloads) and palettes
+// the user installs.
 
 export type ChartSource = "mine" | "inkstitch" | "embroiderynerd" | "madeira" | "custom";
 export interface ChartMeta {
@@ -58,7 +55,7 @@ export interface ChartMeta {
   brand: string;
   source: ChartSource;
   count: number;
-  /** Not bundled: comes in this download pack (Preferences ▸ Downloads). */
+  /** Not bundled: comes in this download pack (Edit ▸ Preferences ▸ Downloads). */
   download?: string;
 }
 export const SOURCE_LABEL: Record<ChartSource, string> = {
@@ -167,14 +164,14 @@ export function addDesignThreadsToMine(): number {
   return addMyThreads(store().doc.threads.map((t) => ({ name: t.name, code: t.code, brand: t.brand, color: t.color })));
 }
 export async function importMyThreads(): Promise<number> {
-  const f = await openFile([{ name: "GIMP palette", extensions: ["gpl"] }]);
+  const f = await openFile([{ name: "Thread palette", extensions: ["gpl"] }]);
   if (!f) return 0;
   // a Filum export names each spool's name, code and brand (the engine reads them back, `brands`)
   const pal = (await engine.parsePalette(new TextDecoder().decode(f.bytes))) as ParsedPalette;
   return addMyThreads(spoolsOfPalette(pal, f.name));
 }
 export async function exportMyThreads() {
-  await saveFile("my-threads.gpl", new TextEncoder().encode(myThreadsGpl(myThreads())), [{ name: "GIMP palette", extensions: ["gpl"] }]);
+  await saveFile("my-threads.gpl", new TextEncoder().encode(myThreadsGpl(myThreads())), [{ name: "Thread palette", extensions: ["gpl"] }]);
 }
 
 let charts: ChartMeta[] = [...localMeta(), ...BUILTIN];
@@ -197,7 +194,7 @@ onDownloadsChange(() => {
   void listIndexCharts();
 });
 
-/** Charts that can be downloaded in Preferences ▸ Downloads but aren't installed. */
+/** Charts that can be downloaded in Edit ▸ Preferences ▸ Downloads but aren't installed. */
 export async function chartsToDownload(): Promise<number> {
   await loadChartIndex();
   const have = await installedItems();
@@ -259,11 +256,11 @@ export function loadChart(chart: string): Promise<ChartEntry[]> {
           const meta = indexCharts?.find((c) => c.id === chart);
           if (meta?.download) {
             const text = await storedChart(chart);
-            if (!text) throw new Error(`${meta.name} is an optional download: get it in Preferences → Downloads`);
+            if (!text) throw new Error(`${meta.name} is an optional download — install it in Edit ▸ Preferences ▸ Downloads`);
             return text;
           }
           const r = await fetch(`/palettes/${chart}.gpl`);
-          if (!r.ok) throw new Error(`chart ${chart}: HTTP ${r.status}`);
+          if (!r.ok) throw new Error(`Could not load thread chart “${chartLabel(chart)}” — please try again`);
           return r.text();
         })
         .then((t) => engine.parsePalette(t))
@@ -281,11 +278,11 @@ export function loadChart(chart: string): Promise<ChartEntry[]> {
 }
 
 /**
- * Install a palette file (.gpl, as Ink/Stitch "Install custom palette") as a
- * thread chart: kept in this browser / app, listed under "Installed".
+ * Install a palette file (.gpl) as a thread chart: kept on this device,
+ * listed under "Installed".
  */
 export async function installPalette(): Promise<ChartMeta | null> {
-  const f = await openFile([{ name: "GIMP palette", extensions: ["gpl"] }]);
+  const f = await openFile([{ name: "Thread palette", extensions: ["gpl"] }]);
   if (!f) return null;
   const pal = await engine.parsePalette(new TextDecoder().decode(f.bytes));
   if (!pal.entries.length) throw new Error(`${f.name}: no colours found`);
@@ -418,7 +415,7 @@ export function removeUnused(): number {
 
 /** Merge threads closer than `threshold` ΔE (keeps the most used of each cluster). */
 const MERGE_KEY = "filum.mergeDeltaE";
-/** How close two thread colours must be to merge (CIEDE2000), remembered; one value for the menu and Thread colours. */
+/** How close two thread colours must be to merge (ΔE), remembered; one value for the menu and Thread colours. */
 export function mergeTolerance(): number {
   const v = Number(localStorage.getItem(MERGE_KEY));
   return v >= 1 && v <= 30 ? v : 6;
@@ -428,9 +425,12 @@ export function setMergeTolerance(v: number) {
 }
 /** Merge similar colours at the remembered tolerance, and say what happened. */
 export function mergeSimilarColours() {
-  const n = mergeSimilar(mergeTolerance());
+  const tol = mergeTolerance();
+  const n = mergeSimilar(tol);
   store().toast(
-    n ? `${n} similar thread${n === 1 ? "" : "s"} now share a spool — Revert undoes it` : `No threads closer than ΔE ${mergeTolerance()}`,
+    n
+      ? `${n} similar thread${n === 1 ? "" : "s"} (within ΔE ${tol}, ${deltaLabel(tol)}) now share a spool — Revert undoes it`
+      : `No threads closer than ΔE ${tol} (${deltaLabel(tol)})`,
     n ? "success" : "info",
   );
 }
@@ -762,12 +762,12 @@ export async function exportPalette() {
     const [r, g, b] = hexToRgb(t.color);
     lines.push(`${String(r).padStart(3)} ${String(g).padStart(3)} ${String(b).padStart(3)}\t${t.name}\t${t.code}`);
   }
-  await saveFile(`${d.name || "design"}-threads.gpl`, new TextEncoder().encode(lines.join("\n") + "\n"), [{ name: "GIMP palette", extensions: ["gpl"] }]);
+  await saveFile(`${d.name || "design"}-threads.gpl`, new TextEncoder().encode(lines.join("\n") + "\n"), [{ name: "Thread palette", extensions: ["gpl"] }]);
 }
 
 /** Add the colours of a .gpl palette as design threads. */
 export async function importPalette(): Promise<number> {
-  const f = await openFile([{ name: "GIMP palette", extensions: ["gpl"] }]);
+  const f = await openFile([{ name: "Thread palette", extensions: ["gpl"] }]);
   if (!f) return 0;
   const pal = await engine.parsePalette(new TextDecoder().decode(f.bytes));
   const brand = (pal.name || f.name).replace(/^Ink\/Stitch:\s*/, "").replace(/\.gpl$/i, "");

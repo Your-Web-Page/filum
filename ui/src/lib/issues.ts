@@ -362,7 +362,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
       add({
         level: "warning",
         title: "Lettering too small for the thread",
-        detail: `${o.text.size.toFixed(1)} mm letters — No. ${weight.weight} thread needs ${weight.minText} mm (${weight.minTextSource}). Use finer thread or larger text.`,
+        detail: `${o.text.size.toFixed(1)} mm letters — No. ${weight.weight} thread needs at least ${weight.minText} mm capital height to sew cleanly. Use finer thread or larger text.`,
         at: c,
       });
     }
@@ -486,7 +486,14 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
   out.push(...quality, ...denseIssues(doc, plan, quality));
   const total = plan?.stats.stitches ?? 0;
   if (total > 100000)
-    out.push({ id: "big", objId: "", level: "info", title: "Very large design", detail: `${total.toLocaleString()} stitches.`, at: [hw / 2, hh / 2] });
+    out.push({
+      id: "big",
+      objId: "",
+      level: "info",
+      title: "Very large design",
+      detail: `${total.toLocaleString()} stitches — check your machine's stitch limit and consider splitting or simplifying dense areas.`,
+      at: [hw / 2, hh / 2],
+    });
   cache.set(doc, { plan, issues: out });
   return out;
 }

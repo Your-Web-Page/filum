@@ -1,6 +1,6 @@
-// Apply a thread list (Ink/Stitch "Apply thread list"): the colour blocks of
-// the design next to the threads of a TXT / COL / EDR / INF file, block by
-// block — e.g. to bring back the colours of a DST, which stores none.
+// Apply a thread list: the colour blocks of the design next to the threads of
+// a TXT / COL / EDR / INF file, block by block — e.g. to bring back the
+// colours of a DST, which stores none.
 
 import { ArrowRight, FileText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -27,7 +27,7 @@ export async function chooseThreadList() {
 const KIND: Record<string, string> = {
   txt: "Text thread list",
   col: "COL thread colours",
-  edr: "EDR thread colours (Embird)",
+  edr: "EDR thread colours",
   inf: "INF threads (Viking, Pfaff)",
 };
 
@@ -49,7 +49,7 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
       .then(setList)
       .catch((e) => setError((e as Error).message));
   }, [file]);
-  // Ink/Stitch method 2: lines without colours, matched by catalogue number
+  // lines without colours, matched by catalogue number
   const chartNeeded = !!list && needsChart(list.entries);
   useEffect(() => {
     if (!list) return setMatched(null);
@@ -104,6 +104,13 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
   };
   const sw = (c: string | null | undefined) => <i className={c ? "" : "none"} style={c ? { background: c } : undefined} />;
   const label = (e: { name: string; code: string; brand: string }) => [e.brand, e.code].filter(Boolean).join(" ") + (e.name ? ` ${e.name}` : "");
+  const applyTitle = !blocks.length
+    ? "This design has no stitched colour blocks to recolour yet"
+    : !file.bytes.length
+      ? "Choose a thread list file first"
+      : !applied
+        ? "No matching colours found in this list — try selecting a different thread chart above"
+        : `Apply ${applied} colour${applied === 1 ? "" : "s"} from ${file.name} to the design's colour blocks`;
 
   return (
     <Dialog
@@ -113,24 +120,24 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={pick}>
+          <button className="btn" title="Open a TXT, COL, EDR or INF thread list file" onClick={pick}>
             <FileText size={14} /> {file.bytes.length ? "Other file…" : "Choose file…"}
           </button>
           <div className="spacer" />
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!applied || !blocks.length} onClick={apply}>
+          <button className="btn primary" disabled={!applied || !blocks.length} title={applyTitle} onClick={apply}>
             Apply {applied ? `${applied} colour${applied === 1 ? "" : "s"}` : ""}
           </button>
         </>
       }
     >
       <p className="hint" style={{ marginTop: 0 }}>
-        Colour block 1 gets the first thread of the list, block 2 the second, and so on (Ink/Stitch). Use it to bring back the colours of a DST or EXP — they
-        store none — from the COL, EDR, INF or thread list that came with it.
+        Assigns colours in sew order: colour block 1 takes the first thread in the list, block 2 takes the second, and so on. Useful for restoring colours to
+        DST or EXP files (which store none) from an accompanying COL, EDR, INF or TXT thread list.
       </p>
-      {!file.bytes.length && <p className="hint">Choose a thread list: Ink/Stitch's TXT (ZIP export), another program's TXT, COL, EDR or INF.</p>}
+      {!file.bytes.length && <p className="hint">Choose a TXT, COL, EDR or INF thread list file to preview how its colours map to this design.</p>}
       {error && (
         <p className="hint" style={{ color: "var(--danger-text)" }}>
           {file.name}: {error}
@@ -150,26 +157,33 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
             <p className="hint">
               {list.entries.length < blocks.length
                 ? `The list is shorter: the last ${blocks.length - list.entries.length} block${blocks.length - list.entries.length === 1 ? " keeps its" : "s keep their"} colour.`
-                : `The list is longer: ${list.entries.length - blocks.length} thread${list.entries.length - blocks.length === 1 ? " is" : "s are"} left over — is it the list of this design?`}
+                : `The list is longer: ${list.entries.length - blocks.length} thread${list.entries.length - blocks.length === 1 ? " is" : "s are"} left over — double-check this list belongs to this design.`}
             </p>
           )}
           {chartNeeded && (
-            <label
-              className="row"
-              title="The list names catalogue numbers but no colours (Ink/Stitch: Apply other thread list): the colours come from this chart"
-            >
-              <span>Match numbers in</span>
-              <select className="select" value={chart} onChange={(e) => setChart(e.target.value)}>
-                {charts.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-                {!charts.some((c) => c.id === chart) && <option value={chart}>{chartLabel(chart)}</option>}
-              </select>
-            </label>
+            <>
+              <p className="hint">
+                This list names thread catalogue numbers without colour values — choose the matching thread chart below to look up their colours.
+              </p>
+              <label className="row" title="Thread chart used to look up colours for the catalogue numbers in this list">
+                <span>Match numbers in</span>
+                <select className="select" value={chart} onChange={(e) => setChart(e.target.value)}>
+                  {charts.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  {!charts.some((c) => c.id === chart) && <option value={chart}>{chartLabel(chart)}</option>}
+                </select>
+              </label>
+            </>
           )}
           <div className="tl-list">
+            <div className="tl-row" style={{ fontWeight: 600, opacity: 0.7, pointerEvents: "none" }}>
+              <span style={{ gridColumn: "1 / 3" }}>Block</span>
+              <span style={{ gridColumn: "3 / 4" }}>Current</span>
+              <span style={{ gridColumn: "5 / 7" }}>From list</span>
+            </div>
             {Array.from({ length: rows }, (_, i) => {
               const b = blocks[i];
               const e = entries[i];
@@ -179,7 +193,7 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
                   <span className="stat">{i + 1}</span>
                   {sw(b?.color)}
                   <span className="nm" title={b ? label(b) : undefined}>
-                    {b ? label(b) || b.color : <span className="stat">— no block</span>}
+                    {b ? label(b) || b.color : <span className="stat">unused (design has fewer blocks)</span>}
                   </span>
                   <ArrowRight size={12} className="stat" />
                   {sw(e?.color)}

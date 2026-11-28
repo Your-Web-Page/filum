@@ -14,7 +14,7 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
   if (s.dialog)
     return [
       [["Esc"], "Close"],
-      [["Drag"], "Move by the title"],
+      [["Drag"], "Move by the title bar"],
     ];
   if (s.refEdit)
     return [
@@ -60,7 +60,7 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
             [["Ctrl", "Drag", "side"], "Skew"],
             [["Drag", "outside corner"], "Rotate"],
             [["Shift", "Drag", "outside corner"], "Rotate in 15° steps"],
-            [["Ctrl", "Drag"], "No smart guides"],
+            [["Ctrl", "Drag"], "Ignore smart guides"],
             [["DblClick"], "Edit nodes"],
             [["Arrows"], `Nudge ${s.prefs.nudge} mm`],
             [["Shift", "Arrows"], `Nudge ${s.prefs.nudgeBig} mm`],
@@ -72,7 +72,7 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
         : [
             [["LMB"], "Select"],
             [["Drag"], "Box select"],
-            [["Shift", "LMB"], "Add to the selection"],
+            [["Shift", "LMB"], "Add to selection"],
             [["Ctrl", "LMB"], "Pick inside a group"],
             [["DblClick", "picture"], "Adjust a reference picture"],
             [[mod, "A"], "Select all"],
@@ -87,13 +87,13 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
         ? [
             [["Drag"], `Move ${s.nodeSel.length} point${s.nodeSel.length > 1 ? "s" : ""}`],
             [["Shift", "Drag"], "Straight only"],
-            [["Ctrl", "Drag"], "No snapping"],
+            [["Ctrl", "Drag"], "Ignore snapping"],
             [["Shift", "LMB"], "Add / remove a point"],
             [["Shift", "Drag"], "Box: add points"],
             [["Alt", "Drag"], "Box: remove points"],
             [["Arrows"], `Nudge ${s.prefs.nodeNudge} mm`],
             [["Shift", "Arrows"], `Nudge ${s.prefs.nodeNudgeBig} mm`],
-            [["Del"], "Delete, keep the shape"],
+            [["Del"], "Delete, keep shape"],
             [["Shift", "Del"], "Plain delete"],
             [["Shift", "C"], "Corner"],
             [["Shift", "S"], "Smooth"],
@@ -118,7 +118,7 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
             [["Alt", "Drag", "handle"], "Break the handles"],
             [["Drag", "corner widget"], "Round the corner"],
             [["Shift", "Drag", "corner widget"], "Round every corner"],
-            [[mod, "A"], "Every point"],
+            [[mod, "A"], "Select all points"],
           ];
     case "pen":
     case "satin": {
@@ -133,14 +133,14 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
         ? [
             [["LMB"], "Corner point"],
             [["Drag"], "Curve point"],
-            [["Shift", "LMB"], satin ? "Angles in 15°" : "Angles in 45°"],
+            [["Shift", "LMB"], satin ? "15° angles" : "45° angles"],
             [["Alt", "Drag"], "Break the handles"],
             [["Space", "Drag"], "Move the point"],
-            [["Ctrl", "LMB"], "No snapping"],
+            [["Ctrl", "LMB"], "Ignore snapping"],
             [["LMB", "first point"], "Close"],
-            [["Alt", "LMB", "point"], "Delete it"],
+            [["Alt", "LMB", "point"], "Delete point"],
             ...width,
-            [["Backspace"], "Remove the last point"],
+            [["Backspace"], "Remove last point"],
             [["Enter"], "Finish"],
           ]
         : [[["LMB"], "Start with a corner"], [["Drag"], "Start with a curve"], [["LMB", "path end"], "Continue that path"], ...width];
@@ -194,8 +194,8 @@ function hintsFor(s: ReturnType<typeof useStore.getState>): Hint[] {
       return [
         [["Drag"], "Gradient across the shape"],
         [["LMB", "line"], "Add a stop"],
-        [["Alt", "LMB", "stop"], "Remove it"],
-        [["DblClick", "stop"], "Remove it"],
+        [["Alt", "LMB", "stop"], "Remove stop"],
+        [["DblClick", "stop"], "Remove stop"],
       ];
     }
     case "guides":
@@ -343,7 +343,7 @@ export function StatusHints() {
       <span className="sh-info">
         {n ? `${n} selected · ` : ""}
         {s.doc.objects.length} object{s.doc.objects.length === 1 ? "" : "s"}
-        {s.planning ? " · computing…" : ""}
+        {s.planning ? " · updating stitches…" : ""}
       </span>
     </div>
   );

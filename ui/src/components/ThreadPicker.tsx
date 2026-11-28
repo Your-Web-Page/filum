@@ -1,6 +1,6 @@
 // Thread picking: the design's threads as swatches, plus a popover with the
-// thread charts (search by name, code or #hex, nearest matches by
-// CIEDE2000), a custom colour and recently used threads.
+// thread charts (search by name, code or #hex, nearest colour matches), a
+// custom colour and recently used threads.
 
 import { Check, ChevronDown, Download, Focus, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -45,6 +45,13 @@ function recentCharts(): string[] {
 const touchChart = (id: string) => safeSetItem(RECENT_CHARTS_KEY, JSON.stringify([id, ...recentCharts().filter((x) => x !== id)].slice(0, 6)));
 
 const SOURCE_TAG: Record<ChartMeta["source"], string> = { mine: "MY", inkstitch: "IS", embroiderynerd: "EN", madeira: "MD", custom: "★" };
+const SOURCE_TITLE: Record<ChartMeta["source"], string> = {
+  mine: "My threads — spools you own",
+  inkstitch: "Bundled thread chart",
+  embroiderynerd: "Embroidery Nerds thread chart",
+  madeira: "Sampled from a Madeira colour card",
+  custom: "Custom thread palette installed by you",
+};
 
 /**
  * Choose a thread chart: a button with the chart's name; the menu searches
@@ -63,11 +70,15 @@ export function ChartSelect({ value, onChange, none }: { value: string; onChange
         type="button"
         ref={btn}
         className={`chart-select ${open ? "on" : ""}`}
-        title={meta ? `${meta.name} · ${meta.count} colours · ${SOURCE_LABEL[meta.source]}` : label}
+        title={meta ? `${meta.name} · ${meta.count} colours · ${SOURCE_TITLE[meta.source]}` : label}
         onClick={() => setOpen((v) => !v)}
       >
         <span className="cs-name">{label}</span>
-        {meta && meta.source !== "inkstitch" && <i className={`src-tag ${meta.source}`}>{SOURCE_TAG[meta.source]}</i>}
+        {meta && meta.source !== "inkstitch" && (
+          <i className={`src-tag ${meta.source}`} title={SOURCE_TITLE[meta.source]}>
+            {SOURCE_TAG[meta.source]}
+          </i>
+        )}
         <ChevronDown size={13} />
       </button>
       {open && btn.current && (
@@ -165,7 +176,7 @@ function ChartMenu({
           onChange={(e) => setQ(e.target.value)}
         />
         {q && (
-          <button type="button" className="icon-btn" onClick={() => setQ("")} title="Clear">
+          <button type="button" className="icon-btn" onClick={() => setQ("")} title="Clear search">
             <X size={12} />
           </button>
         )}
@@ -185,13 +196,13 @@ function ChartMenu({
                 className={`cm-row ${c.id === value ? "on" : ""}`}
                 role="button"
                 tabIndex={0}
-                title={`${c.name} · ${c.count} colours · ${SOURCE_LABEL[c.source]}`}
+                title={`${c.name} · ${c.count} colours · ${SOURCE_TITLE[c.source]}`}
                 onClick={() => onPick(c.id)}
                 onKeyDown={(e) => e.key === "Enter" && onPick(c.id)}
               >
                 <span className="cm-name">{c.name}</span>
                 <span className="cm-count">{c.count || ""}</span>
-                <i className={`src-tag ${c.source}`} title={SOURCE_LABEL[c.source]}>
+                <i className={`src-tag ${c.source}`} title={SOURCE_TITLE[c.source]}>
                   {SOURCE_TAG[c.source]}
                 </i>
                 {c.source === "custom" && (
@@ -221,7 +232,7 @@ function ChartMenu({
         <button
           type="button"
           className="cm-more"
-          title="Not included with Filum because no licence is stated: download them from their author"
+          title="Optional download — fetch these charts in Preferences ▸ Downloads"
           onClick={() => {
             onClose();
             useStore.getState().openSettings("downloads");
@@ -239,11 +250,11 @@ function ChartMenu({
           className="btn sm"
           onClick={install}
           disabled={busy}
-          title="Add a .gpl thread chart (Ink/Stitch “Install custom palette”); it stays available in this app"
+          title="Install a Thread palette (.gpl) file as a chart — stays available across designs"
         >
           <Download size={12} /> Install palette (.gpl)…
         </button>
-        <span className="stat">IS Ink/Stitch · EN Embroidery Nerds · MD Madeira card</span>
+        <span className="stat">MY My threads · IS Bundled · EN Embroidery Nerds · MD Madeira · ★ Installed</span>
       </div>
     </div>,
     document.body,
@@ -344,9 +355,15 @@ export function ChartBrowser({
         />
         <label className="chart-search">
           <Search size={13} />
-          <input className="input" placeholder="Name, code or #hex" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input
+            className="input"
+            placeholder="Name, code or #hex"
+            title="Search by colour name, catalogue code or hex colour (#RRGGBB)"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
           {q && (
-            <button type="button" className="icon-btn" onClick={() => setQ("")} title="Clear">
+            <button type="button" className="icon-btn" onClick={() => setQ("")} title="Clear search">
               <X size={12} />
             </button>
           )}
@@ -354,14 +371,16 @@ export function ChartBrowser({
       </div>
       {closest.length > 0 && !q && (
         <div className="chart-near">
-          <span className="chart-cap">Nearest</span>
+          <span className="chart-cap" title="Closest spools by colour difference (ΔE): < 1 invisible, < 3 barely noticeable in thread, > 6 visibly different">
+            Nearest
+          </span>
           {closest.map((e, i) => (
             <button
               type="button"
               // charts and My threads can list one spool twice (or two brands' spools alike)
               key={`${i}|${e.brand}|${e.code}|${e.name}`}
               className="chart-near-item"
-              title={`${e.name} ${e.code} · ΔE ${e.d.toFixed(1)} (${deltaLabel(e.d)})`}
+              title={`${e.name} ${e.code} · ΔE ${e.d.toFixed(1)} (${deltaLabel(e.d)}) — click to pick`}
               onPointerEnter={() => setHover(e)}
               onPointerLeave={() => setHover(null)}
               onClick={() => onPick(e)}
@@ -374,7 +393,15 @@ export function ChartBrowser({
       )}
       <div className="chart-grid" style={{ maxHeight: height }}>
         {!entries && <span className="hint">Loading chart…</span>}
-        {entries && !shown.length && <span className="hint">No match.</span>}
+        {entries && !shown.length && (
+          <span className="hint">
+            {chart === MY_CHART && !entries.length
+              ? "No spools in My threads yet — open Thread colours to add spools from charts or your design."
+              : q
+                ? `No colour matches “${q}”.`
+                : "This chart has no colours."}
+          </span>
+        )}
         {shown.map((e, i) => (
           <button
             type="button"
@@ -436,6 +463,8 @@ function ThreadPopover({ anchor, current, onPick, onClose }: { anchor: HTMLEleme
         <input
           type="color"
           className="color-big"
+          aria-label="Pick custom thread colour"
+          title="Pick a custom colour visually"
           value={custom}
           onChange={(e) => {
             setCustom(e.target.value);
@@ -444,6 +473,9 @@ function ThreadPopover({ anchor, current, onPick, onClose }: { anchor: HTMLEleme
         />
         <input
           className="input mono"
+          placeholder="#3366CC"
+          aria-label="Custom colour hex code"
+          title="Enter a 6-digit hex colour code, such as #3366CC"
           value={hexText}
           spellCheck={false}
           onChange={(e) => {
@@ -453,7 +485,12 @@ function ThreadPopover({ anchor, current, onPick, onClose }: { anchor: HTMLEleme
           }}
           style={{ width: 84 }}
         />
-        <button type="button" className="btn sm primary" onClick={() => pick({ name: custom.toUpperCase(), color: custom, brand: "", code: "" })}>
+        <button
+          type="button"
+          className="btn sm primary"
+          title={`Apply custom colour ${custom.toUpperCase()} to this thread`}
+          onClick={() => pick({ name: custom.toUpperCase(), color: custom, brand: "", code: "" })}
+        >
           Use colour
         </button>
       </div>
@@ -490,7 +527,7 @@ export function ThreadPicker({ value, onPick, disabled, mixed }: { value?: strin
         type="button"
         ref={plus}
         className={`swatch-add ${open ? "on" : ""}`}
-        title="More colours: thread charts, custom, recent"
+        title={disabled ? "Select an object to pick a thread colour" : "Add or pick another colour from thread charts, custom hex or recent colours"}
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
       >
@@ -527,7 +564,7 @@ export function ThreadCard({ threadId }: { threadId: string }) {
       <button
         type="button"
         className={`icon-btn ${focus ? "on" : ""}`}
-        title="Show only this colour (dim the others)"
+        title={focus ? "Showing only this colour — click to show all colours again" : "Focus on this colour — dims all other colours on the canvas"}
         onClick={() => {
           const s = useStore.getState();
           s.set(focus ? { colorFocus: false } : { colorFocus: true, activeThread: threadId });
@@ -535,7 +572,12 @@ export function ThreadCard({ threadId }: { threadId: string }) {
       >
         <Focus size={14} />
       </button>
-      <button type="button" className="icon-btn" title="Thread colours…" onClick={() => useStore.getState().setDialog("threads")}>
+      <button
+        type="button"
+        className="icon-btn"
+        title="Open Thread colours — manage spools, sew order, charts and thread matching"
+        onClick={() => useStore.getState().setDialog("threads")}
+      >
         <SlidersHorizontal size={14} />
       </button>
     </div>

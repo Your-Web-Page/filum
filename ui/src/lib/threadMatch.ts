@@ -62,7 +62,7 @@ export const MATCH_PRESETS: { id: Exclude<MatchPreset, "custom">; label: string;
   {
     id: "faithful",
     label: "Faithful",
-    hint: "The closest spool for every colour (CIEDE2000)",
+    hint: "The closest visual spool match for every colour",
     opts: { weights: { l: 1, c: 1, h: 1 }, saturationBias: 0, unique: false, minSeparation: 0, keepLightOrder: false, keepContrast: false, budget: 0 },
   },
   {

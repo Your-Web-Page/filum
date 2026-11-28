@@ -3,6 +3,8 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode,
 import { openExternal } from "../lib/platform";
 import { loadJson, safeSetItem } from "../lib/storage";
 
+const modKey = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
+
 export function Num({
   value,
   onChange,
@@ -236,7 +238,7 @@ export function Section({ title, children, defaultOpen = true, extra }: { title:
         <button
           className="section-title"
           aria-expanded={shown}
-          title={scope ? "Ctrl+click: open only this one" : undefined}
+          title={scope ? `Click to expand or collapse · ${modKey}+click to open only this section` : undefined}
           onClick={(e) => {
             // Ctrl+click on a panel header collapses all the others
             if (scope && (e.ctrlKey || e.metaKey)) sectionListeners.forEach((f) => f({ scope, depth, title, kind: "solo" }));
@@ -313,7 +315,7 @@ export function Dialog({
         data-movable
         style={mv.moved ? { transform: `translate(${mv.off[0]}px, ${mv.off[1]}px)` } : undefined}
       >
-        <div className="dialog-head" {...mv.grip} title="Drag to move · double-click: back to the centre">
+        <div className="dialog-head" {...mv.grip} title="Drag to move · double-click to return to the centre">
           <h2>{title}</h2>
           <button className="icon-btn dialog-close" onClick={onClose} title="Close (Esc)" aria-label="Close">
             <X size={16} />
@@ -485,7 +487,7 @@ export function useMovable(remember?: string) {
 /** The drag handle of a movable popover. */
 export function Grip({ grip, vertical, label }: { grip: ReturnType<typeof useMovable>["grip"]; vertical?: boolean; label?: ReactNode }) {
   return (
-    <div className={`pop-grip ${vertical ? "vertical" : ""}`} {...grip} title="Drag to move · double-click: back to its place">
+    <div className={`pop-grip ${vertical ? "vertical" : ""}`} {...grip} title="Drag to move · double-click to reset position">
       {vertical ? <GripVertical size={14} /> : <GripHorizontal size={14} />}
       {label && <span>{label}</span>}
     </div>
@@ -493,7 +495,7 @@ export function Grip({ grip, vertical, label }: { grip: ReturnType<typeof useMov
 }
 
 /**
- * A value with several numbers ("2 1", Ink/Stitch patterns): typed as text,
+ * A value with several numbers ("2 1"): typed as text,
  * committed on Enter / blur. Empty means no pattern (`placeholder` shows what
  * is used then).
  */

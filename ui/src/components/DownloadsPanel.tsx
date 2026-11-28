@@ -13,6 +13,12 @@ import { ExtLink } from "./ui";
 
 type Job = { progress: Progress; abort: AbortController } | { error: string };
 
+function formatDownloadError(raw: string): string {
+  const msg = raw.replace(/^Error:\s*/i, "").trim();
+  if (/failed to fetch|networkerror|load failed/i.test(msg)) return "Couldn't reach the download server — check your internet connection and try again.";
+  return msg || "Something went wrong — please try again.";
+}
+
 export function DownloadsPanel() {
   const { packs, installed } = useDownloads();
   const [jobs, setJobs] = useState<Record<string, Job>>({});
@@ -47,12 +53,15 @@ export function DownloadsPanel() {
       useStore.getState().toast(`${pack.title}: installed`, "success");
     } catch (e) {
       if ((e as Error).name === "AbortError") return setJob(pack.id, null);
-      setJob(pack.id, { error: (e as Error).message || String(e) });
+      setJob(pack.id, { error: formatDownloadError((e as Error).message || String(e)) });
     }
   };
   const remove = async (pack: DownloadPack) => {
-    if (!confirm(`Remove ${pack.title} from this device? Designs that use them keep their stitches, but can't be changed until you download them again.`))
-      return;
+    const msg =
+      pack.kind === "fonts"
+        ? `Remove ${pack.title} from this device? Existing designs keep their stitches, but lettering using these fonts can't be edited until you download them again.`
+        : `Remove ${pack.title} from this device? Colours already used in your designs and My threads stay untouched, and you can download these charts again any time.`;
+    if (!confirm(msg)) return;
     await removePack(pack.id, pack.kind);
     useStore.getState().toast(`${pack.title}: removed`);
   };
@@ -62,14 +71,15 @@ export function DownloadsPanel() {
       <section className="st-sec">
         <h4>Optional downloads</h4>
         <p className="dl-intro">
-          Filum includes only what it may share with everyone. Some fonts and thread charts have licences that don't allow that, so you can download them
-          yourself here: read the licence, then <b>Accept &amp; download</b>. They come straight from their authors' repositories and stay on this device.
+          Filum includes only what it may share with everyone. Some fonts and thread charts have licences that don't allow redistribution, so you can download
+          them yourself here: read the licence, then click <b>Accept &amp; download</b>. They come straight from their authors' repositories and stay on this
+          device.
         </p>
       </section>
       {packs === null ? (
-        <p className="hint">Loading…</p>
+        <p className="hint">Loading available downloads…</p>
       ) : !packs.length ? (
-        <p className="hint">This version of Filum offers no downloads.</p>
+        <p className="hint">This version of Filum offers no optional downloads.</p>
       ) : (
         packs.map((p) => (
           <PackCard key={p.id} pack={p} installed={installed.get(p.id)} job={jobs[p.id]} online={online} onStart={() => start(p)} onRemove={() => remove(p)} />
@@ -165,9 +175,9 @@ function PackCard({
               <i style={{ width: `${pct}%` }} />
             </div>
             <span className="dl-prog">
-              {running.progress.stage === "convert" ? "Preparing…" : `${formatBytes(running.progress.done)} of ${formatBytes(running.progress.total)}`}
+              {running.progress.stage === "convert" ? "Installing…" : `${formatBytes(running.progress.done)} of ${formatBytes(running.progress.total)}`}
             </span>
-            <button className="btn sm ghost" onClick={() => running.abort.abort()}>
+            <button className="btn sm ghost" onClick={() => running.abort.abort()} title="Cancel this download">
               <X size={13} /> Cancel
             </button>
           </>
@@ -179,7 +189,7 @@ function PackCard({
                 ? `Downloaded for your own use on ${new Date(installed.acceptedAt).toLocaleDateString()}`
                 : `You accepted ${installed.license} on ${new Date(installed.acceptedAt).toLocaleDateString()}`}
             </span>
-            <button className="btn sm ghost" onClick={onRemove}>
+            <button className="btn sm ghost" onClick={onRemove} title={`Remove ${pack.title} from this device`}>
               <Trash2 size={13} /> Remove
             </button>
           </>
@@ -197,11 +207,11 @@ function PackCard({
               )}
             </span>
             {installed && (
-              <button className="btn sm ghost" onClick={onRemove}>
+              <button className="btn sm ghost" onClick={onRemove} title={`Remove ${pack.title} from this device`}>
                 <Trash2 size={13} /> Remove
               </button>
             )}
-            <button className="btn primary" disabled={!online} onClick={onStart}>
+            <button className="btn primary" disabled={!online} title={!online ? "Connect to the internet to download this pack" : undefined} onClick={onStart}>
               {installed ? <RefreshCw size={14} /> : <Download size={14} />}
               {failed ? "Try again" : installed ? (unlicensed ? "Update" : "Accept & update") : unlicensed ? "Agree & download" : "Accept & download"}
             </button>
@@ -251,7 +261,7 @@ function Included() {
         </li>
         <li>
           <PackageCheck size={13} />
-          <span>On-device AI models (MobileSAM, DexiNed, Informative Drawings, Tesseract)</span>
+          <span>On-device AI tools (object selection, edge detection, line drawing, text recognition)</span>
           <span className="dl-item-meta">MIT, Apache-2.0</span>
         </li>
       </ul>

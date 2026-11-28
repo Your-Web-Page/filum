@@ -1,7 +1,7 @@
-// Sewing commands of objects (Ink/Stitch commands and per-object params):
+// Sewing commands of objects (per-object stitch-out commands):
 // start and end point, what follows it (Automatic / Trim / Jump / Sew, see
 // lib/links) and stop after, lock stitches, minimum stitch and
-// jump. For several objects — a lettering's glyphs, a selection — the
+// jump. For several objects — a lettering's characters, a selection — the
 // settings apply to all of them, and "after" means after the last one sewn.
 
 import { LINK_CHOICES, connectionAfter, describeConnection, linkChoiceOf } from "../lib/links";
@@ -10,7 +10,7 @@ import { setLinkChoice } from "./linkMenu";
 import type { DesignObject } from "../types";
 import { Num, Row, Section, Seg, Toggle } from "./ui";
 
-/** A value of the object's own, or the machine's (shown dimmed) until set. */
+/** A value of the object's own, or the design default (shown dimmed) until set. */
 export function OwnValue({
   label,
   title,
@@ -27,11 +27,18 @@ export function OwnValue({
   return (
     <Row label={label} title={title}>
       <span className="dz-inline">
-        <span style={{ opacity: value == null ? 0.55 : 1 }}>
+        <span
+          style={{ opacity: value == null ? 0.55 : 1 }}
+          title={
+            value == null
+              ? "Using the design default from Design ▸ Stitch-out — enter a value to override"
+              : "Custom value for this object — click Default to inherit from Design ▸ Stitch-out"
+          }
+        >
           <Num value={value ?? fallback} step={0.1} min={0} max={20} unit="mm" onChange={(v) => onChange(v)} />
         </span>
         {value != null && (
-          <button className="btn sm ghost" title="Use the machine setting again" onClick={() => onChange(undefined)}>
+          <button className="btn sm ghost" title="Clear this override and use the design default from Design ▸ Stitch-out" onClick={() => onChange(undefined)}>
             Default
           </button>
         )}
@@ -41,10 +48,10 @@ export function OwnValue({
 }
 
 const LOCKS = [
-  ["both", "Both"],
-  ["start", "Start"],
-  ["end", "End"],
-  ["none", "None"],
+  ["both", "Both", "Sew anchor lock stitches at both the start (tie-in) and end (tie-out)"],
+  ["start", "Start", "Sew anchor lock stitches only at the start (tie-in)"],
+  ["end", "End", "Sew anchor lock stitches only at the end (tie-out)"],
+  ["none", "None", "No lock stitches — only recommended when other stitches cover both ends"],
 ] as const;
 
 export function CommandsSection({ objects }: { objects: DesignObject[] }) {
@@ -68,14 +75,18 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
           <Row
             key={k}
             label={k === "start" ? "Start point" : "End point"}
-            title="Drag the S / E pins on the canvas; double-click a pin to go back to automatic"
+            title="Drag the S (start) or E (end) pin on the canvas to control where stitching enters or leaves; double-click a pin to return to automatic"
           >
             <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <span className="stat">
                 {one[k] ? `${one[k]![0].toFixed(1)}, ${one[k]![1].toFixed(1)} mm` : k === "start" ? "Nearest the last object" : "Automatic"}
               </span>
               {one[k] && (
-                <button className="btn sm ghost" onClick={() => useStore.getState().updateObject(one.id, { [k]: undefined })}>
+                <button
+                  className="btn sm ghost"
+                  title={k === "start" ? "Reset to automatic start point (nearest the previous object)" : "Reset to automatic end point"}
+                  onClick={() => useStore.getState().updateObject(one.id, { [k]: undefined })}
+                >
                   Reset
                 </button>
               )}
@@ -84,7 +95,7 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
         ))}
       <Row
         label="After it"
-        title={`How the needle goes on to the next object${one ? "" : " — after the last of them"}. Also: click the line between two objects on the canvas (View ▸ Jumps)`}
+        title={`What the needle does between ${one ? "this object" : "the last selected object"} and the next one — you can also click the line between two objects on the canvas (View ▸ Jump stitches)`}
       >
         <div className="seg">
           {LINK_CHOICES.map((c) => (
@@ -100,18 +111,24 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
           {describeConnection(conn)}
         </p>
       )}
-      <Row label="Stop after" title={`Machine pause (appliqué, puff foam, …)${one ? "" : " — after the last of them"}`}>
+      <Row
+        label="Stop after"
+        title={`Pause the machine after sewing ${one ? "this object" : "the last selected object"} — useful for placing appliqué fabric, puff foam or checking alignment`}
+      >
         <Toggle on={last.stopAfter} onChange={(v) => useStore.getState().updateObject(last.id, { stopAfter: v })} />
       </Row>
-      <Row label="Locks" title="Lock stitches where it starts and ends (the shapes are set in Design ▸ Stitch-out)">
+      <Row label="Locks" title="Tiny anchor stitches (tie-in and tie-out) so the thread won't unravel — choose their shape in Design ▸ Stitch-out">
         <Seg value={ties} options={LOCKS} onChange={(v) => all({ ties: v === "both" ? undefined : v })} />
       </Row>
-      <Row label="Force lock" title="Lock the end and the next start even when the next object follows without a trim">
+      <Row
+        label="Force lock"
+        title="Always sew anchor locks at the end of this object and the start of the next, even without a trim between them — prevents unravelling if you hand-snip jump threads later"
+      >
         <Toggle on={objects.every((o) => !!o.forceLock)} onChange={(v) => all({ forceLock: v || undefined })} />
       </Row>
       <OwnValue
         label="Min. stitch"
-        title="Drop stitches shorter than this (Ink/Stitch minimum stitch length). Default: Design ▸ Stitch-out"
+        title="Drop stitches shorter than this — prevents thread nests, stiff bumps and needle breaks. Default comes from Design ▸ Stitch-out"
         value={same((o) => o.minStitch)}
         fallback={machine.minStitch}
         onChange={(v) => all({ minStitch: v })}
@@ -119,7 +136,7 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
       {choice === "auto" && (
         <OwnValue
           label="Min. jump"
-          title="Automatic: gaps after it up to this long are sewn through — no locks, no trim (Ink/Stitch minimum jump stitch length). Default: the trim distance"
+          title="Sew straight across gaps up to this length without locking or trimming — saves time on small jumps. Default matches the trim distance in Design ▸ Stitch-out"
           value={same((o) => o.minJump)}
           fallback={machine.trimDistance}
           onChange={(v) => all({ minJump: v })}

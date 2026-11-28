@@ -37,3 +37,46 @@
 @import "./styles/fabric-calibration.css";
 @import "./styles/hidden-stitching.css";
 @import "./styles/utilities.css";
+
+/* ---------------- global tooltips (components/TooltipHost.tsx) ---------------- */
+.filum-tip {
+  position: fixed;
+  z-index: calc(var(--z-toast) + 1);
+  max-width: 310px;
+  padding: var(--sp-1-5) var(--sp-2-5);
+  border-radius: var(--r-md);
+  background: var(--inverse);
+  color: var(--inverse-fg);
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 1px var(--inverse-edge);
+  font-size: var(--fs-sm);
+  line-height: 1.45;
+  white-space: pre-line;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(2px);
+  transition:
+    opacity var(--dur-fast) var(--ease),
+    transform var(--dur-fast) var(--ease);
+}
+.filum-tip.ready {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .filum-tip {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* a stitch preview that failed to update */
+.planning.error {
+  color: var(--danger-text);
+  font-weight: var(--fw-medium);
+}
+/* context-bar help is instructions, not a unit: keep it readable */
+.contextbar .ctx-help {
+  color: var(--muted);
+}

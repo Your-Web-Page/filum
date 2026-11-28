@@ -1,10 +1,10 @@
-// Routing (Ink/Stitch auto-route running stitch, auto-route satin columns,
-// redwork, jump to stroke): one dialog with the options of each; the quick
-// buttons in the context bar run with the options remembered here.
+// Routing (auto-route running stitch, auto-route satin columns, out-and-back
+// redwork, jump to running stitch): one dialog with the options of each; the
+// quick buttons in the context bar run with the options remembered here.
 
 import { type LucideIcon } from "lucide-react";
 import { Jump, StitchRunning, StitchSatin } from "../icons/stitch";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { autoRouteSatins, autoRouteSelection, autoSatinOptions, jumpsToStrokes, setAutoSatinOptions } from "../lib/autoRoute";
 import { useStore } from "../store";
 import { Dialog, Num, Row, Toggle } from "./ui";
@@ -32,13 +32,9 @@ export function routeOptions(): RouteOptions {
 
 const TAB_ICONS: Record<RouteTab, LucideIcon> = { running: StitchRunning, satin: StitchSatin, jumps: Jump };
 const TABS: [RouteTab, string, string][] = [
-  ["running", "Running stitch", "One path through the selected running-stitch lines, sewn twice where it travels (Ink/Stitch auto-route running stitch)"],
-  [
-    "satin",
-    "Satin columns",
-    "One sewing order through the selected satins, cut where the route turns, running underpaths instead of jumps (Ink/Stitch auto-route satin columns)",
-  ],
-  ["jumps", "Jumps", "Short jumps between objects of one colour become running stitches (Ink/Stitch jump to stroke)"],
+  ["running", "Running stitch", "Joins selected running-stitch lines into one continuous path, retracing lines where needed instead of jumping"],
+  ["satin", "Satin columns", "Orders and splits selected satin columns into one smooth path, hiding travel stitches underneath instead of jumping"],
+  ["jumps", "Jumps", "Replaces short jump threads between objects of the same colour with stitched running lines"],
 ];
 
 function TabButton({ id, label, title, on, onClick }: { id: RouteTab; label: string; title: string; on: boolean; onClick: () => void }) {
@@ -58,7 +54,29 @@ export function RouteDialog({ onClose }: { onClose: () => void }) {
   });
   const [o, setO] = useState(routeOptions);
   const [satin, setSatin] = useState(autoSatinOptions);
-  const hasSel = useStore((s) => s.selection.length > 0);
+  const selection = useStore((s) => s.selection);
+  const objects = useStore((s) => s.doc.objects);
+  const hasStitches = useStore((s) => (s.plan?.stats.stitches ?? 0) > 0);
+  const counts = useMemo(() => {
+    const sel = new Set(selection);
+    let running = 0;
+    let satins = 0;
+    for (const obj of objects) {
+      if (!sel.has(obj.id)) continue;
+      if (obj.stitch.type === "running" && !obj.stitch.ripple) running++;
+      else if (obj.stitch.type === "satin") satins++;
+    }
+    return { total: selection.length, running, satins };
+  }, [selection, objects]);
+
+  const canRun = tab === "running" ? counts.running > 0 : tab === "satin" ? counts.satins > 0 : hasStitches;
+  const disabledReason =
+    tab === "running"
+      ? "Select one or more running-stitch lines on the canvas first"
+      : tab === "satin"
+        ? "Select one or more satin columns on the canvas first"
+        : "The design has no stitches yet";
+
   const set = (p: Partial<RouteOptions>) =>
     setO((v) => {
       const next = { ...v, ...p };
@@ -85,7 +103,18 @@ export function RouteDialog({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={tab !== "jumps" && !hasSel} onClick={run}>
+          <button
+            className="btn primary"
+            disabled={!canRun}
+            title={
+              canRun
+                ? tab === "jumps"
+                  ? "Convert qualifying jumps into running-stitch lines"
+                  : "Route the selected objects into a continuous path"
+                : disabledReason
+            }
+            onClick={run}
+          >
             {tab === "jumps" ? "Convert jumps" : "Route"}
           </button>
         </>
@@ -98,40 +127,61 @@ export function RouteDialog({ onClose }: { onClose: () => void }) {
       </div>
       {tab === "running" && (
         <>
-          <Row label="Out and back" title="Redwork: every line sewn twice, once each way — one path, no jumps (Ink/Stitch redwork)">
+          {counts.running === 0 ? (
+            <p className="hint warn">Select one or more running-stitch lines first.</p>
+          ) : (
+            <p className="hint">
+              <b>{counts.running}</b> running-stitch line{counts.running === 1 ? "" : "s"} selected.
+            </p>
+          )}
+          <Row label="Out and back" title="Redwork style: sews every line twice, once in each direction — finishes back at the start with no jump stitches">
             <Toggle on={o.redwork} onChange={(v) => set({ redwork: v })} />
           </Row>
           <p className="hint">
             {o.redwork
-              ? "Every line is sewn out and back, so the path ends where it began."
-              : "Lines are joined into as few paths as possible; where the route has to travel, it sews over a line twice."}
+              ? "Every line is sewn out and back so the stitching ends where it began, giving an even double-line look with no jumps."
+              : "Joins connected lines into as few paths as possible — where the route must backtrack, it sews over a line twice instead of jumping."}
           </p>
         </>
       )}
       {tab === "satin" && (
         <>
-          <Row label="Trim" title="Trim between parts that do not touch, instead of a jump">
+          {counts.satins === 0 ? (
+            <p className="hint warn">Select one or more satin columns first.</p>
+          ) : (
+            <p className="hint">
+              <b>{counts.satins}</b> satin column{counts.satins === 1 ? "" : "s"}
+              {counts.running ? ` and ${counts.running} guide line${counts.running === 1 ? "" : "s"}` : ""} selected.
+            </p>
+          )}
+          <Row label="Trim" title="Cut the thread between parts that don't touch instead of leaving a jump stitch">
             <Toggle on={satin.trim} onChange={() => flip("trim")} />
           </Row>
-          <Row label="Keep order" title="Keep the order of the selection — only split satins and add underpaths">
+          <Row label="Keep order" title="Keep your current sewing order — only split columns and add hidden travel stitches underneath">
             <Toggle on={satin.preserveOrder} onChange={() => flip("preserveOrder")} />
           </Row>
-          <Row label="Keep originals" title="Keep the original satins (hidden) to edit them later">
+          <Row label="Keep originals" title="Keep your original satin columns hidden in Layers so you can edit them later">
             <Toggle on={satin.keepOriginals} onChange={() => flip("keepOriginals")} />
           </Row>
-          <p className="hint">Running lines in the selection show where the route may travel.</p>
+          <p className="hint">
+            Hidden running stitches run underneath the satin to connect parts without jumps. Include running lines in your selection to guide where travel
+            stitches may go.
+          </p>
         </>
       )}
       {tab === "jumps" && (
         <>
-          <Row label="Shortest" title="Jumps shorter than this stay jumps (the machine sews through them anyway)">
+          {!hasStitches && <p className="hint warn">The design has no stitches yet.</p>}
+          <Row label="Shortest" title="Jumps shorter than this stay as jumps — the machine sews across them without trimming">
             <Num value={o.jumpMin} unit="mm" step={0.5} min={0} max={o.jumpMax} onChange={(v) => set({ jumpMin: v })} />
           </Row>
-          <Row label="Longest" title="Longer jumps stay jumps and are trimmed">
+          <Row label="Longest" title="Jumps longer than this stay as jumps so the machine trims them instead of stitching across open fabric">
             <Num value={o.jumpMax} unit="mm" step={1} min={o.jumpMin} max={100} onChange={(v) => set({ jumpMax: v })} />
           </Row>
           <p className="hint">
-            {hasSel ? "Between the selected objects." : "Across the whole design (select objects to limit it)."} Only jumps within one colour.
+            {counts.total > 0
+              ? `Checking ${counts.total} selected object${counts.total === 1 ? "" : "s"} — only jumps within the same colour.`
+              : "Checking across the whole design (select objects to limit it) — only jumps within the same colour."}
           </p>
         </>
       )}

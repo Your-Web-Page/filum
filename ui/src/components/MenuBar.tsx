@@ -95,18 +95,35 @@ export function MenuBar() {
         </button>
       ))}
       <div className="sep" />
-      <button className="icon-btn" title={`Save (${mod}S)`} onClick={() => saveDocument()}>
+      <button className="icon-btn" aria-label="Save" title={`Save design (${mod}S)`} onClick={() => saveDocument()}>
         <Save size={15} />
       </button>
-      <button className="icon-btn" title="Undo" onClick={s.undo} disabled={!s.past.length}>
+      <button
+        className="icon-btn"
+        aria-label="Undo"
+        title={s.past.length ? `Undo last change (${mod}Z)` : `Nothing to undo (${mod}Z)`}
+        onClick={s.undo}
+        disabled={!s.past.length}
+      >
         <Undo2 size={15} />
       </button>
-      <button className="icon-btn" title="Redo" onClick={s.redo} disabled={!s.future.length}>
+      <button
+        className="icon-btn"
+        aria-label="Redo"
+        title={s.future.length ? `Redo last undone change (${mod}Shift+Z)` : `Nothing to redo (${mod}Shift+Z)`}
+        onClick={s.redo}
+        disabled={!s.future.length}
+      >
         <Redo2 size={15} />
       </button>
-      {/* the free space moves the window (desktop); double-click maximizes */}
+      {/* the free space moves the window (desktop); double-click maximises */}
       <div className="title-drag" data-tauri-drag-region />
-      <button className="icon-btn" title={`Find a command (${mod}K)`} onClick={() => s.setDialog("palette")}>
+      <button
+        className="icon-btn"
+        aria-label="Command palette"
+        title={`Command palette — search any tool or menu command (${mod}K)`}
+        onClick={() => s.setDialog("palette")}
+      >
         <Search size={15} />
       </button>
       <WindowControls />
@@ -194,7 +211,7 @@ export function Menu({
             role="menuitem"
             className={`menu-item ${it.sub ? "has-sub" : ""} ${openSub?.i === i ? "sub-open" : ""}`}
             disabled={it.disabled}
-            title={it.hint}
+            title={it.disabled && it.disabledHint ? it.disabledHint : it.hint}
             aria-haspopup={it.sub ? "menu" : undefined}
             aria-expanded={it.sub ? openSub?.i === i : undefined}
             onPointerEnter={(e) => (it.sub && !it.disabled ? showSub(i, e.currentTarget) : setOpenSub(null))}

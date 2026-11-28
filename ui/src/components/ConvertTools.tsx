@@ -30,7 +30,7 @@ export const CONVERSIONS: { id: ConvertId; label: string; menu: string; title: s
     id: "fillToSatin",
     label: "Fill → satin",
     menu: "Fill to satin…",
-    title: "Satin columns from a fill shape and rung lines drawn across it — the outline becomes the rails",
+    title: "Turn a fill shape into satin columns using cross-lines (rungs) — the shape's outline becomes the two outer edges (rails)",
     icon: [
       { d: "M5 9 C9 3 23 3 27 9 L27 23 C23 29 9 29 5 23 Z", fill: true },
       { d: "M2 12 L30 12 M2 20 L30 20", thin: true },
@@ -40,7 +40,7 @@ export const CONVERSIONS: { id: ConvertId; label: string; menu: string; title: s
     id: "fillToStroke",
     label: "Centre line",
     menu: "Fill to centre line…",
-    title: "The centre line (skeleton) of a fill shape, as running stitch or a satin of the shape's width",
+    title: "Trace the centre line of a fill shape as a running stitch or a satin column matching the shape's width",
     icon: [
       { d: "M4 22 C6 8 12 6 16 6 C22 6 28 12 28 18 L22 20 C21 15 19 12 16 12 C13 12 10 16 10 24 Z", fill: true },
       { d: "M7 23 C8 13 12 9 16 9 C21 9 24 14 25 19", thin: true },
@@ -50,7 +50,7 @@ export const CONVERSIONS: { id: ConvertId; label: string; menu: string; title: s
     id: "satinToStroke",
     label: "Satin → run",
     menu: "Satin to centre line…",
-    title: "A running stitch along the middle of a satin column",
+    title: "Extract a running stitch down the middle of a satin column",
     icon: [
       { d: "M4 20 C10 8 22 8 28 20 L24 23 C20 14 12 14 8 23 Z", fill: true },
       { d: "M6 21.5 C11 11 21 11 26 21.5", thin: true },
@@ -60,28 +60,28 @@ export const CONVERSIONS: { id: ConvertId; label: string; menu: string; title: s
     id: "satinToRails",
     label: "Centre → rails",
     menu: "Satin centre line to rails…",
-    title: "A centre-line satin (or a line) as two editable rails with rungs",
+    title: "Convert a single-line satin (or plain line) into two editable outer edges (rails) with cross-lines (rungs)",
     icon: [{ d: "M4 20 C10 8 22 8 28 20 M8 23 C12 14 20 14 24 23 M7 15 L10 19 M16 9 L16 15 M25 15 L22 19", thin: true }],
   },
   {
     id: "zigzagToSatin",
     label: "Zig-zag → satin",
     menu: "Zig-zag line to satin…",
-    title: "A line drawn back and forth across a column (square, sawtooth or zig-zag) becomes a satin",
+    title: "Convert a line drawn back and forth across a column into a two-rail satin stitch",
     icon: [{ d: "M4 22 L4 10 L10 10 L10 22 L16 22 L16 10 L22 10 L22 22 L28 22 L28 10", thin: true }],
   },
   {
     id: "patternSatin",
     label: "Patterned satin",
     menu: "Patterned satin along a line…",
-    title: "A satin along a line in a pattern: pearls, diamonds, squares, triangles, waves, arches",
+    title: "Build a decorative satin column along a line in pearls, diamonds, squares, triangles, waves or arches",
     icon: [{ d: "M3 16 L8 11 L13 16 L8 21 Z M13 16 L18 11 L23 16 L18 21 Z M23 16 L28 11 L33 16 L28 21 Z", fill: true }],
   },
   {
     id: "breakApart",
     label: "Break apart",
     menu: "Break apart fill…",
-    title: "Repair a fill (crossing outlines, stray loops) and split it into its separate shapes",
+    title: "Repair a fill with crossing outlines or stray loops and split it into separate clean shapes",
     icon: [
       { d: "M4 6 L14 6 L14 16 L4 16 Z M18 16 L28 16 L28 26 L18 26 Z", fill: true },
       { d: "M14 6 L28 26", thin: true },
@@ -91,7 +91,7 @@ export const CONVERSIONS: { id: ConvertId; label: string; menu: string; title: s
     id: "dedupe",
     label: "Duplicates",
     menu: "Remove duplicated points…",
-    title: "Remove points that repeat (or nearly repeat) an earlier point of the path",
+    title: "Remove anchor points that repeat or sit almost on top of an earlier point along the path",
     icon: [
       { d: "M4 24 L12 8 L20 20 L28 6", thin: true },
       { d: "M10.5 6.5 h3 v3 h-3 Z M18.5 18.5 h3 v3 h-3 Z", fill: true },
@@ -105,6 +105,28 @@ export const CONVERSIONS: { id: ConvertId; label: string; menu: string; title: s
     icon: [{ d: "M4 22 L11 10", thin: true }, { d: "M13 9 L20 21", thin: true }, { d: "M22 21 L28 9", thin: true }, { d: "M4 26 L11 14 L20 25 L28 13" }],
   },
 ];
+
+const NEEDS: Record<ConvertId, string> = {
+  fillToSatin: "Select a closed fill shape together with open cross-lines (rungs) drawn across it",
+  fillToStroke: "Select at least one closed fill shape",
+  satinToStroke: "Select at least one satin column",
+  satinToRails: "Select a single-line satin or a running-stitch line",
+  zigzagToSatin: "Select an open line with at least 4 anchor points",
+  patternSatin: "Select a running-stitch line or single-line satin",
+  breakApart: "Select at least one closed fill shape",
+  dedupe: "Select at least one non-text shape",
+  connectLines: "Select at least two open running-stitch lines",
+};
+
+const PATTERN_TITLES: Record<SatinPattern, string> = {
+  normal: "Plain — even-width satin column along the line",
+  pearl: "Pearls — scalloped, bead-like bulges repeating along the column",
+  diamond: "Diamonds — pointed diamond shapes repeating along the column",
+  square: "Squares — stepped rectangular blocks repeating along the column",
+  triangle: "Triangles — tapered saw-like wedges repeating along the column",
+  wave: "Wave — smooth undulating swells repeating along the column",
+  arch: "Arch — rounded arches along one side of the column",
+};
 
 function loadOptions(): ConvertOptions {
   try {
@@ -140,7 +162,7 @@ const ZIGZAGS: { id: ZigzagPattern; label: string; pts: Vec2[]; title: string }[
   {
     id: "square",
     label: "Square",
-    title: "|_|▔|_| — four points per stitch block",
+    title: "Square — alternating rectangular steps along each edge (four points per stitch block)",
     pts: [
       [3, 22],
       [3, 10],
@@ -157,7 +179,7 @@ const ZIGZAGS: { id: ZigzagPattern; label: string; pts: Vec2[]; title: string }[
   {
     id: "sawtooth",
     label: "Sawtooth",
-    title: "|/|/| — every point on the other rail",
+    title: "Sawtooth — slanted strokes alternating point-by-point between the two edges",
     pts: [
       [3, 22],
       [6, 10],
@@ -172,7 +194,7 @@ const ZIGZAGS: { id: ZigzagPattern; label: string; pts: Vec2[]; title: string }[
   {
     id: "zigzag",
     label: "Zig-zag",
-    title: "VVV — the stitches follow the drawn line",
+    title: "Zig-zag — continuous V-shaped strokes where stitch direction follows the drawn line",
     pts: [
       [3, 22],
       [7, 10],
@@ -283,7 +305,7 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
       wide
       footer={
         <>
-          <label className="fx-preview">
+          <label className="fx-preview" title="Preview the converted result live on the canvas before applying">
             <Toggle on={preview} onChange={setPreview} /> Preview
           </label>
           <span className="stat">{busy ? "Working…" : error ? "" : plan?.summary}</span>
@@ -291,30 +313,48 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={!plan || busy} onClick={apply}>
+          <button
+            className="btn primary"
+            disabled={!plan || busy}
+            title={!plan ? (error ?? "Select compatible objects first") : "Apply this conversion (one undo step)"}
+            onClick={apply}
+          >
             Apply
           </button>
         </>
       }
     >
+      {!sel.length && (
+        <p className="hint warn" style={{ marginTop: 0 }}>
+          Select one or more unlocked shapes first to preview and run a conversion.
+        </p>
+      )}
       <div className="fx">
         <div className="fx-list">
-          {CONVERSIONS.map((c) => (
-            <button key={c.id} className={`fx-card ${id === c.id ? "on" : ""} ${applies(c.id, sel) ? "" : "dim"}`} title={c.title} onClick={() => choose(c.id)}>
-              <IconSvg icon={c.icon} />
-              <span>{c.label}</span>
-            </button>
-          ))}
+          {CONVERSIONS.map((c) => {
+            const ok = applies(c.id, sel);
+            return (
+              <button
+                key={c.id}
+                className={`fx-card ${id === c.id ? "on" : ""} ${ok ? "" : "dim"}`}
+                title={ok ? c.title : `${c.title}\nDoesn't apply to current selection — ${NEEDS[c.id]}`}
+                onClick={() => choose(c.id)}
+              >
+                <IconSvg icon={c.icon} />
+                <span>{c.label}</span>
+              </button>
+            );
+          })}
         </div>
         <div className="fx-params">
           <h3>{conv.menu.replace("…", "")}</h3>
           <p className="hint">{conv.title}.</p>
-          {error && <p className="hint warn">{error}</p>}
+          {error && sel.length > 0 && <p className="hint warn">{error}</p>}
           {id === "fillToSatin" && (
             <>
               <p className="hint">
-                Select the fill together with lines drawn right across it (rungs): each rung crosses the outline twice and sets the stitch direction there.
-                Where more than two rungs meet one part, the satins end.
+                Select a fill shape together with open lines drawn right across it (rungs): each rung crosses the outline twice to set stitch direction, while
+                the outline becomes the two outer edges (rails). Where more than two paths meet, the satin stops.
               </p>
               <p className="hint">
                 Or draw on the canvas:{" "}
@@ -323,13 +363,10 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
                 </button>{" "}
                 (K) — cut lines where to cut, direction lines which way to sew each part.
               </p>
-              <Row
-                label="Start / end at rung"
-                title="Leave out the rounded ends: the satins start and end at the first and last rung (needs at least two rungs)"
-              >
+              <Row label="Start / end at rung" title="Leave out the rounded tips before the first rung and after the last rung (requires at least two rungs)">
                 <Toggle on={o.fillToSatin.skipEndSection} onChange={(v) => set("fillToSatin", { skipEndSection: v })} />
               </Row>
-              <Row label="Underlay">
+              <Row label="Underlay" title="Foundation stitches sewn first beneath the satin to steady the fabric and stop it showing through">
                 <div className="seg">
                   {UNDERLAYS.map(([k, label, , title]) => (
                     <button key={k} title={title} className={o.fillToSatin.underlay === k ? "on" : ""} onClick={() => set("fillToSatin", { underlay: k })}>
@@ -338,18 +375,18 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
                   ))}
                 </div>
               </Row>
-              <Row label="Pull compensation" title="Widen the columns so they keep the shape's width once sewn">
+              <Row label="Pull compensation" title="Stitches the satin columns slightly wider to counter thread tension pulling the fabric inwards">
                 <Num value={o.fillToSatin.pullComp} unit="mm" step={0.05} min={-10} max={10} onChange={(v) => set("fillToSatin", { pullComp: v })} />
               </Row>
-              <Row label="Keep" title="What stays of the selection besides the new satins">
+              <Row label="Keep" title="Choose what stays in the design alongside the new satin columns">
                 <Seg
                   value={o.fillToSatin.keep}
                   options={
                     [
-                      ["unused", "Unconverted parts", "Parts of the fill no rung crosses stay a fill"],
-                      ["none", "Nothing", "Remove the fills and the rungs"],
-                      ["fills", "Fills", "Keep the fills, remove the rungs"],
-                      ["all", "All", "Keep the fills and the rungs"],
+                      ["unused", "Unconverted parts", "Keep any parts of the fill that no rung crosses as a fill"],
+                      ["none", "Nothing", "Remove both the original fills and the rung lines"],
+                      ["fills", "Fills", "Keep the original fills and remove the rung lines"],
+                      ["all", "All", "Keep both the original fills and the rung lines"],
                     ] as const
                   }
                   onChange={(k) => set("fillToSatin", { keep: k })}
@@ -359,48 +396,52 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
           )}
           {id === "fillToStroke" && (
             <>
-              <Row label="Stitch as" title="Running stitch along the centre lines, or satins as wide as the shape">
+              <Row label="Stitch as" title="Stitch the traced centre line as a running stitch or as a satin column matching the shape's width">
                 <Seg
                   value={o.fillToStroke.output}
                   options={
                     [
-                      ["running", "Running stitch"],
-                      ["satin", "Satin"],
+                      ["running", "Running stitch", "Single running stitch down the middle of the shape"],
+                      ["satin", "Satin", "Satin column whose width matches the original shape"],
                     ] as const
                   }
                   onChange={(v) => set("fillToStroke", { output: v })}
                 />
               </Row>
-              <Row label="Dead ends under" title="Side branches shorter than this are removed — about the line width of the shape works in most cases">
+              <Row
+                label="Dead ends under"
+                title="Trim short stray side-branches (spurs) shorter than this — setting it near the shape's stroke width cleans up corner spikes"
+              >
                 <Slider min={0} max={30} step={0.5} unit="mm" value={o.fillToStroke.deadEnd} onChange={(v) => set("fillToStroke", { deadEnd: v })} />
               </Row>
-              <Row label="Keep original" title="Keep the fill (and the cut lines)">
+              <Row label="Keep original" title="Keep the original fill shape (and any cut lines) in the design">
                 <Toggle on={o.fillToStroke.keepOriginal} onChange={(v) => set("fillToStroke", { keepOriginal: v })} />
               </Row>
               {hasCutLines && (
-                <Row label="Close gaps at cuts" title="Lines ending at a cut line are joined to the line beyond it">
+                <Row label="Close gaps at cuts" title="Reconnect centre lines across the gap where a cut line split the shape">
                   <Toggle on={o.fillToStroke.closeGaps} onChange={(v) => set("fillToStroke", { closeGaps: v })} />
                 </Row>
               )}
               <p className="hint">
                 {hasCutLines
                   ? "The selected lines cut the shape apart first — use them to split crossings or set where lines end."
-                  : "Tip: select lines with the shape to cut it apart first (where lines should end or cross)."}
+                  : "Tip: select open lines with the shape to cut it apart first where lines should end or cross."}
               </p>
             </>
           )}
           {id === "satinToStroke" && (
-            <Row label="Keep satin" title="Keep the satin column too (the running stitch is sewn first)">
+            <Row label="Keep satin" title="Keep the satin column as well — the running stitch is sewn underneath it first">
               <Toggle on={o.satinToStroke.keepSatin} onChange={(v) => set("satinToStroke", { keepSatin: v })} />
             </Row>
           )}
           {id === "satinToRails" && (
             <>
               <p className="hint">
-                The satin keeps its width and settings; rungs sit away from sharp corners. Edit the rails and rungs with the node tool (A).
+                Keeps the satin's width and settings, placing cross-lines (rungs) away from sharp corners. Edit the two outer edges (rails) and rungs with the
+                Node tool (A).
               </p>
               {hasLines && (
-                <Row label="Width of lines" title="Column width for selected running-stitch lines (satins keep theirs)">
+                <Row label="Width of lines" title="Satin column width for selected running-stitch lines (existing satins keep their own width)">
                   <Num value={o.satinToRails.width} unit="mm" step={0.1} min={0.3} max={20} onChange={(v) => set("satinToRails", { width: v })} />
                 </Row>
               )}
@@ -423,14 +464,14 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
                   </button>
                 ))}
               </div>
-              <Row label="Smoothing" title="Smooth curves through the rail points (draw a doubled point to keep a corner)">
+              <Row label="Smoothing" title="Fit smooth curves along the two outer edges (rails) — double a point when drawing to keep a sharp corner">
                 <Toggle on={o.zigzagToSatin.smoothing} onChange={(v) => set("zigzagToSatin", { smoothing: v })} />
               </Row>
-              <Row label="Rungs" title="Keep the stitch direction of the drawing">
+              <Row label="Rungs" title="Add cross-lines (rungs) so the stitch direction follows your drawn strokes">
                 <Toggle on={o.zigzagToSatin.rungs} onChange={(v) => set("zigzagToSatin", { rungs: v })} />
               </Row>
               {o.zigzagToSatin.rungs && o.zigzagToSatin.pattern !== "zigzag" && (
-                <Row label="Fewer rungs" title="Every other rung only">
+                <Row label="Fewer rungs" title="Keep only every second cross-line (rung) for simpler editing">
                   <Toggle on={o.zigzagToSatin.reduceRungs} onChange={(v) => set("zigzagToSatin", { reduceRungs: v })} />
                 </Row>
               )}
@@ -442,6 +483,7 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
                 {SATIN_PATTERNS.map((p) => (
                   <button
                     key={p.id}
+                    title={PATTERN_TITLES[p.id]}
                     className={o.patternSatin.pattern === p.id ? "on" : ""}
                     onClick={() => set("patternSatin", { pattern: p.id as SatinPattern })}
                   >
@@ -459,40 +501,43 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
                   </button>
                 ))}
               </div>
-              <Row label="Min width" title="The narrowest point of the column">
+              <Row label="Min width" title="Narrowest width of the patterned satin column">
                 <Slider min={0.5} max={20} step={0.1} unit="mm" value={o.patternSatin.minWidth} onChange={(v) => set("patternSatin", { minWidth: v })} />
               </Row>
               {o.patternSatin.pattern !== "normal" && (
-                <Row label="Max width" title="The widest point of the column">
+                <Row label="Max width" title="Widest width of the patterned satin column">
                   <Slider min={0.5} max={30} step={0.1} unit="mm" value={o.patternSatin.maxWidth} onChange={(v) => set("patternSatin", { maxWidth: v })} />
                 </Row>
               )}
-              <Row label="Repeat length" title="Length of one pattern repeat along the line">
+              <Row label="Repeat length" title="Length of one full pattern repeat along the line">
                 <Slider min={1} max={60} step={0.5} unit="mm" value={o.patternSatin.length} onChange={(v) => set("patternSatin", { length: v })} />
               </Row>
-              <Row label="Stretch to fit" title="Stretch the repeats so they fill the line exactly (off: whole repeats, the rest of the line stays free)">
+              <Row
+                label="Stretch to fit"
+                title="Stretch repeats slightly to fill the entire line — turn off for exact repeats with any remainder left unstitched"
+              >
                 <Toggle on={o.patternSatin.stretched} onChange={(v) => set("patternSatin", { stretched: v })} />
               </Row>
-              <Row label="Rungs" title="A rung in every repeat: the stitch angle follows the pattern">
+              <Row label="Rungs" title="Place a cross-line (rung) in each repeat so stitch angles follow the pattern shape">
                 <Toggle on={o.patternSatin.rungs} onChange={(v) => set("patternSatin", { rungs: v })} />
               </Row>
             </>
           )}
           {id === "breakApart" && (
             <>
-              <Row label="Method" title="How overlapping sub-paths are treated">
+              <Row label="Method" title="Choose how overlapping paths are separated into shapes">
                 <Seg
                   value={o.breakApart.method}
                   options={
                     [
-                      ["simple", "Simple", "Every sub-path is a shape of its own; shapes inside others become their holes"],
-                      ["complex", "Complex", "Overlapping sub-paths cancel out where they overlap"],
+                      ["simple", "Simple", "Treat every sub-path as its own shape; shapes inside others become holes"],
+                      ["complex", "Complex", "Overlapping sub-paths cancel out where they cross"],
                     ] as const
                   }
                   onChange={(v) => set("breakApart", { method: v })}
                 />
               </Row>
-              <Row label="Remove smaller than" title="Shapes and holes smaller than this are removed">
+              <Row label="Remove smaller than" title="Drop tiny fragments and holes smaller than this area so they don't stitch as dense clumps">
                 <Num value={o.breakApart.minArea} unit="mm²" step={0.5} min={0.05} max={100} onChange={(v) => set("breakApart", { minArea: v })} />
               </Row>
               <p className="hint">A shape that is already one clean outline with holes is left as it is.</p>
@@ -519,15 +564,17 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
           )}
           {id === "dedupe" && (
             <>
-              <Row label="Distance" title="A point closer than this to an earlier point is removed">
+              <Row label="Distance" title="Remove anchor points sitting closer than this to an earlier point — avoids stacked needle penetrations">
                 <Num value={o.dedupe.distance} unit="mm" step={0.01} min={0} max={10} digits={3} onChange={(v) => set("dedupe", { distance: v })} />
               </Row>
-              <Row label="Look back" title="Compare with this many points before it">
+              <Row
+                label="Look back"
+                title="How many earlier points along the path to check for duplicates (1 checks only immediate neighbours; higher catches loops that double back)"
+              >
                 <Num value={o.dedupe.window} step={1} min={1} max={5000} digits={0} onChange={(v) => set("dedupe", { window: Math.round(v) })} />
               </Row>
             </>
           )}
-          {!sel.length && <p className="hint warn">Select the objects to convert first.</p>}
         </div>
       </div>
     </Dialog>
@@ -544,7 +591,7 @@ export function ConvertMenuButton({ objects }: { objects: DesignObject[] }) {
     <>
       <button
         className="btn sm ghost convert-btn"
-        title="Convert the selection: fill ↔ satin, centre lines, rails, patterned satins, repair"
+        title="Convert the selection — fill ↔ satin, centre lines, editable rails, patterned satins or repair"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
           setAt(at ? null : { x: r.left, y: r.bottom + 4 });
