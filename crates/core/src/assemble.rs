@@ -97,19 +97,20 @@ impl Engine {
     /// Runs of an object on the design's fabric, with its thread's weight
     /// (the thread's own, else the design's).
     fn runs_for(&mut self, obj: &Object, doc: &Document) -> Vec<Run> {
-        self.runs_from(obj, doc, true)
+        self.runs_from(obj, doc, true, None)
     }
 
     /// `pinned`: the object's start point is the user's own, not just where
-    /// the previous object ended.
-    fn runs_from(&mut self, obj: &Object, doc: &Document, pinned: bool) -> Vec<Run> {
+    /// the previous object ended. `frame`: the uncut shape of a fill cut by
+    /// hidden-stitch removal (its rows keep the directions they have there).
+    fn runs_from(&mut self, obj: &Object, doc: &Document, pinned: bool, frame: Option<&[SubPath]>) -> Vec<Run> {
         let (fabric, weight) = (doc.fabric, doc.thread(&obj.thread).and_then(|t| t.weight).unwrap_or(doc.options.thread_weight));
         crate::prof!("runs_for (incl. generate)");
         let pinned = pinned || obj.start.is_none();
         let json = {
             crate::prof!("runs_for: json key");
             // everything stitches::generate reads, stitch patterns included
-            serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, pinned)).unwrap_or_default()
+            serde_json::to_string(&(&obj.paths, &obj.stitch, &obj.start, &obj.end, &obj.patterns, pinned, frame)).unwrap_or_default()
         };
         let (knockdown, avoid_holes) = (doc.options.knockdown, doc.options.avoid_holes);
         let k = key(&json, fabric, weight) ^ (knockdown as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ (avoid_holes as u64).wrapping_mul(0xC2B2_AE3D_27D4_EB4F);
@@ -120,7 +121,9 @@ impl Engine {
         profile.density_scale *= thread_density_scale(weight);
         profile.knockdown = knockdown;
         stitches::fill::START_PINNED.with(|c| c.set(pinned));
+        stitches::fill::FIELD_FRAME.with(|f| *f.borrow_mut() = frame.map(<[SubPath]>::to_vec));
         let mut r = stitches::generate(obj, &profile);
+        stitches::fill::FIELD_FRAME.with(|f| *f.borrow_mut() = None);
         stitches::fill::START_PINNED.with(|c| c.set(true));
         if avoid_holes {
             stitches::holes::avoid_own_holes(&mut r);
@@ -162,7 +165,7 @@ impl Engine {
     /// Runs of an object as the plan sews it: `obj.start` may be where the
     /// previous object ended (`pinned` false) rather than the user's own pin.
     pub fn runs_as_sewn(&mut self, doc: &Document, obj: &Object, pinned: bool) -> Vec<Run> {
-        self.runs_from(obj, doc, pinned).into_iter().filter(|r| !r.is_empty()).collect()
+        self.runs_from(obj, doc, pinned, None).into_iter().filter(|r| !r.is_empty()).collect()
     }
 
     /// The object as it is stitched: with "remove overlaps" a fill loses the
@@ -313,10 +316,12 @@ impl Engine {
                 }
                 _ => obj,
             };
-            let mut runs: Vec<Run> = self.runs_from(&obj, doc, pinned).into_iter().filter(|r| !r.is_empty()).collect();
+            // a cut fill's rows run as in the whole shape
+            let frame = (matches!(obj, Cow::Owned(_)) && matches!(obj.stitch, StitchParams::Fill(_))).then_some(doc.objects[i].paths.as_slice());
+            let mut runs: Vec<Run> = self.runs_from(&obj, doc, pinned, frame).into_iter().filter(|r| !r.is_empty()).collect();
             if keep_under {
                 let full = Object { start: obj.start, ..doc.objects[i].clone() };
-                let (under, _) = split_underlay(self.runs_from(&full, doc, pinned));
+                let (under, _) = split_underlay(self.runs_from(&full, doc, pinned, None));
                 let (_, top) = split_underlay(runs);
                 runs = splice_underlay(&full, under, top);
             }
@@ -418,7 +423,7 @@ impl Engine {
             tried.push(c);
             let start = [(c.x * 2.0).round() / 2.0, (c.y * 2.0).round() / 2.0];
             let o = Object { start: Some(start), ..obj.clone() };
-            let runs = self.runs_from(&o, doc, false);
+            let runs = self.runs_from(&o, doc, false, None);
             let first = runs.iter().find_map(|r| r.first()).map(|s| s.0);
             let last = runs.iter().rev().find_map(|r| r.last()).map(|s| s.0);
             if let (Some(f), Some(l)) = (first, last) {
@@ -1245,6 +1250,51 @@ mod tests {
         let shape = eng.stitched_object(&d, 0).unwrap();
         let area = crate::geom::rings_area(&fill_rings(&shape.paths));
         assert!((area - (900.0 - 18.8 * 18.8)).abs() < 12.0, "area {area}");
+    }
+
+    #[test]
+    fn a_cut_curved_fill_keeps_its_rows() {
+        use crate::model::FillMethod;
+        // a curved fill (its rows follow the outline), more than half of it under a tatami square:
+        // cut, its outline changes, but the rows left must run as they did
+        let shape = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(40.0, 0.0), pt(40.0, 12.0), pt(12.0, 30.0), pt(0.0, 30.0)], true)];
+        let curved = StitchParams::Fill(FillParams { method: FillMethod::Curved, underlay: false, ..Default::default() });
+        let top = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
+        let mut d = doc(vec![obj("a", shape, curved), obj("b", square(14.0, -2.0, 30.0), top)]);
+        // the curved fill's stitches as (midpoint, direction)
+        let rows = |p: &StitchPlan| -> Vec<(Point, f64)> {
+            p.stitches
+                .windows(2)
+                .filter(|w| w.iter().all(|s| s.is_stitch() && s.object == 0))
+                .filter(|w| w[0].pos().dist(w[1].pos()) > 0.5)
+                .map(|w| {
+                    let (a, b) = (w[0].pos(), w[1].pos());
+                    (pt((a.x + b.x) / 2.0, (a.y + b.y) / 2.0), (b.y - a.y).atan2(b.x - a.x).rem_euclid(std::f64::consts::PI))
+                })
+                .collect()
+        };
+        let whole = rows(&Engine::new().plan(&d));
+        d.options.remove_overlaps = true;
+        let cut = rows(&Engine::new().plan(&d));
+        assert!(cut.len() < whole.len(), "the covered part is left out");
+        // away from the cover the rows run as in the whole shape (without the uncut
+        // shape's field a tenth of them turned by 65° or more)
+        let far = |q: Point| q.x < 10.0;
+        let turn = |a: f64, b: f64| {
+            let t = (a - b).abs();
+            t.min(std::f64::consts::PI - t).to_degrees()
+        };
+        let mut turns: Vec<f64> = cut
+            .iter()
+            .filter(|(q, _)| far(*q))
+            .map(|(q, a)| {
+                let near = whole.iter().min_by(|x, y| x.0.dist(*q).total_cmp(&y.0.dist(*q))).unwrap();
+                turn(*a, near.1)
+            })
+            .collect();
+        turns.sort_by(f64::total_cmp);
+        let at = |f: f64| turns[((turns.len() - 1) as f64 * f) as usize];
+        assert!(at(0.9) < 12.0, "the visible rows turned (by {:.0}° and more for a tenth of them)", at(0.9));
     }
 
     #[test]

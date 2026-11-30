@@ -280,6 +280,10 @@ thread_local! {
     /// The start point was set by the user (a pin), not just where the
     /// previous object ended: a one-way tatami then turns round to begin at it.
     pub(crate) static START_PINNED: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    /// The whole shape of a fill cut by hidden-stitch removal: its rows
+    /// keep the directions they have in the uncut shape (a curved or flow
+    /// fill's field follows the outline), so only the hidden part goes.
+    pub(crate) static FIELD_FRAME: std::cell::RefCell<Option<Vec<SubPath>>> = const { std::cell::RefCell::new(None) };
 }
 
 /// Alternate rows: the colour of every row (by row number). Each row takes
@@ -2008,6 +2012,17 @@ pub fn fill_on(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricP
     if rings.is_empty() {
         return vec![];
     }
+    // the uncut shape of a cut fill, grown like the fill: where its rows' directions come from
+    let frame: Option<Vec<Ring>> = FIELD_FRAME.with(|f| f.borrow().as_deref().map(fill_rings)).filter(|r| !r.is_empty()).map(|r| {
+        if p.expand.abs() > 1e-6 {
+            let grown = offset_rings(&r, p.expand);
+            if !grown.is_empty() {
+                return grown;
+            }
+        }
+        r
+    });
+    let frame = frame.as_deref();
     // Ink/Stitch sews a shape island by island (an outline with its holes):
     // underlay, then top, of the island nearest the start first, each
     // ending where the next island comes nearest (`FillStitch.to_stitch_groups`)
@@ -2017,7 +2032,7 @@ pub fn fill_on(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricP
         && p.tartan.is_none();
     let mut parts = if per_island { islands(&rings) } else { vec![] };
     if parts.len() <= 1 {
-        return fill_part(&rings, &rings, &original, p, fabric, start, end);
+        return fill_part(&rings, &rings, &original, frame, p, fabric, start, end);
     }
     let key = |part: &Vec<Ring>| match start {
         Some(s) if point_in_rings(s, part) => 0.0,
@@ -2029,7 +2044,7 @@ pub fn fill_on(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricP
     let mut pos = start;
     for i in 0..parts.len() {
         let part_end = if i + 1 < parts.len() { Some(nearest_point_to(&parts[i], &parts[i + 1])) } else { end };
-        let r = fill_part(&parts[i], &rings, &original, p, fabric, pos, part_end);
+        let r = fill_part(&parts[i], &rings, &original, frame, p, fabric, pos, part_end);
         if let Some(&(l, _)) = r.last().and_then(|r| r.last()) {
             pos = Some(l);
         }
@@ -2085,16 +2100,22 @@ fn nearest_point_to(a: &[Ring], b: &[Ring]) -> Point {
 
 /// One island of a fill (or the whole shape): its underlay, then its top.
 /// `whole`: the whole shape (the underlay is chosen by its size).
+/// `frame`: the uncut shape of a fill cut by hidden-stitch removal, whose
+/// field the rows follow.
+#[allow(clippy::too_many_arguments)]
 fn fill_part(
     rings: &[Ring],
     whole: &[Ring],
     original: &[Ring],
+    frame: Option<&[Ring]>,
     p: &FillParams,
     fabric: &crate::model::FabricProfile,
     start: Option<Point>,
     end: Option<Point>,
 ) -> Vec<Run> {
     let (extra_pull, density, underlay_density) = (fabric.pull_comp, fabric.density_scale, fabric.underlay_density);
+    // where the rows' directions are worked out (the uncut shape of a cut fill)
+    let field_rings = frame.unwrap_or(rings);
     let mut runs: Vec<Run> = Vec::new();
     let spacing = (p.row_spacing * density).max(0.1);
     // a gradient's underlay is sewn once, by its first layer
@@ -2265,7 +2286,7 @@ fn fill_part(
         // parallel offset / buffer: streamlines along the guide's direction
         FillMethod::Guided if p.guided_strategy != crate::model::GuidedStrategy::Copy && p.guide.is_some() => {
             let gpts = p.guide.as_ref().unwrap().flatten(0.1);
-            match super::fields::guide_field(rings, &gpts, p.guided_strategy == crate::model::GuidedStrategy::Buffer) {
+            match super::fields::guide_field(field_rings, &gpts, p.guided_strategy == crate::model::GuidedStrategy::Buffer) {
                 Some(field) => streamlines(rings, &field, p, spacing, density, top_start),
                 None => {
                     tatami(rings, p.angle, spacing, 0.0, false, p.max_stitch_length, p.staggers, p.pull_comp, p.travel_length, top_start, end, None, &opts, 0)
@@ -2316,12 +2337,12 @@ fn fill_part(
                 let field = p
                     .gradient
                     .as_ref()
-                    .and_then(|g| super::fields::colour_field(rings, g, -p.angle.to_radians(), p.flow_across))
-                    .unwrap_or_else(|| curved_field(rings, p, 1.0));
+                    .and_then(|g| super::fields::colour_field(field_rings, g, -p.angle.to_radians(), p.flow_across))
+                    .unwrap_or_else(|| curved_field(field_rings, p, 1.0));
                 streamlines(rings, &field, p, spacing, density, top_start)
             }
         },
-        FillMethod::Curved => streamlines(rings, &curved_field(rings, p, p.curve), p, spacing, density, top_start),
+        FillMethod::Curved => streamlines(rings, &curved_field(field_rings, p, p.curve), p, spacing, density, top_start),
         // after an underlay (which ends at the outline) the spiral runs outside-in,
         // so no travel line crosses the open spiral rows
         FillMethod::Circular => super::inkfills::circular(
