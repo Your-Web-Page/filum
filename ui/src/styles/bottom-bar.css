@@ -28,7 +28,18 @@
   flex: 1 1 0;
   min-width: 0;
 }
+/* the screen isn't calibrated: 1× is only roughly true size */
+.bottombar .bb-cal {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-regular);
+}
 /* the canvas narrows as the panels widen: the bar drops its extras in turn */
+@container (max-width: 1000px) {
+  .bottombar .bb-cal {
+    display: none;
+  }
+}
 @container (max-width: 860px) {
   .bb-zoom {
     display: none;

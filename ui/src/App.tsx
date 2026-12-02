@@ -261,8 +261,10 @@ function ViewModes() {
 
 function EmptyHint() {
   const n = useStore((s) => s.doc.objects.length);
+  // with a drawing tool picked, the canvas stays blank: the cards would sit where you draw
+  const picking = useStore((s) => s.tool === "select");
   const setDialog = useStore((s) => s.setDialog);
-  if (n) return null;
+  if (n || !picking) return null;
   return (
     <div className="empty-hint">
       <div style={{ fontSize: "var(--fs-xl)", fontWeight: "var(--fw-semibold)", color: "var(--text)" }}>Start a design</div>

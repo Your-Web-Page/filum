@@ -11,6 +11,7 @@ import { ovalNorm, threadWeightInfo } from "./materials";
 import { shapeProblems } from "./shapeCheck";
 import { lineOverlaps } from "./lineOverlaps";
 import { withLinkChoice } from "./links";
+import { stitchesPerObject } from "./planPerObject";
 import { satinRails } from "./multicolorSatin";
 import { simplifyForStitching } from "./stitchSimplify";
 import { autoFillWidths } from "./underlay";
@@ -40,10 +41,14 @@ export interface Issue {
   fix?: { label: string; apply?: (o: DesignObject) => DesignObject | null; scope?: (o: DesignObject) => boolean; doc?: (d: StitchDocument) => StitchDocument };
 }
 
+/** The id of the "Sewn-through connection shows" issue of an object (the Layers list marks its row). */
+export const linkIssueId = (objId: string) => `link:${objId}`;
+
 const cache = new WeakMap<StitchDocument, { plan: PlanData | null; issues: Issue[] }>();
 
 /** Per-object statistics of a plan (by object index). */
 interface PlanStats {
+  /** Shared with the Layers list (lib/planPerObject). */
   stitches: Uint32Array;
   /** Oval hoops: how far each object reaches (1 = on the ellipse); empty otherwise. */
   reach: Float32Array;
@@ -62,7 +67,7 @@ function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolea
   let size = n;
   for (let i = 0; i < objects.length; i++) if (objects[i] !== NO_OBJECT && objects[i] >= size) size = objects[i] + 1;
   const st: PlanStats = {
-    stitches: new Uint32Array(size),
+    stitches: stitchesPerObject(plan),
     reach: new Float32Array(oval ? size : 0),
     longest: new Float32Array(size),
     longestAt: new Float32Array(size * 2),
@@ -86,7 +91,6 @@ function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolea
     }
     const o = objects[i];
     if (o < size) {
-      st.stitches[o]++;
       if (oval) st.reach[o] = Math.max(st.reach[o], ovalNorm(hw / 2, hh / 2, hw, hh, x, y));
       if (pen) {
         const l = Math.hypot(x - px, y - py);
@@ -473,7 +477,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     if (!o || !c.manual || !c.visible || c.kind !== "sew" || o.trimAfter) continue;
     const len = Math.hypot(c.end[0] - c.start[0], c.end[1] - c.start[1]);
     out.push({
-      id: `link:${o.id}`,
+      id: linkIssueId(o.id),
       objId: o.id,
       level: "warning",
       title: "Sewn-through connection shows",

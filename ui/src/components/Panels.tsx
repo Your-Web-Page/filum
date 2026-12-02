@@ -48,7 +48,7 @@ import { clamp, DEFAULT_LAYOUT, LIMITS, type Layout } from "../lib/layout";
 import { useStore } from "../store";
 import { PropertiesPanel, ScenePanel } from "./Dock";
 import { IssuesPanel, useIssueCount } from "./IssuesPanel";
-import { FoldAllGroups, LayersPanel } from "./LayersPanel";
+import { FoldAllGroups, LayersPanel, SewingDetailsToggle } from "./LayersPanel";
 import { ElementInfoSection } from "./ElementInfo";
 import { followPointer, openSection, SectionScope } from "./ui";
 
@@ -307,6 +307,7 @@ function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRef: Main
         actions={
           <>
             {tab === "layers" && <FoldAllGroups />}
+            {tab === "layers" && <SewingDetailsToggle />}
             <button
               className="icon-btn"
               aria-label="Hide layers panel"

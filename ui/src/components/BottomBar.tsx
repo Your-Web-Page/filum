@@ -35,7 +35,8 @@ export function BottomBar() {
     else sewOrder.push({ t, n: 1 });
   }
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id) && doc.objects.some((o) => o.thread === t.id)) sewOrder.push({ t, n: 0 });
-  const zooms = [0.5, 1, 3, 6];
+  // doubling steps from actual size, as a digitizer checks a design at the machine (after the NOVAstitch Designer fork)
+  const zooms = [0.5, 1, 2, 4, 6];
   const actual = pxPerMm(screenCal);
   const calibrated = validCalibration(screenCal);
   return (
@@ -126,6 +127,15 @@ export function BottomBar() {
           {z}×
         </button>
       ))}
+      {!calibrated && (
+        <button
+          className="btn sm ghost bb-zoom bb-cal"
+          title="The zoom steps assume 96 dpi, so 1× is only roughly the size it will be sewn — measure a card against the screen once to make it true size"
+          onClick={() => useStore.getState().setDialog("screen")}
+        >
+          Not calibrated
+        </button>
+      )}
       <div className="vsep" />
       <span className="stat" title="Total stitches, design dimensions and estimated sewing time at the configured machine speed">
         {(stats?.stitches ?? 0).toLocaleString()} stitches

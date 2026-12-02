@@ -158,6 +158,8 @@ export interface State {
   outlineTab: "layers" | "issues";
   /** Object groups folded in the Layers tab (UI state: remembered, not undone). */
   foldedGroups: string[];
+  /** The Layers tab shows a second line per object: stitches, locks, what follows it, stop. */
+  layerDetails: boolean;
   /** The properties panel: the selection, or the design (follows the selection). */
   inspectorTab: "selection" | "design";
   /** Panel sizes and placement. */
@@ -271,6 +273,7 @@ const VIEW_FIELDS = [
   "fabricWeave",
   "densityMode",
   "foldedGroups",
+  "layerDetails",
 ] as const;
 const savedView: Partial<Pick<State, (typeof VIEW_FIELDS)[number]>> = loadJson(VIEW_KEY, {});
 const DOC_KEY = "filum.autosave";
@@ -329,6 +332,7 @@ export const useStore = create<State>((set, get) => ({
   activeThread: null,
   outlineTab: "layers",
   foldedGroups: [],
+  layerDetails: false,
   inspectorTab: "design",
   layout: loadLayout(),
   showDensity: false,

@@ -46,7 +46,7 @@ Filum follows the usual machine-embroidery conventions:
 
 A colour change, and *Stop after*, always win.
 
-With **View → Show → Jump stitches** on, you can also click the line between two objects on the canvas to choose; hold <kbd>Shift</kbd> to select the object underneath instead. Right-click an object (on the canvas or in Layers) for the same choices under **After it**. In Layers, a small mark shows every trim, jump, sew or stop you chose by hand, and clicking the mark opens the menu.
+With **View → Show → Jump stitches** on, you can also click the line between two objects on the canvas to choose; hold <kbd>Shift</kbd> to select the object underneath instead. Right-click an object (on the canvas or in Layers) for the same choices under **After it**. In Layers, a small mark shows every trim, jump, sew or stop you chose by hand, and clicking the mark opens the menu. With **Sewing details** on (the button at the top of the Layers panel), every object shows what the plan does after it, chosen by hand or not, next to its stitch count, its lock stitches and its stop.
 
 ### What your machine cuts
 

@@ -6,8 +6,9 @@
 import { useEffect, useState } from "react";
 import { engine } from "../engine/client";
 import { planOf, useStore } from "../store";
-import { FLAG, type DesignObject, type DesignOptions, type Fabric, type PlanData, type StitchDocument, type SubPath } from "../types";
+import type { DesignObject, DesignOptions, Fabric, StitchDocument, SubPath } from "../types";
 import { defaultDesignOptions } from "./geometry";
+import { stitchesPerObject } from "./planPerObject";
 
 /** The options with every hidden-stitching setting filled in. */
 export const hiddenOptions = (
@@ -113,15 +114,6 @@ export interface HiddenReport {
   shapes: { index: number; paths: SubPath[] }[];
 }
 
-const perObject = (plan: PlanData) => {
-  const n = new Map<number, number>();
-  for (let i = 0; i < plan.flags.length; i++) {
-    if (plan.flags[i] & (FLAG.COMMANDS | FLAG.JUMP)) continue;
-    n.set(plan.objects[i], (n.get(plan.objects[i]) ?? 0) + 1);
-  }
-  return n;
-};
-
 const reports = new WeakMap<StitchDocument, Promise<HiddenReport>>();
 
 export function hiddenReport(doc: StitchDocument): Promise<HiddenReport> {
@@ -137,11 +129,11 @@ export function hiddenReport(doc: StitchDocument): Promise<HiddenReport> {
     own ? Promise.resolve(own) : engine.planLatest("hidden-with", on),
     engine.stitchedShapesLatest("hidden-shapes", on),
   ]).then(([without, withIt, shapes]) => {
-    const a = perObject(without);
-    const b = perObject(withIt);
+    const a = stitchesPerObject(without);
+    const b = stitchesPerObject(withIt);
     const objects: HiddenObject[] = [];
-    for (const [index, before] of a) {
-      const after = b.get(index) ?? 0;
+    for (const [index, before] of a.entries()) {
+      const after = b[index] ?? 0;
       if (after < before) objects.push({ index, before, after, gone: shapes.some((s) => s.index === index && !s.paths.length) });
     }
     objects.sort((x, y) => y.before - y.after - (x.before - x.after));
