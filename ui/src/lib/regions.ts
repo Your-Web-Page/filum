@@ -46,8 +46,10 @@ export const regionRings = (g: Region): Vec2[][] => [g.outer, ...g.holes].map(ri
 export const insideRegion = (g: Region, q: Vec2) => insideRings(regionRings(g), q);
 export const regionArea = (g: Region) => Math.abs(signedArea(ringPoints(g.outer))) - g.holes.reduce((s, h) => s + Math.abs(signedArea(ringPoints(h))), 0);
 
+/** Rings as closed sub-paths (straight segments). */
+export const ringsToPaths = (rings: Vec2[][]): SubPath[] => rings.map((r) => ({ closed: true, nodes: r.map((p) => ({ p })) }));
 /** The region's rings as closed sub-paths (straight segments). */
-export const regionPaths = (g: Region): SubPath[] => [g.outer, ...g.holes].map((r) => ({ closed: true, nodes: r.map((v) => ({ p: v.p })) }));
+export const regionPaths = (g: Region): SubPath[] => ringsToPaths(regionRings(g));
 
 /** A point well inside the region (the middle of its widest horizontal span through the outline's centre height). */
 export function pointInside(g: Region): Vec2 {

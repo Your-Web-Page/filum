@@ -12,6 +12,7 @@ use filum_core::model::{DesignOptions, Fabric};
 use filum_core::optimize::center_out_by_default;
 use filum_core::plan::JUMP_SECONDS;
 use filum_core::stitches::underlay::{auto_fill_widths, auto_satin_widths};
+use filum_core::stitches::PIN_AT_END;
 use serde_json::{json, Map, Value};
 use std::path::PathBuf;
 
@@ -64,6 +65,9 @@ fn generated() -> String {
          /** What a jump costs the machine (s). */\n\
          export const JUMP_SECONDS = {};\n\
          \n\
+         /** How near its end a line's or column's start or end pin counts as at that end (mm): it is then sewn end to end. */\n\
+         export const PIN_AT_END = {:?};\n\
+         \n\
          /**\n\
          \x20* Per fabric: whether it stretches or is delicate, automatic underlay's\n\
          \x20* widths (mm; fills: none below the first, an edge run below the second;\n\
@@ -80,6 +84,7 @@ fn generated() -> String {
         pretty(&flag),
         u32::MAX,
         JUMP_SECONDS,
+        PIN_AT_END,
         pretty(&Value::Object(fabrics)),
         pretty(&Value::Object(tex)),
         pretty(&serde_json::to_value(DesignOptions::default()).unwrap()),

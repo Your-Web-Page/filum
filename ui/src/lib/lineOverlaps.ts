@@ -10,6 +10,7 @@
 import type { DesignObject, SubPath, Vec2 } from "../types";
 import { fitPath, flattenSubPath } from "./bezier";
 import { resample } from "./connectLines";
+import { keepPinsOn } from "./pins";
 
 const STEP = 0.25;
 /** Closer than this: on top of each other (about a thread's width) (mm). */
@@ -162,5 +163,5 @@ function cutDoubled(o: DesignObject, s: Sampled, covered: Uint8Array[]): DesignO
     });
     flush();
   });
-  return paths.length ? { ...o, paths, start: undefined, end: undefined } : null;
+  return paths.length ? keepPinsOn(o, { ...o, paths }) : null;
 }

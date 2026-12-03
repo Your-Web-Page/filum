@@ -32,7 +32,7 @@ Zoom with the mouse wheel or <kbd>+</kbd> / <kbd>−</kbd> (it zooms at the curs
 
 ![A close-up of the realistic view](images/realistic-closeup.webp)
 
-The **View** menu has more: jump stitches, underlay, a grid, smart guides, and a **Density map** (<kbd>Shift</kbd>+<kbd>D</kbd>) that shows where stitches pile up too thickly.
+The **View** menu has more: jump stitches, every object's start and end points, underlay, a grid, smart guides, and a **Density map** (<kbd>Shift</kbd>+<kbd>D</kbd>) that shows where stitches pile up too thickly.
 
 ![The density map](images/density.webp)
 

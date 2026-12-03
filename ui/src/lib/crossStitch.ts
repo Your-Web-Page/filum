@@ -6,8 +6,9 @@
 // are traced into outlines with holes, so every colour is one fill object
 // whose crosses land exactly on the grid.
 
-import type { CrossKind, DesignObject, FillParams, SubPath, Thread, Vec2 } from "../types";
+import type { CrossKind, DesignObject, FillParams, Thread, Vec2 } from "../types";
 import { defaultFill } from "./geometry";
+import { insideRings, ringsToPaths } from "./regions";
 
 export interface CrossGrid {
   /** Cell size (mm). */
@@ -159,20 +160,6 @@ export function gridOver(x: number, y: number, w: number, h: number, sx: number,
   return { sx, sy, x0, y0, cols: Math.max(1, Math.ceil((x + w - x0) / sx)), rows: Math.max(1, Math.ceil((y + h - y0) / sy)) };
 }
 
-const ring = (pts: Vec2[]): SubPath => ({ closed: true, nodes: pts.map((p) => ({ p })) });
-export const ringsToPaths = (rings: Vec2[][]): SubPath[] => rings.map(ring);
-
-/** Even-odd containment of a point in polygons (fills with holes). */
-export function insidePaths(rings: Vec2[][], p: Vec2): boolean {
-  let inside = false;
-  for (const r of rings)
-    for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
-      const [a, b] = [r[i], r[j]];
-      if (a[1] > p[1] !== b[1] > p[1] && p[0] < ((b[0] - a[0]) * (p[1] - a[1])) / (b[1] - a[1] || 1e-12) + a[0]) inside = !inside;
-    }
-  return inside;
-}
-
 /**
  * Pixelate shapes onto the grid (Ink/Stitch pixelate): a cell belongs to a
  * shape when at least `coverage` of it is inside (sampled 3 × 3). With
@@ -186,7 +173,7 @@ export function pixelate(shapes: { rings: Vec2[][] }[], grid: CrossGrid, coverag
       for (let c = 0; c < grid.cols; c++) {
         let n = 0;
         for (let u = 0; u < 3; u++)
-          for (let v = 0; v < 3; v++) if (insidePaths(s.rings, [grid.x0 + (c + (u + 0.5) / 3) * grid.sx, grid.y0 + (r + (v + 0.5) / 3) * grid.sy])) n++;
+          for (let v = 0; v < 3; v++) if (insideRings(s.rings, [grid.x0 + (c + (u + 0.5) / 3) * grid.sx, grid.y0 + (r + (v + 0.5) / 3) * grid.sy])) n++;
         if (n / 9 < coverage - 1e-9) continue;
         const i = r * grid.cols + c;
         if (removeOverlaps && owner[i] >= 0) cellsOf[owner[i]].delete(i);

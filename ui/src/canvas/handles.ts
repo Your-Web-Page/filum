@@ -3,8 +3,9 @@
 // parameter by direct manipulation; the stitch plan regenerates live.
 
 import { flatten, normAngle, objectBoundsCached } from "../lib/geometry";
+import { snapPin } from "../lib/pins";
 import type { DesignObject, PlanData, Vec2 } from "../types";
-import { FLAG } from "../types";
+import { FLAG, NO_OBJECT } from "../types";
 
 export type HandleKind =
   "angle" | "spacing" | "center" | "width-l" | "width-r" | "reverse" | "start" | "end" | "text-arc" | "text-spacing" | "guide" | "ripple";
@@ -27,6 +28,12 @@ export interface Handle {
   part?: "p" | "i" | "o";
   /** The guide line (drawn with its first handle). */
   curve?: Vec2[];
+  /** A pin's object's place in the sewing order (from 1), shown beside it. */
+  n?: number;
+  /** One of every object's pins (View ▸ Show ▸ Start and end points), not the selected object's own: drawn smaller. */
+  overview?: boolean;
+  /** A start and end pin that would cover each other lean apart: start to the left (-1), end to the right (1). */
+  lean?: -1 | 1;
 }
 
 const unit = (v: Vec2): Vec2 => {
@@ -80,7 +87,7 @@ export function stitchEnds(plan: PlanData, index: number): [Vec2, Vec2] | null {
 }
 
 /** Handles for one selected object. `scale` = CSS px per mm. */
-export function computeHandles(o: DesignObject, index: number, plan: PlanData | null, scale: number): Handle[] {
+export function computeHandles(o: DesignObject, index: number, plan: PlanData | null, scale: number, numbered = false): Handle[] {
   if (o.locked || !o.visible) return [];
   const out: Handle[] = [];
   const st = o.stitch;
@@ -163,15 +170,40 @@ export function computeHandles(o: DesignObject, index: number, plan: PlanData | 
       out.push({ kind: "reverse", objId: o.id, p: [p[0] + n[0] * off, p[1] + n[1] * off], dir });
     }
   }
-  // start / end pins: user-set, or where the engine currently starts/ends
-  const ends = plan ? stitchEnds(plan, index) : null;
-  if (st.type !== "none" && st.type !== "manual") {
-    const s = o.start ?? ends?.[0];
-    const e = o.end ?? ends?.[1];
-    if (s) out.push({ kind: "start", objId: o.id, p: s, auto: !o.start });
-    if (e) out.push({ kind: "end", objId: o.id, p: e, auto: !o.end });
-  }
+  out.push(...pinHandles(o, index, plan, scale, numbered));
   return out;
+}
+
+// each object's place in the sewing order (from 1), cached per plan
+const orderCache = new WeakMap<PlanData, Map<number, number>>();
+export function sewingNumber(plan: PlanData, index: number): number | undefined {
+  let m = orderCache.get(plan);
+  if (!m) {
+    m = new Map();
+    for (const o of plan.objects) if (o !== NO_OBJECT && !m.has(o)) m.set(o, m.size + 1);
+    orderCache.set(plan, m);
+  }
+  return m.get(index);
+}
+
+/** An object's start and end pins: set by the user, else where the engine starts and ends it now; `numbered`: with its sewing number. */
+export function pinHandles(o: DesignObject, index: number, plan: PlanData | null, scale: number, numbered = false, overview = false): Handle[] {
+  if (o.stitch.type === "none" || o.stitch.type === "manual") return [];
+  const ends = plan ? stitchEnds(plan, index) : null;
+  const s = o.start ?? ends?.[0];
+  const e = o.end ?? ends?.[1];
+  const n = numbered && plan ? sewingNumber(plan, index) : undefined;
+  // a pin's head is this far above its point: closer than two heads, they lean apart
+  const lean = s && e && Math.hypot(s[0] - e[0], s[1] - e[1]) * scale < PIN_R_PX * 2;
+  const out: Handle[] = [];
+  if (s) out.push({ kind: "start", objId: o.id, p: s, auto: !o.start, n, overview, lean: lean ? -1 : undefined });
+  if (e) out.push({ kind: "end", objId: o.id, p: e, auto: !o.end, n, overview, lean: lean ? 1 : undefined });
+  return out;
+}
+
+/** Every visible, unlocked object's pins, numbered in sewing order (but `skip`'s, whose own handles show them). */
+export function allPins(objects: DesignObject[], plan: PlanData | null, scale: number, skip?: string): Handle[] {
+  return objects.flatMap((o, i) => (o.visible && !o.locked && o.id !== skip ? pinHandles(o, i, plan, scale, true, true) : []));
 }
 
 export interface DragResult {
@@ -253,9 +285,11 @@ export function dragHandle(o: DesignObject, h: Handle, p: Vec2, scale: number, s
       return { object: { ...o, stitch: { ...st, ripple: { ...st.ripple, target: [r2(p[0]), r2(p[1])] } } }, label: "Ripple centre" };
     }
     case "start":
-      return { object: { ...o, start: [r2(p[0]), r2(p[1])] }, label: "Start point" };
-    case "end":
-      return { object: { ...o, end: [r2(p[0]), r2(p[1])] }, label: "End point" };
+    case "end": {
+      // on the object: on its line, or inside its shape
+      const q = snapPin(o, p, h.kind);
+      return { object: { ...o, [h.kind]: [r2(q[0]), r2(q[1])] }, label: h.kind === "start" ? "Start point" : "End point" };
+    }
     case "reverse":
       break;
   }
@@ -278,17 +312,33 @@ export function reverseObject(o: DesignObject, h: Handle): DesignObject {
 }
 
 export const HANDLE_HIT_PX = 8;
-/** A start / end pin is a teardrop with its tip on the point and its letter
- *  this far above (px, as interactive.ts draws it); the letter takes the
- *  pointer too, within PIN_HEAD_HIT_PX (effepol/NOVAstitch-designer). */
-const PIN_HEAD_PX = 8 * 1.55;
+/** A start / end pin is a teardrop of this radius (px) with its tip on the
+ *  point and its letter PIN_HEAD_PX above (as interactive.ts draws it); the
+ *  letter takes the pointer too, within PIN_HEAD_HIT_PX (effepol/NOVAstitch-designer). */
+export const PIN_R_PX = 8;
+const PIN_HEAD_PX = PIN_R_PX * 1.55;
 const PIN_HEAD_HIT_PX = 11;
+/** How far a start and end pin that would cover each other lean apart (radians). */
+const PIN_LEAN = 0.5;
+
+/** A pin's size: every object's pins in the overview are smaller than the selected object's. */
+export const pinSize = (h: Handle) => (h.overview ? 0.8 : 1);
+/** A pin's angle: upright, or leaning away from its partner. */
+export const pinAngle = (h: Handle) => (h.lean ?? 0) * PIN_LEAN;
+
+/** Where a pin's head (its letter) is: above its point, leaning with it. */
+export function pinHead(h: Handle, scale: number): Vec2 {
+  const r = (PIN_HEAD_PX * pinSize(h)) / scale;
+  const a = pinAngle(h);
+  return [h.p[0] + Math.sin(a) * r, h.p[1] - Math.cos(a) * r];
+}
 
 /** Does a pointer at `p` (mm) take the handle? */
 export function handleHit(h: Handle, p: Vec2, scale: number): boolean {
   if (Math.hypot(h.p[0] - p[0], h.p[1] - p[1]) < HANDLE_HIT_PX / scale) return true;
   if (h.kind !== "start" && h.kind !== "end") return false;
-  return Math.hypot(h.p[0] - p[0], h.p[1] - PIN_HEAD_PX / scale - p[1]) < PIN_HEAD_HIT_PX / scale;
+  const head = pinHead(h, scale);
+  return Math.hypot(head[0] - p[0], head[1] - p[1]) < (PIN_HEAD_HIT_PX * pinSize(h)) / scale;
 }
 
 /** The handle under the pointer: the topmost, as they are drawn in order (pins last). */

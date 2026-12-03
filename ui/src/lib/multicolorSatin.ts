@@ -6,6 +6,7 @@
 import type { DesignObject, SatinParams, SubPath, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
 import { satinRailIndices, uid } from "./geometry";
+import { keepPins } from "./pins";
 import { lerp } from "./vec";
 
 /** A polyline resampled to n points evenly along its length. */
@@ -72,29 +73,30 @@ export function splitSatin(o: DesignObject, stripes: Stripe[], overlap = 0.2): D
   const total = stripes.reduce((a, s) => a + Math.max(0, s.width), 0) || 1;
   const ov = overlap / width;
   let at = 0;
-  return stripes.map((s, k) => {
-    const share = Math.max(0, s.width) / total;
-    const t0 = Math.max(0, at - (k > 0 ? ov : 0));
-    const t1 = Math.min(1, at + share + (k < stripes.length - 1 ? ov : 0));
-    at += share;
-    const a = r0.map((p, i) => lerp(p, r1[i], t0));
-    const b = r0.map((p, i) => lerp(p, r1[i], t1));
-    const rail = (pts: Vec2[]): SubPath => ({ closed: false, nodes: pts.map((p) => ({ p })) });
-    const st = o.stitch as SatinParams & { type: "satin" };
-    return {
-      ...o,
-      id: uid(),
-      name: `${o.name} · stripe ${k + 1}`,
-      thread: s.thread,
-      paths: [rail(a), rail(b)],
-      start: undefined,
-      end: undefined,
-      // the first stripe carries the underlay for the whole column
-      stitch: {
-        ...st,
-        swapRails: false,
-        ...(k > 0 ? { underlayAuto: false, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false } : {}),
-      },
-    } as DesignObject;
-  });
+  return keepPins(
+    o,
+    stripes.map((s, k) => {
+      const share = Math.max(0, s.width) / total;
+      const t0 = Math.max(0, at - (k > 0 ? ov : 0));
+      const t1 = Math.min(1, at + share + (k < stripes.length - 1 ? ov : 0));
+      at += share;
+      const a = r0.map((p, i) => lerp(p, r1[i], t0));
+      const b = r0.map((p, i) => lerp(p, r1[i], t1));
+      const rail = (pts: Vec2[]): SubPath => ({ closed: false, nodes: pts.map((p) => ({ p })) });
+      const st = o.stitch as SatinParams & { type: "satin" };
+      return {
+        ...o,
+        id: uid(),
+        name: `${o.name} · stripe ${k + 1}`,
+        thread: s.thread,
+        paths: [rail(a), rail(b)],
+        // the first stripe carries the underlay for the whole column
+        stitch: {
+          ...st,
+          swapRails: false,
+          ...(k > 0 ? { underlayAuto: false, centerWalk: false, contourUnderlay: false, zigzagUnderlay: false } : {}),
+        },
+      } as DesignObject;
+    }),
+  );
 }

@@ -12,6 +12,7 @@ import { Dialog, Num, Row, Seg, Toggle } from "./ui";
 import "../output.css";
 import { loadMerged, safeSetItem } from "../lib/storage";
 import { planBounds } from "../lib/planBounds";
+import { keepPinsOn } from "../lib/pins";
 
 /** Rebuild outline options (mm, threshold mm²). */
 interface OutlineParams {
@@ -169,7 +170,7 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
           out.push(o);
           continue;
         }
-        const rebuilt: DesignObject = { ...o, paths: r.paths, stitch: stitch(o), start: undefined, end: undefined };
+        const rebuilt = keepPinsOn(o, { ...o, paths: r.paths, stitch: stitch(o) });
         if (keep) {
           const id = uid();
           out.push(o, { ...rebuilt, id, name: `${o.name} (shape)` });

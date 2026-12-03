@@ -21,6 +21,9 @@ export const NO_OBJECT = 4294967295;
 /** What a jump costs the machine (s). */
 export const JUMP_SECONDS = 0.05;
 
+/** How near its end a line's or column's start or end pin counts as at that end (mm): it is then sewn end to end. */
+export const PIN_AT_END = 1.5;
+
 /**
  * Per fabric: whether it stretches or is delicate, automatic underlay's
  * widths (mm; fills: none below the first, an edge run below the second;

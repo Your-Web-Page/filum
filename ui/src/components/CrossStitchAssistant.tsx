@@ -5,7 +5,8 @@
 
 import { ImageUp } from "lucide-react";
 import { useState } from "react";
-import { crossParams, gridOver, pixelate, ringsToPaths } from "../lib/crossStitch";
+import { crossParams, gridOver, pixelate } from "../lib/crossStitch";
+import { ringsToPaths } from "../lib/regions";
 import { openDigitizer } from "../lib/actions";
 import { flatten, objectBounds, unionBoxes } from "../lib/geometry";
 import { useStore } from "../store";

@@ -10,6 +10,7 @@ import type { DensityMode } from "./lib/density";
 import { freshCopies, mergeThreads, placeCopies, remapThreads } from "./lib/copies";
 import { settleTexts } from "./lib/textSettle";
 import { followGuides } from "./lib/satinSides";
+import { followPins } from "./lib/pins";
 import { repairLayers } from "./lib/fillLayers";
 import { loadJson, safeSetItem } from "./lib/storage";
 import { checkDoc, DOC_VERSION } from "./lib/docCheck";
@@ -139,6 +140,8 @@ export interface State {
   saved: boolean;
   filePath: string | null;
   showJumps: boolean;
+  /** Every object's start and end pins, numbered in sewing order. */
+  showPins: boolean;
   /** The finished piece: the jump threads you snip by hand and the basting left out. */
   finished: boolean;
   showGrid: boolean;
@@ -249,7 +252,7 @@ export interface State {
  */
 function settled(next: StitchDocument, prev: StitchDocument): StitchDocument {
   followGuides(prev);
-  return followGuides(settleTexts(syncClones(next, prev), prev));
+  return followPins(followGuides(settleTexts(syncClones(next, prev), prev)), prev);
 }
 
 const THEME_KEY = "filum.theme";
@@ -260,6 +263,7 @@ const VIEW_KEY = "filum.view";
 const VIEW_FIELDS = [
   "showGrid",
   "showJumps",
+  "showPins",
   "finished",
   "showUnderlay",
   "showHidden",
@@ -317,6 +321,7 @@ export const useStore = create<State>((set, get) => ({
   saved: true,
   filePath: null,
   showJumps: false,
+  showPins: false,
   finished: false,
   showGrid: true,
   gridStep: 0,
