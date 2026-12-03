@@ -19,6 +19,8 @@ import { defaultRippleGuide, isRipple } from "../lib/rippleGuide";
 import { TartanSection } from "./TartanPanel";
 import { CutworkSection } from "./CutworkPanel";
 import { useEditTargets } from "./editTargets";
+import { handMark, HandEditsLine, useHandEdits } from "./HandEdits";
+import type { ReactNode } from "react";
 
 /** What auto underlay does on the design's fabric. */
 function AutoUnderlayHint({ kind }: { kind: "fill" | "satin" }) {
@@ -51,6 +53,8 @@ interface Edit {
   live: (p: StitchPatch) => void;
   begin: () => void;
   sl: (key: string) => { onChange: (v: number) => void; onLive: (v: number) => void };
+  /** The set-by-hand marker for a setting a fabric preset may set (null when it holds the preset's value). */
+  mark: (key: string) => ReactNode;
 }
 
 export function StitchOptions({ o }: { o: DesignObject }) {
@@ -73,12 +77,16 @@ export function StitchOptions({ o }: { o: DesignObject }) {
       live({ [key]: v } as StitchPatch);
     },
   });
-  const e: Edit = { o, targets, many, up, live, begin, sl };
+  // settings set by hand that a fabric preset keeps (updateStitch records them)
+  const hand = useHandEdits([o]);
+  const mark = (key: string) => handMark(hand, key, targets);
+  const e: Edit = { o, targets, many, up, live, begin, sl, mark };
   return (
     <>
       <StylePicker o={o} />
       {st.type !== "none" && <StitchPreview o={o} />}
       <StitchDefaults o={o} />
+      <HandEditsLine targets={targets} />
       {st.type === "fill" && st.gradient && !many && <GradientSection group={st.gradient.group} />}
       {st.type === "fill" && !st.gradient && <FillOptions e={e} st={st} />}
       {st.type === "satin" && <SatinOptions e={e} st={st} />}
@@ -92,7 +100,7 @@ export function StitchOptions({ o }: { o: DesignObject }) {
 
 /** A fill's options (not a gradient's: GradientSection has those). */
 function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fill" }> }) {
-  const { targets, up, sl } = e;
+  const { targets, up, sl, mark } = e;
   return (
     <>
       {st.method === "tatami" && (
@@ -245,6 +253,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
                 ? "Distance between neighbouring stitch rows — smaller values give denser coverage"
                 : "Distance between neighbouring stitch passes — smaller values give denser coverage"
             }
+            mark={mark("rowSpacing")}
           >
             <Slider
               min={0.15}
@@ -255,7 +264,11 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               {...sl("rowSpacing")}
             />
           </Row>
-          <Row label="Max stitch" title="Maximum length of a single stitch before the needle drops again — keeps threads flat and snag-free">
+          <Row
+            label="Max stitch"
+            title="Maximum length of a single stitch before the needle drops again — keeps threads flat and snag-free"
+            mark={mark("maxStitchLength")}
+          >
             <Slider min={1} max={7} step={0.1} value={st.maxStitchLength} unit="mm" {...sl("maxStitchLength")} />
           </Row>
         </>
@@ -488,7 +501,11 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               <Toggle on={!!st.gradientDensity} onChange={(v) => up({ gradientDensity: v })} />
             </Row>
           )}
-          <Row label="Pull comp." title="Extend rows slightly at both ends to offset fabric pull (a fixed distance plus a percentage of the row length)">
+          <Row
+            label="Pull comp."
+            title="Extend rows slightly at both ends to offset fabric pull (a fixed distance plus a percentage of the row length)"
+            mark={mark("pullComp")}
+          >
             <span className="dz-inline">
               <span title="Fixed pull compensation added at each end">
                 <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
@@ -523,11 +540,14 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
       <Section
         title="Underlay"
         extra={
-          <Toggle
-            on={st.underlay || !!st.underlayAuto}
-            title={st.underlay || !!st.underlayAuto ? "Turn fill underlay off" : "Turn fill underlay on — steadies the fabric beneath the top fill"}
-            onChange={(v) => up(v ? { underlay: true } : { underlay: false, underlayAuto: false })}
-          />
+          <>
+            {mark("underlayAuto")}
+            <Toggle
+              on={st.underlay || !!st.underlayAuto}
+              title={st.underlay || !!st.underlayAuto ? "Turn fill underlay off" : "Turn fill underlay on — steadies the fabric beneath the top fill"}
+              onChange={(v) => up(v ? { underlay: true } : { underlay: false, underlayAuto: false })}
+            />
+          </>
         }
       >
         <Presets
@@ -563,7 +583,11 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             <Row label="Skip last" title="Leave out the last underlay stitch of every row to reduce thread build-up at the edges">
               <Toggle on={!!st.underlaySkipLast} onChange={(v) => up({ underlaySkipLast: v })} />
             </Row>
-            <Row label="Stitch length" title="Length of each underlay stitch — longer stitches lie flatter beneath the top fill">
+            <Row
+              label="Stitch length"
+              title="Length of each underlay stitch — longer stitches lie flatter beneath the top fill"
+              mark={mark("underlayStitchLength")}
+            >
               <Num value={st.underlayStitchLength} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
             </Row>
             <Row
@@ -591,7 +615,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             <Row label="Spacing" title="Distance between underlay rows — usually wider than the top fill to add support without bulk">
               <Num value={st.underlaySpacing} step={0.1} min={0.3} unit="mm" onChange={(v) => up({ underlaySpacing: v })} />
             </Row>
-            <Row label="Inset" title="Keep the underlay this far inside the outline so it stays hidden under the top fill">
+            <Row label="Inset" title="Keep the underlay this far inside the outline so it stays hidden under the top fill" mark={mark("underlayInset")}>
               <Num value={st.underlayInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ underlayInset: v })} />
             </Row>
           </>
@@ -603,7 +627,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
 
 /** A satin's options. */
 function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "satin" }> }) {
-  const { o, targets, many, up, sl } = e;
+  const { o, targets, many, up, sl, mark } = e;
   return (
     <>
       {st.method === "satin" && (
@@ -627,7 +651,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
       <Row label="Spacing" title="Distance between side-to-side satin stitches — smaller values give denser, glossier coverage">
         <Slider min={0.2} max={2} step={0.01} value={st.spacing} unit="mm" {...sl("spacing")} />
       </Row>
-      <Row label="Pull comp." title="Widen both sides of the satin column by a fixed amount to offset fabric pull">
+      <Row label="Pull comp." title="Widen both sides of the satin column by a fixed amount to offset fabric pull" mark={mark("pullComp")}>
         <Num value={st.pullComp} step={0.05} unit="mm" onChange={(v) => up({ pullComp: v })} />
       </Row>
       <Row label="Pull comp. %" title="Widen the satin column by a percentage of its width to offset fabric pull">
@@ -646,7 +670,11 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
           </span>
         </span>
       </Row>
-      <Row label="Push comp." title="Pull the column's ends inwards slightly — satin stitches push the fabric outwards where they start and end">
+      <Row
+        label="Push comp."
+        title="Pull the column's ends inwards slightly — satin stitches push the fabric outwards where they start and end"
+        mark={mark("pushComp")}
+      >
         <Num value={st.pushComp ?? 0} step={0.1} min={0} max={3} unit="mm" onChange={(v) => up({ pushComp: v })} />
       </Row>
       {!st.foam && !st.layered && (
@@ -841,7 +869,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
         </Section>
       )}
       <Satin3dSection o={o} st={st} up={up} />
-      <Section title="Underlay">
+      <Section title="Underlay" extra={mark("underlayAuto")}>
         {(st.foam || st.layered) && (
           <p className="hint">{st.foam ? "Over foam the underlay is a contour (3D above)." : "The layers' core has its own underlay (3D above)."}</p>
         )}
@@ -863,7 +891,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
         {st.underlayAuto && <AutoUnderlayHint kind="satin" />}
         {!st.underlayAuto && (
           <>
-            <Row label="Centre walk" title="Running stitch down the middle of the column — anchors narrow satins under 2.5 mm">
+            <Row label="Centre walk" title="Running stitch down the middle of the column — anchors narrow satins under 2.5 mm" mark={mark("centerWalk")}>
               <Toggle on={st.centerWalk} onChange={(v) => up({ centerWalk: v })} />
             </Row>
             {st.centerWalk && (
@@ -894,15 +922,19 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
               </Row>
             )}
             {(st.centerWalk || st.contourUnderlay) && (
-              <Row label="Run length" title="Stitch length of the centre walk and contour underlay">
+              <Row label="Run length" title="Stitch length of the centre walk and contour underlay" mark={mark("underlayStitchLength")}>
                 <Num value={st.underlayStitchLength ?? 2.5} step={0.5} min={1} max={6} unit="mm" onChange={(v) => up({ underlayStitchLength: v })} />
               </Row>
             )}
-            <Row label="Contour" title="Running stitches along both inside edges — keeps satin borders crisp and even">
+            <Row label="Contour" title="Running stitches along both inside edges — keeps satin borders crisp and even" mark={mark("contourUnderlay")}>
               <Toggle on={st.contourUnderlay} onChange={(v) => up({ contourUnderlay: v })} />
             </Row>
             {st.contourUnderlay && (
-              <Row label="Contour inset" title="Keep the contour underlay inside the edges by a fixed distance plus a percentage of the column width">
+              <Row
+                label="Contour inset"
+                title="Keep the contour underlay inside the edges by a fixed distance plus a percentage of the column width"
+                mark={mark("contourInset")}
+              >
                 <span className="dz-inline">
                   <span title="Fixed inset from each edge">
                     <Num value={st.contourInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ contourInset: v })} />
@@ -929,7 +961,11 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
                 <Row label="Zig-zag spacing" title="Distance between zig-zag underlay stitches">
                   <Num value={st.zigzagUnderlaySpacing} step={0.25} min={0.5} unit="mm" onChange={(v) => up({ zigzagUnderlaySpacing: v })} />
                 </Row>
-                <Row label="Zig-zag inset" title="Keep the zig-zag underlay inside the edges by a fixed distance plus a percentage of the column width">
+                <Row
+                  label="Zig-zag inset"
+                  title="Keep the zig-zag underlay inside the edges by a fixed distance plus a percentage of the column width"
+                  mark={mark("zigzagUnderlayInset")}
+                >
                   <span className="dz-inline">
                     <span title="Fixed inset from each edge">
                       <Num value={st.zigzagUnderlayInset} step={0.1} min={0} unit="mm" onChange={(v) => up({ zigzagUnderlayInset: v })} />

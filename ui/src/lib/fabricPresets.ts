@@ -17,9 +17,17 @@
 //
 // A fabric calibration still wins: its measured pull compensation replaces
 // the preset's, and its expand is added to the preset's overlap.
+//
+// Settings set by hand stay: an edit in the stitch panels records the value
+// in the object's `handEdited`, and putting a preset or a calibration on the
+// design's objects leaves those settings alone for as long as the object
+// still holds the value (after the NOVAstitch Designer fork's nova.edited,
+// presets/apply.ts). Designs saved before have no record: their values all
+// follow the preset, as they did.
 
-import type { Fabric, FillParams, SatinParams, StitchDocument, StitchParams } from "../types";
+import type { DesignObject, Fabric, FillParams, SatinParams, StitchDocument, StitchParams } from "../types";
 import { FILUM_NEW_FILL, INK_SATIN, INK_TATAMI } from "./inkDefaults";
+import { holds, same } from "./stitchDefaults";
 
 export type PresetSet = "filum" | "nova";
 
@@ -91,6 +99,13 @@ export const presetSetOf = (doc: Pick<StitchDocument, "options">): PresetSet | u
 
 const isTatami = (st: StitchParams) => st.type === "fill" && (st.method ?? "tatami") === "tatami" && !st.gradient && !st.ramp;
 
+/** The settings a preset may set on this stitch (none on lines, appliqué …). */
+function presetKeysOf(st: StitchParams): readonly string[] {
+  if (st.type === "satin") return SATIN_KEYS;
+  if (st.type === "fill") return isTatami(st) ? [...FILL_KEYS, ...TATAMI_KEYS] : FILL_KEYS;
+  return [];
+}
+
 /** What a preset gives an object with this stitch (a satin by its width): only the settings it sets. */
 export function presetValues(set: PresetSet | undefined, fabric: Fabric, st: StitchParams): Record<string, unknown> {
   if (!set) return {};
@@ -141,45 +156,137 @@ export function newObjectDefaults(doc: Pick<StitchDocument, "options" | "fabric"
   };
 }
 
-const same = (a: unknown, b: unknown) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : a === b);
+type Values = Record<string, unknown>;
 
 /** The settings an object should hold under the preset in force (calibration on top); null: none for its stitch. */
-function targetOf(set: PresetSet | undefined, fabric: Fabric, st: StitchParams, calibrated: Calibrated): Record<string, unknown> | null {
-  if (st.type !== "satin" && st.type !== "fill") return null;
-  const keys: readonly string[] = st.type === "satin" ? SATIN_KEYS : isTatami(st) ? [...FILL_KEYS, ...TATAMI_KEYS] : FILL_KEYS;
+export function presetTarget(doc: Pick<StitchDocument, "options" | "fabric">, st: StitchParams, calibrated: Calibrated): Values | null {
+  const keys = presetKeysOf(st);
+  if (!keys.length) return null;
   const base = st.type === "satin" ? INK : INK_FILL;
-  const v = withCalibration(presetValues(set, fabric, st), st.type === "satin" ? calibrated.satin : calibrated.fill);
-  const out: Record<string, unknown> = {};
+  const v = withCalibration(presetValues(presetSetOf(doc), doc.fabric, st), st.type === "satin" ? calibrated.satin : calibrated.fill);
+  const out: Values = {};
   for (const k of keys) out[k] = k in v ? v[k] : base[k];
   // the calibration's push compensation on satins
   for (const [k, x] of Object.entries(v)) if (!(k in out)) out[k] = x;
   return out;
 }
 
-/** The satins and fills in the design that don't hold the preset's values (with the calibration on top). */
-export function objectsOffPreset(doc: StitchDocument, calibrated: Calibrated): string[] {
-  const set = presetSetOf(doc);
-  return doc.objects
-    .filter((o) => {
-      if (o.locked) return false;
-      const t = targetOf(set, doc.fabric, o.stitch, calibrated);
-      const cur = o.stitch as unknown as Record<string, unknown>;
-      return !!t && Object.entries(t).some(([k, x]) => !same(cur[k] ?? (typeof x === "number" ? 0 : false), x));
-    })
-    .map((o) => o.id);
+/** `o` with the values its stitch holds for `keys` recorded as set by hand (the settings a preset or calibration may set; others aren't recorded). */
+export function byHand(o: DesignObject, keys: Iterable<string>): DesignObject {
+  // the preset's settings, and the calibration's push compensation on satins
+  const own = o.stitch.type === "satin" ? [...SATIN_KEYS, "pushComp"] : presetKeysOf(o.stitch);
+  const st = o.stitch as unknown as Values;
+  const add = [...keys].filter((k) => own.includes(k) && ["number", "boolean"].includes(typeof st[k]));
+  if (!add.length) return o;
+  // a value since changed otherwise (a new stitch type, a preset reset) is no longer by hand
+  return withRecord(o, [...handEditedKeys(o), ...add]);
 }
 
-/** Every unlocked satin and fill given the preset's values (Ink/Stitch's where it sets none), the calibration on top. */
-export function applyPresetToObjects(doc: StitchDocument, calibrated: Calibrated): StitchDocument {
-  const off = new Set(objectsOffPreset(doc, calibrated));
-  if (!off.size) return doc;
-  const set = presetSetOf(doc);
+/** `o` recording the values it holds for `keys` (none: no record). */
+function withRecord(o: DesignObject, keys: string[]): DesignObject {
+  const st = o.stitch as unknown as Values;
+  const rec = Object.fromEntries(keys.map((k) => [k, st[k] as number | boolean]));
+  const { handEdited: _h, ...rest } = o;
+  void _h;
+  return keys.length ? { ...rest, handEdited: rec } : rest;
+}
+
+/** The settings `o` holds as set by hand: recorded, and still the value set. */
+export function handEditedKeys(o: DesignObject): string[] {
+  const st = o.stitch as unknown as Values;
+  return Object.entries(o.handEdited ?? {})
+    .filter(([k, v]) => same(st[k], v))
+    .map(([k]) => k);
+}
+
+/** Settings set by hand that differ from what the preset (calibration on top) gives the object: what it keeps when the preset is applied. */
+export function handEditsOffPreset(
+  doc: Pick<StitchDocument, "options" | "fabric">,
+  o: DesignObject,
+  calibrated: Calibrated,
+): { key: string; value: unknown; preset: unknown }[] {
+  const t = presetTarget(doc, o.stitch, calibrated);
+  if (!t) return [];
+  return handEditedKeys(o)
+    .filter((k) => k in t && !holds(o.stitch, k, t[k]))
+    .map((k) => ({ key: k, value: (o.stitch as unknown as Values)[k], preset: t[k] }));
+}
+
+export interface PresetOptions {
+  /** Also the settings set by hand (they go back to the preset's values and lose their record). */
+  resetHandEdits?: boolean;
+  /** Only the settings the calibration measures (pull and push compensation, the fill's overlap). */
+  calibrationOnly?: boolean;
+}
+
+/**
+ * What putting the preset (calibration on top) on the design's unlocked satins
+ * and fills changes: per object the values it gets and the records it loses,
+ * and how many values set by hand stay as they are.
+ */
+export function presetUpdates(doc: StitchDocument, calibrated: Calibrated, opts: PresetOptions = {}) {
+  const changes = new Map<string, { values: Values; cleared: string[] }>();
+  let kept = 0;
+  for (const o of doc.objects) {
+    let t = presetTarget(doc, o.stitch, calibrated);
+    if (o.locked || !t) continue;
+    if (opts.calibrationOnly) {
+      const cal: Values = (o.stitch.type === "satin" ? calibrated.satin : calibrated.fill) ?? {};
+      t = Object.fromEntries(Object.entries(t).filter(([k]) => k in cal));
+    }
+    const hand = handEditedKeys(o).filter((k) => k in t);
+    const values: Values = {};
+    for (const [k, x] of Object.entries(t)) {
+      if (holds(o.stitch, k, x)) continue;
+      if (hand.includes(k) && !opts.resetHandEdits) kept++;
+      else values[k] = x;
+    }
+    const cleared = opts.resetHandEdits ? hand : [];
+    if (Object.keys(values).length || cleared.length) changes.set(o.id, { values, cleared });
+  }
+  return { changes, kept };
+}
+
+/** The satins and fills in the design that don't hold the preset's values (with the calibration on top), the values set by hand aside unless `opts` says. */
+export function objectsOffPreset(doc: StitchDocument, calibrated: Calibrated, opts: PresetOptions = {}): string[] {
+  return [...presetUpdates(doc, calibrated, opts).changes.keys()];
+}
+
+/** Every unlocked satin and fill given the preset's values (Ink/Stitch's where it sets none), the calibration on top; the values set by hand stay unless `opts` says. */
+export function applyPresetToObjects(doc: StitchDocument, calibrated: Calibrated, opts: PresetOptions = {}): StitchDocument {
+  const { changes } = presetUpdates(doc, calibrated, opts);
+  if (!changes.size) return doc;
   return {
     ...doc,
     objects: doc.objects.map((o) => {
-      if (!off.has(o.id)) return o;
-      const t = targetOf(set, doc.fabric, o.stitch, calibrated)!;
-      return { ...o, stitch: { ...o.stitch, ...t } as StitchParams };
+      const c = changes.get(o.id);
+      if (!c) return o;
+      const next = { ...o, stitch: { ...o.stitch, ...c.values } as StitchParams };
+      return c.cleared.length
+        ? withRecord(
+            next,
+            handEditedKeys(o).filter((k) => !c.cleared.includes(k)),
+          )
+        : next;
     }),
   };
+}
+
+/** The objects `ids` with their settings set by hand (`keys` of them, else all) back to the preset's values, no longer recorded. */
+export function resetHandEdits(doc: StitchDocument, ids: string[], calibrated: Calibrated, keys?: string[]): StitchDocument {
+  const sel = new Set(ids);
+  let changed = false;
+  const objects = doc.objects.map((o) => {
+    const hand = handEditedKeys(o);
+    const reset = keys ? hand.filter((k) => keys.includes(k)) : hand;
+    if (!sel.has(o.id) || !reset.length) return o;
+    changed = true;
+    const t = presetTarget(doc, o.stitch, calibrated) ?? {};
+    const values = Object.fromEntries(reset.filter((k) => k in t).map((k) => [k, t[k]]));
+    return withRecord(
+      { ...o, stitch: { ...o.stitch, ...values } as StitchParams },
+      hand.filter((k) => !reset.includes(k)),
+    );
+  });
+  return changed ? { ...doc, objects } : doc;
 }

@@ -3,7 +3,7 @@
 
 import { Circle, Ruler, Square, TriangleAlert } from "lucide-react";
 import { calibratedDefaults, calibrationFor } from "../lib/calibration";
-import { applyPresetToObjects, objectsOffPreset, PRESET_SETS, presetSetOf, presetSummary, type PresetSet } from "../lib/fabricPresets";
+import { applyPresetToObjects, PRESET_SETS, presetSetOf, presetSummary, presetUpdates, type PresetSet } from "../lib/fabricPresets";
 import { useMemo, useState } from "react";
 import { Fabric, Knockdown } from "../icons/stitch";
 import { defaultDesignOptions } from "../lib/geometry";
@@ -164,26 +164,41 @@ export function MaterialSection() {
   );
 }
 
-/** The satins and fills already in the design, given the preset's values (one undo step). */
+const satinsAndFills = (n: number) => `${n} ${n === 1 ? "satin or fill" : "satins and fills"}`;
+const handValues = (n: number) => `${n} ${n === 1 ? "value" : "values"} you set by hand`;
+
+/**
+ * The satins and fills already in the design, given the preset's values (one
+ * undo step). The values set by hand stay unless asked; when only those
+ * differ, nothing is offered (their dots in the stitch settings show them).
+ */
 function PresetSuggestion({ onDone }: { onDone: () => void }) {
   const doc = useStore((s) => s.doc);
-  const off = useMemo(() => objectsOffPreset(doc, calibratedDefaults(doc.fabric)), [doc]);
-  if (!off.length) return null;
-  const apply = () => {
+  const { changes, kept } = useMemo(() => presetUpdates(doc, calibratedDefaults(doc.fabric)), [doc]);
+  const n = changes.size;
+  if (!n) return null;
+  const apply = (resetHandEdits: boolean) => {
     const s = useStore.getState();
-    s.commit((d) => applyPresetToObjects(d, calibratedDefaults(d.fabric)));
-    s.toast(`Updated ${off.length} ${off.length === 1 ? "satin or fill" : "satins and fills"} to the new values`, "success");
+    const cal = calibratedDefaults(s.doc.fabric);
+    const updated = presetUpdates(s.doc, cal, { resetHandEdits }).changes.size;
+    s.commit((d) => applyPresetToObjects(d, cal, { resetHandEdits }));
+    s.toast(`Updated ${satinsAndFills(updated)} to the new values${kept && !resetHandEdits ? ` · kept ${handValues(kept)}` : ""}`, "success");
     onDone();
   };
   return (
     <div className="mt-suggest">
       <span>
-        New objects start from these values. {off.length} {off.length === 1 ? "satin or fill" : "satins and fills"} in this design{" "}
-        {off.length === 1 ? "has" : "have"} others.
+        New objects start from these values. {satinsAndFills(n)} in this design {n === 1 ? "has" : "have"} others
+        {kept ? ` — ${handValues(kept)} stay as they are.` : "."}
       </span>
-      <button className="btn sm primary" onClick={apply}>
+      <button className="btn sm primary" title={kept ? `Keeps the ${handValues(kept)}` : undefined} onClick={() => apply(false)}>
         Update them
       </button>
+      {kept > 0 && (
+        <button className="btn sm ghost" title={`Also puts the new values on the ${handValues(kept)} (Undo restores them)`} onClick={() => apply(true)}>
+          Update all
+        </button>
+      )}
     </div>
   );
 }

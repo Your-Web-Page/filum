@@ -16,6 +16,8 @@ If you'd rather start from ready-made numbers, choose a **Preset** under **Desig
 
 The panel says in a line what the preset does on your fabric. Objects already in the design keep their settings. After you change the preset, or the fabric while a preset is on, the panel offers to **update** the satins and fills already there, in one undo step. A fabric calibration always wins: its measured pull compensation replaces the preset's, and its expand adds to the NOVAstitch overlap.
 
+**Values you set by hand stay.** When you change a setting a preset looks after (pull and push compensation, underlay, row spacing, stitch length) in an object's stitch settings, on the context bar or with the spacing handle on the canvas, Filum remembers it. **Update them** then leaves it as it is and says how many such values it kept; **Update all** puts the new values on those too. Calibrating with *Also update the objects in this design* keeps them the same way. While a preset is on, a small dot after a setting's name shows a value you set that differs from the preset's: hover it and click to go back to the preset's value. Under the stitch defaults, *2 values set by hand · Reset* puts all of an object's back at once. Undo brings them back. Designs saved by earlier versions of Filum have no record of what was set by hand, so in those the preset updates every value, as before.
+
 Pick the **thread** weight too (No. 75 down to No. 12). Filum then recommends a **backing**, a **topping**, a **needle**, and the **smallest text** that will stitch cleanly. The recommendations come from stabiliser, needle and thread makers' guides, and the panel notes where the makers disagree.
 
 ## Machine and stitch-out

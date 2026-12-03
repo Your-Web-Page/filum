@@ -467,6 +467,8 @@ export interface DesignObject {
   hidden?: HiddenRule;
   /** Linked clone: follows another object through its own transform (see lib/clones). */
   clone?: import("./lib/clones").CloneLink;
+  /** Stitch settings set by hand, with the value set (lib/fabricPresets): a fabric preset or calibration leaves them as they are while the object still holds that value. */
+  handEdited?: Record<string, number | boolean>;
 }
 
 export interface Thread {

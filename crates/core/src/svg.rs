@@ -1295,6 +1295,7 @@ impl<'a> Ctx<'a> {
             lock: ink_lock(ink, &mut self.warnings),
             color_sort_index: ink.get("color_sort_index").and_then(|v| v.trim().parse::<f64>().ok()).filter(|v| v.is_finite() && *v >= 0.0).map(|v| v as u32),
             link: None,
+            hand_edited: Default::default(),
         };
         self.doc.objects.push(obj);
     }

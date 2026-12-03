@@ -60,14 +60,17 @@ export function inkDefaults(st: StitchParams): Record<string, unknown> | null {
   }
 }
 
-const same = (a: unknown, b: unknown) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : a === b);
+/** Equal settings (numbers to a millionth). */
+export const same = (a: unknown, b: unknown) => (typeof a === "number" && typeof b === "number" ? Math.abs(a - b) < 1e-6 : a === b);
+
+/** Does the stitch hold `x` for `key` (a setting left out counts as 0 or off)? */
+export const holds = (st: StitchParams, key: string, x: unknown) =>
+  same((st as unknown as Record<string, unknown>)[key] ?? (typeof x === "number" ? 0 : false), x);
 
 /** Does the object hold exactly Ink/Stitch's values? */
 export function holdsInkDefaults(st: StitchParams): boolean {
   const v = inkDefaults(st);
-  if (!v) return false;
-  const cur = st as unknown as Record<string, unknown>;
-  return Object.entries(v).every(([k, x]) => same(cur[k] ?? (typeof x === "number" ? 0 : false), x));
+  return !!v && Object.entries(v).every(([k, x]) => holds(st, k, x));
 }
 
 const LABELS: Record<string, string> = {
@@ -75,6 +78,8 @@ const LABELS: Record<string, string> = {
   tolerance: "tolerance",
   spacing: "spacing",
   pullComp: "pull compensation",
+  pushComp: "push compensation",
+  expand: "overlap",
   pullCompPct: "pull compensation %",
   maxStitchLength: "max. stitch length",
   shortStitchInset: "short stitch inset",
@@ -100,14 +105,18 @@ const LABELS: Record<string, string> = {
   crossCoverage: "coverage",
 };
 
-const fmt = (v: unknown) => (typeof v === "boolean" ? (v ? "on" : "off") : typeof v === "number" ? String(+v.toFixed(3)) : String(v));
+/** A setting's value in words: "on", "off", "0.35". */
+export const valueText = (v: unknown) => (typeof v === "boolean" ? (v ? "on" : "off") : typeof v === "number" ? String(+v.toFixed(3)) : String(v));
+
+/** "row spacing 0.25": a setting and its value. */
+export const settingText = (k: string, v: unknown) => `${LABELS[k] ?? k} ${valueText(v)}`;
 
 /** "row spacing 0.25, underlay off …": what the Ink/Stitch defaults would change on this object. */
 export function inkChanges(st: StitchParams): string[] {
   const v = inkDefaults(st);
-  if (!v) return [];
-  const cur = st as unknown as Record<string, unknown>;
-  return Object.entries(v)
-    .filter(([k, x]) => !same(cur[k] ?? (typeof x === "number" ? 0 : false), x))
-    .map(([k, x]) => `${LABELS[k] ?? k} ${fmt(x)}`);
+  return v
+    ? Object.entries(v)
+        .filter(([k, x]) => !holds(st, k, x))
+        .map(([k, x]) => settingText(k, x))
+    : [];
 }

@@ -2,6 +2,7 @@
 // parameter dialogs and command symbols. Each handle edits one stitch
 // parameter by direct manipulation; the stitch plan regenerates live.
 
+import { byHand } from "../lib/fabricPresets";
 import { flatten, normAngle, objectBoundsCached } from "../lib/geometry";
 import type { DesignObject, PlanData, Vec2 } from "../types";
 import { FLAG } from "../types";
@@ -200,7 +201,8 @@ export function dragHandle(o: DesignObject, h: Handle, p: Vec2, scale: number, s
       const max = st.method === "stipple" || st.method === "hilbert" ? 4 : 2;
       let s = Math.min(max, Math.max(0.1, pxToSpacing(px)));
       s = snap ? Math.round(s * 20) / 20 : r2(s);
-      return { object: { ...o, stitch: { ...st, rowSpacing: s } }, label: `Spacing ${s.toFixed(2)} mm` };
+      // dragged by hand: a fabric preset leaves the spacing as it is
+      return { object: byHand({ ...o, stitch: { ...st, rowSpacing: s } }, ["rowSpacing"]), label: `Spacing ${s.toFixed(2)} mm` };
     }
     case "center": {
       if (st.type !== "fill") break;
