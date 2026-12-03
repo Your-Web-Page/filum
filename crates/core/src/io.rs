@@ -122,6 +122,7 @@ pub fn plan_to_document(plan: &StitchPlan, name: &str) -> Document {
             lock: None,
             color_sort_index: None,
             link: None,
+            hand_edited: Default::default(),
         });
     };
     for s in &plan.stitches {
@@ -302,6 +303,18 @@ mod origin_tests {
         assert_eq!((at.stitches[0].x, at.stitches[0].y), (0.0, 0.0));
         let centred = plan_to_pattern_at(&plan, "t", None);
         assert_eq!((centred.stitches[0].x, centred.stitches[0].y), (-10.0, -10.0));
+    }
+
+    #[test]
+    fn settings_set_by_hand_stay_in_a_project() {
+        // the editor's record (lib/fabricPresets.ts): kept through `filum convert a.filum b.filum`, left out when there is none
+        let json = r#"{"objects":[{"id":"o","thread":"t","paths":[],"handEdited":{"pullComp":0.5,"centerWalk":false}},{"id":"p","thread":"t","paths":[]}]}"#;
+        let doc = import(json.as_bytes(), Some("a.filum")).unwrap();
+        assert_eq!(doc.objects[0].hand_edited.len(), 2);
+        let out = String::from_utf8(export_with(&doc, &mut Engine::new(), "filum", &ExportOptions::default()).unwrap()).unwrap();
+        let back = import(out.as_bytes(), Some("b.filum")).unwrap();
+        assert_eq!(back.objects[0].hand_edited, doc.objects[0].hand_edited);
+        assert_eq!(out.matches("handEdited").count(), 1);
     }
 
     #[test]

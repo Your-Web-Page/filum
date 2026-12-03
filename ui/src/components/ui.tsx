@@ -179,10 +179,14 @@ export function Toggle({ on, onChange, title }: { on: boolean; onChange: (v: boo
   return <button className={`toggle ${on ? "on" : ""}`} title={title} onClick={() => onChange(!on)} aria-pressed={on} />;
 }
 
-export function Row({ label, children, title }: { label: string; children: ReactNode; title?: string }) {
+/** A labelled setting; `mark` sits after the label (e.g. the set-by-hand marker, components/HandEdits). */
+export function Row({ label, children, title, mark }: { label: string; children: ReactNode; title?: string; mark?: ReactNode }) {
   return (
     <div className="row" title={title}>
-      <label>{label}</label>
+      <label>
+        {label}
+        {mark}
+      </label>
       <div>{children}</div>
     </div>
   );

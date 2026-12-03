@@ -527,6 +527,58 @@ input[type="checkbox"] {
   font-size: var(--fs-sm);
   line-height: 1.15;
 }
+/* a setting set by hand that a fabric preset keeps (components/HandEdits): a dot, a reset arrow on hover */
+.hand-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  margin: -2px 0 -2px var(--sp-0-5);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--accent-text);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.hand-mark svg {
+  display: none;
+}
+.hand-mark::before,
+.hand-dot {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-text);
+}
+.hand-mark:hover,
+.hand-mark:focus-visible {
+  background: var(--accent-soft);
+}
+.hand-mark:hover::before,
+.hand-mark:focus-visible::before {
+  display: none;
+}
+.hand-mark:hover svg,
+.hand-mark:focus-visible svg {
+  display: block;
+}
+.section-extra .hand-mark {
+  margin: 0 var(--sp-1) 0 0;
+}
+.hand-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  margin: calc(-1 * var(--sp-1)) 0 var(--sp-1-5);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.hand-dot {
+  flex: none;
+}
 .grid2 {
   display: grid;
   grid-template-columns: 1fr 1fr;

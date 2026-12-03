@@ -1577,6 +1577,12 @@ pub struct Object {
     /// show). A colour change, `trim_after` and `stop_after` win over it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub link: Option<ObjectLink>,
+    /// Stitch settings set by hand in the editor, with the value set: a
+    /// fabric preset leaves them as they are. The engine doesn't read it;
+    /// it is kept so a project written by the CLI still has it.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    #[cfg_attr(test, ts(type = "Record<string, number | boolean>"))]
+    pub hand_edited: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 /// The connection to the next object, chosen by hand (after the NOVAstitch
@@ -1706,6 +1712,7 @@ impl Object {
             lock: None,
             color_sort_index: None,
             link: None,
+            hand_edited: Default::default(),
         }
     }
 

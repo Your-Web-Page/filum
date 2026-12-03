@@ -859,7 +859,13 @@ colorSortIndex?: number | null,
  * automatic (the gap against the minimum jump and whether it would
  * show). A colour change, `trim_after` and `stop_after` win over it.
  */
-link?: ObjectLink | null, };
+link?: ObjectLink | null, 
+/**
+ * Stitch settings set by hand in the editor, with the value set: a
+ * fabric preset leaves them as they are. The engine doesn't read it;
+ * it is kept so a project written by the CLI still has it.
+ */
+handEdited?: Record<string, number | boolean>, };
 
 export type ObjectLink = "join" | "jump";
 

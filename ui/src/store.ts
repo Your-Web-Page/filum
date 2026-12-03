@@ -30,6 +30,7 @@ import type {
   ViewMode,
 } from "./types";
 import { mapObjects } from "./lib/docEdit";
+import { byHand } from "./lib/fabricPresets";
 
 export type StitchPatch = { type?: StitchParams["type"] } & Record<string, unknown>;
 
@@ -224,7 +225,7 @@ export interface State {
   setView: (v: Partial<View>) => void;
   /** Changes one object or several (`id` a list): `patch` the same for all, or worked out for each. */
   updateObject: (id: string | string[], patch: Partial<DesignObject> | ((o: DesignObject) => Partial<DesignObject>)) => void;
-  /** A stitch change for one object or several (all of the same stitch type, edited together). */
+  /** A stitch change by hand for one object or several (all of the same stitch type, edited together): fabric presets leave the values it sets as they are. */
   updateStitch: (id: string | string[], patch: StitchPatch, live?: boolean) => void;
   addObjects: (objs: DesignObject[], threads?: Thread[], groupParents?: Record<string, string>, groupNames?: Record<string, string>) => void;
   deleteSelection: () => void;
@@ -439,11 +440,9 @@ export const useStore = create<State>((set, get) => ({
       ...d,
       objects: d.objects.map((o) => {
         if (!ids.has(o.id)) return o;
-        const next =
-          "type" in patch && patch.type && patch.type !== o.stitch.type
-            ? defaultStitch(patch.type as StitchParams["type"], o.stitch)
-            : ({ ...o.stitch, ...patch } as StitchParams);
-        return { ...o, stitch: next };
+        if ("type" in patch && patch.type && patch.type !== o.stitch.type) return { ...o, stitch: defaultStitch(patch.type as StitchParams["type"], o.stitch) };
+        // an edit by hand: a fabric preset leaves these values as they are
+        return byHand({ ...o, stitch: { ...o.stitch, ...patch } as StitchParams }, Object.keys(patch));
       }),
     });
     if (live) get().liveUpdate(fn);

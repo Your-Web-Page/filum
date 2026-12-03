@@ -1,7 +1,7 @@
 // Calibrate a fabric: sew a swatch without pull compensation, measure it, and
 // save what new objects on that fabric start from (lib/calibration).
 
-import { presetSetOf, presetValues } from "../lib/fabricPresets";
+import { applyPresetToObjects, presetUpdates } from "../lib/fabricPresets";
 import { ArrowLeft, ArrowRight, Check, Download, Ruler, RotateCcw, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { DesignView } from "../canvas/DesignView";
@@ -93,33 +93,18 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
   const result = useMemo(() => calibrate(measured), [measured]);
   const filled = Object.keys(measured).length;
   const info = fabricInfo(fabric);
-  const affected =
-    fabric === doc.fabric ? doc.objects.filter((o) => (o.stitch.type === "satin" && result.satin) || (o.stitch.type === "fill" && result.fill)).length : 0;
-
-  // a preset's fill overlap stays, the calibration's expand on top (lib/fabricPresets.ts)
-  const overlapOf = (d: typeof doc, st: (typeof doc)["objects"][number]["stitch"]) =>
-    (presetValues(presetSetOf(d), d.fabric, st).expand as number | undefined) ?? 0;
+  // the measured values on the design's objects as a preset puts them there: a preset's
+  // fill overlap stays with the expand on top, values set by hand and locked objects stay
+  const measuredValues = {
+    satin: result.satin ? { pullComp: result.satin.pullComp, pushComp: result.satin.pushComp } : undefined,
+    fill: result.fill ? { pullComp: result.fill.pullComp, expand: result.fill.expand } : undefined,
+  };
+  const { changes, kept } = fabric === doc.fabric ? presetUpdates(doc, measuredValues, { calibrationOnly: true }) : { changes: new Map(), kept: 0 };
+  const affected = changes.size;
   const save = () => {
     const s = useStore.getState();
-    saveCalibration({
-      fabric,
-      date: new Date().toISOString().slice(0, 10),
-      measured,
-      satin: result.satin ? { pullComp: result.satin.pullComp, pushComp: result.satin.pushComp } : undefined,
-      fill: result.fill ? { pullComp: result.fill.pullComp, expand: result.fill.expand } : undefined,
-    });
-    if (applyHere && affected) {
-      s.commit((d) => ({
-        ...d,
-        objects: d.objects.map((o) =>
-          o.stitch.type === "satin" && result.satin
-            ? { ...o, stitch: { ...o.stitch, pullComp: result.satin.pullComp, pushComp: result.satin.pushComp } }
-            : o.stitch.type === "fill" && result.fill
-              ? { ...o, stitch: { ...o.stitch, pullComp: result.fill.pullComp, expand: +(overlapOf(d, o.stitch) + result.fill.expand).toFixed(3) } }
-              : o,
-        ),
-      }));
-    }
+    saveCalibration({ fabric, date: new Date().toISOString().slice(0, 10), measured, ...measuredValues });
+    if (applyHere && affected) s.commit((d) => applyPresetToObjects(d, measuredValues, { calibrationOnly: true }));
     s.toast(`${info.label} calibrated${applyHere && affected ? ` · ${affected} object${affected === 1 ? "" : "s"} updated` : ""}`, "success");
     onClose();
   };
@@ -387,6 +372,7 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
                 <label className="cal-toggle">
                   <input type="checkbox" checked={applyHere} onChange={(e) => setApplyHere(e.target.checked)} />
                   Also update the {affected} {affected === 1 ? "object" : "objects"} in this design (undo with Ctrl+Z)
+                  {kept > 0 && ` · ${kept} ${kept === 1 ? "value" : "values"} you set by hand stay as they are`}
                 </label>
               )}
             </div>
