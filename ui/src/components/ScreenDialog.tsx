@@ -1,10 +1,11 @@
 // Calibrate the screen: stretch the ruler on screen until it matches a real
 // ruler (or a bank card) held against the glass, or type what a ruler reads
-// along it. Then 1× on the canvas is the size the design is sewn at.
+// along it. Then 100% on the canvas is the size the design is sewn at.
 
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { CARD_WIDTH_MM, CSS_PX_PER_MM, calibrationFrom, dpiOf, pxPerMm, validCalibration } from "../lib/screen";
+import { fit } from "../lib/zoom";
 import { useStore } from "../store";
 import { Dialog, Num } from "./ui";
 
@@ -26,8 +27,8 @@ export function ScreenDialog({ onClose }: { onClose: () => void }) {
     const v = calibrationFrom(width, RULER_MM);
     if (!validCalibration(v)) return;
     useStore.getState().setPrefs({ screenPxPerMm: v });
-    useStore.getState().toast(`Screen calibrated: ${dpiOf(px)} dpi. 1× is now actual size.`, "success");
-    window.dispatchEvent(new CustomEvent("filum:fit", { detail: 1 }));
+    useStore.getState().toast(`Screen calibrated: ${dpiOf(px)} dpi. 100% is now actual size.`, "success");
+    fit(1);
     onClose();
   };
   const reset = () => {
@@ -56,7 +57,7 @@ export function ScreenDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           {validCalibration(saved) && (
-            <button className="btn ghost" onClick={reset} title="Go back to the 96 dpi that browsers assume — 1× may no longer match real size">
+            <button className="btn ghost" onClick={reset} title="Go back to the 96 dpi that browsers assume — 100% may no longer match real size">
               <RotateCcw size={14} /> Forget the calibration
             </button>
           )}

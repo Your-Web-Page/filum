@@ -167,8 +167,11 @@ function CanvasPrefs() {
           <Toggle on={p.snapPoints} onChange={(v) => s.setPrefs({ snapPoints: v })} />
         </Row>
       </Section>
-      <Section title="Screen" hint="Once the screen is calibrated, View ▸ Actual size and the 1× button show the design at the size it will be sewn.">
-        <Row label="Actual size" title="Calibrate so 1× matches real millimetres — browsers assume 96 dpi, which few screens are">
+      <Section
+        title="Screen"
+        hint="Once the screen is calibrated, View ▸ Actual size (100%) and the zoom steps show the design true to the size it will be sewn."
+      >
+        <Row label="Actual size" title="Calibrate so 100% matches real millimetres — browsers assume 96 dpi, which few screens are">
           <span className="dz-inline">
             <span className="stat">{validCalibration(p.screenPxPerMm) ? `Calibrated: ${dpiOf(pxPerMm(p.screenPxPerMm))} dpi` : "Not calibrated (96 dpi)"}</span>
             <button className="btn sm" onClick={() => s.setDialog("screen")}>

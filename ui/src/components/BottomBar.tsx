@@ -1,10 +1,13 @@
-import { Focus, Video } from "lucide-react";
-import { Hoop, Spool, StitchOut } from "../icons/stitch";
-import { fit } from "../lib/actions";
-import { pxPerMm, validCalibration } from "../lib/screen";
+import { ChevronUp, Focus, Video } from "lucide-react";
+import { useState } from "react";
+import { Spool, StitchOut } from "../icons/stitch";
+import { validCalibration } from "../lib/screen";
+import { actualZoom, zoomPercent } from "../lib/zoom";
+import { Menu } from "./MenuBar";
+import { zoomMenu } from "./menuModel";
 import { closePlayer, openPlayer, recordVideo, usePlayback } from "./StitchOut";
 import { useStore } from "../store";
-import { fmtTime } from "./ui";
+import { fmtTime, useDismiss } from "./ui";
 import { STITCH_COLORS, colorSequence, threadUsage } from "../lib/threads";
 import { threadTitle } from "./ThreadPicker";
 
@@ -13,12 +16,10 @@ export function BottomBar() {
   const plan = useStore((s) => s.plan);
   // only whether the player is open: the bar doesn't redraw on every stitch while it plays
   const playerOpen = useStore((s) => s.anim.index != null);
-  const view = useStore((s) => s.view);
   const activeThread = useStore((s) => s.activeThread);
   const colorFocus = useStore((s) => s.colorFocus);
   const stitchColors = useStore((s) => s.stitchColors);
   const set = useStore((s) => s.set);
-  const screenCal = useStore((s) => s.prefs.screenPxPerMm);
   const total = plan?.flags.length ?? 0;
   usePlayback();
 
@@ -35,10 +36,6 @@ export function BottomBar() {
     else sewOrder.push({ t, n: 1 });
   }
   for (const t of doc.threads) if (!sewOrder.some((x) => x.t.id === t.id) && doc.objects.some((o) => o.thread === t.id)) sewOrder.push({ t, n: 0 });
-  // doubling steps from actual size, as a digitizer checks a design at the machine (after the NOVAstitch Designer fork)
-  const zooms = [0.5, 1, 2, 4, 6];
-  const actual = pxPerMm(screenCal);
-  const calibrated = validCalibration(screenCal);
   return (
     <div className="bottombar">
       <div className="swatches">
@@ -104,38 +101,7 @@ export function BottomBar() {
         </button>
       </div>
       <div className="vsep" />
-      <button className="btn sm" title="Zoom to fit the whole design (Shift+0)" onClick={() => fit("design")}>
-        Fit
-      </button>
-      <button className="icon-btn" aria-label="Fit hoop" title="Zoom to fit the embroidery hoop (0)" onClick={() => fit("hoop")}>
-        <Hoop size={15} />
-      </button>
-      {zooms.map((z) => (
-        <button
-          key={z}
-          className="btn sm ghost bb-zoom"
-          style={Math.abs(view.scale / actual - z) < 0.02 ? { color: "var(--accent-text)", fontWeight: "var(--fw-semibold)" } : undefined}
-          title={
-            z === 1
-              ? calibrated
-                ? "Zoom to 1× — actual physical size"
-                : "Zoom to 1× — only roughly true size until you calibrate the screen (View ▸ Calibrate the screen…)"
-              : `Zoom to ${z}× physical size`
-          }
-          onClick={() => fit(z)}
-        >
-          {z}×
-        </button>
-      ))}
-      {!calibrated && (
-        <button
-          className="btn sm ghost bb-zoom bb-cal"
-          title="The zoom steps assume 96 dpi, so 1× is only roughly the size it will be sewn — measure a card against the screen once to make it true size"
-          onClick={() => useStore.getState().setDialog("screen")}
-        >
-          Not calibrated
-        </button>
-      )}
+      <ZoomButton />
       <div className="vsep" />
       <span className="stat" title="Total stitches, design dimensions and estimated sewing time at the configured machine speed">
         {(stats?.stitches ?? 0).toLocaleString()} stitches
@@ -166,5 +132,36 @@ export function BottomBar() {
         <Video size={14} /> <span className="bb-label">Video</span>
       </button>
     </div>
+  );
+}
+
+/**
+ * The zoom now, as a share of the size the design will be sewn (100%: actual
+ * size); a click opens the zoom menu, the View menu's zoom commands.
+ */
+function ZoomButton() {
+  const pct = useStore((s) => zoomPercent(actualZoom(s.view.scale, s.prefs.screenPxPerMm)));
+  const calibrated = useStore((s) => validCalibration(s.prefs.screenPxPerMm));
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  useDismiss(!!at, () => setAt(null), [".menu", ".bb-zoom"]);
+  return (
+    <>
+      <button
+        className={`btn sm ghost bb-zoom ${at ? "open" : ""}`}
+        aria-haspopup="menu"
+        aria-expanded={!!at}
+        aria-label={`Zoom ${pct}`}
+        title={`Zoom: ${pct} of the size it will be sewn${calibrated ? "" : " (roughly: the screen isn't calibrated)"}\nClick to fit, zoom to actual size or a step of it, or calibrate the screen · + and − zoom, 0 fits the hoop`}
+        onClick={(e) => {
+          if (at) return setAt(null);
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt({ x: r.left, y: r.top - 2 });
+        }}
+      >
+        {pct}
+        <ChevronUp size={12} />
+      </button>
+      {at && <Menu items={zoomMenu(true)} x={at.x} y={at.y} up onClose={() => setAt(null)} />}
+    </>
   );
 }

@@ -1,6 +1,5 @@
 import { copyProperties, groupSelection, pasteProperties, ungroupSelection } from "./lib/arrange";
 import { applySplitDraft, clearSplit, undoSplitLine } from "./components/SplitTool";
-import { zoomBy } from "./components/menuModel";
 import { hideSelection, lockSelection, orderSelection, showAll, unlockAll } from "./lib/arrange";
 import { DensityLegend } from "./components/DensityPanel";
 import { is2D, removeNodes, selectedGradient } from "./lib/gradient";
@@ -16,7 +15,8 @@ import { Dialogs } from "./components/Dialogs";
 import { Workspace } from "./components/Panels";
 import { togglePanels } from "./lib/panelActions";
 import { MenuBar } from "./components/MenuBar";
-import { fit, importFile, newDocument, nudge, openDocument, saveDocument, selectAll, cloneSelection } from "./lib/actions";
+import { importFile, newDocument, nudge, openDocument, saveDocument, selectAll, cloneSelection } from "./lib/actions";
+import { fit, KEY_ZOOM, zoomBy } from "./lib/zoom";
 import { loadSample } from "./sample";
 import { useStore } from "./store";
 import { nodeToolKey } from "./lib/nodeActions";
@@ -196,8 +196,8 @@ function useShortcuts() {
       if (k === "?") return s.setDialog("shortcuts");
       if ((k === "d" || e.code === "KeyD") && e.altKey) return (e.preventDefault(), cloneSelection());
       if (k === "d" && e.shiftKey) return s.set({ showDensity: !s.showDensity });
-      if (k === "+" || k === "=") return zoomBy(1.25);
-      if (k === "-") return zoomBy(0.8);
+      if (k === "+" || k === "=") return zoomBy(KEY_ZOOM);
+      if (k === "-") return zoomBy(1 / KEY_ZOOM);
       if (TOOL_KEYS[k] && !e.altKey) {
         if (k === "t") s.setTool("text");
         else s.setTool(TOOL_KEYS[k]);

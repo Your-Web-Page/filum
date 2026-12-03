@@ -35,7 +35,7 @@ Press <kbd>?</kbd> in Filum to see this list in the app, with a filter box. On a
 |---|---|
 | 1 / 2 / 3 | Vector · Stitch · Realistic view |
 | 0 / Shift+0 | Fit hoop / fit design |
-| + / − · wheel / pinch | Zoom (at the cursor) |
+| + / − · wheel / pinch | Zoom in or out (the wheel and pinch zoom at the cursor) |
 | Space + drag · middle mouse | Pan |
 | Shift+D | Density map |
 

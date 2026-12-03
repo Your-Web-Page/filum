@@ -82,7 +82,6 @@ import {
   centerInHoop,
   cloneSelection,
   exportDesign,
-  fit,
   importFile,
   newDocument,
   openDigitizer,
@@ -121,7 +120,7 @@ import { addReference } from "../lib/references";
 import { divideSelection } from "../lib/shapeBuilder";
 import { cleanupDocument } from "../lib/shapeCheck";
 import { DEFAULT_LAYOUT } from "../lib/layout";
-import { validCalibration } from "../lib/screen";
+import { dpiOf, pxPerMm, validCalibration } from "../lib/screen";
 import { lastInOrder, linkMenu } from "./linkMenu";
 import { showDesign, showIssues, togglePanels } from "../lib/panelActions";
 import { reversePath, sharpen } from "../lib/shapeOps";
@@ -150,7 +149,7 @@ import { chooseThreadList } from "./ThreadListDialog";
 import { lastChart } from "./ThreadPicker";
 import { compoundSelection, joinSelection, releaseSelection } from "../lib/pathActions";
 import { averageSelectedNodes } from "../lib/nodeActions";
-import { canvasSize, zoomAt } from "../lib/view";
+import { actualZoom, atStep, fit, KEY_ZOOM, zoomBy, zoomPercent, ZOOM_STEPS } from "../lib/zoom";
 
 export type MenuItem =
   | {
@@ -172,11 +171,47 @@ export type MenuItem =
 
 export type MenuEntry = Exclude<MenuItem, "-">;
 
-/** Zoom around the middle of the canvas. */
-export function zoomBy(f: number) {
+/**
+ * The zoom commands: in, out, fit, the steps of actual size and the screen's
+ * calibration. The View menu lists them; the bottom bar's zoom button opens
+ * them with a first line saying the zoom now (`now`).
+ */
+export function zoomMenu(now = false): MenuItem[] {
   const s = useStore.getState();
-  const size = canvasSize();
-  if (size) s.setView(zoomAt(s.view, f, size.w / 2, size.h / 2));
+  const cal = s.prefs.screenPxPerMm;
+  const calibrated = validCalibration(cal);
+  const z = actualZoom(s.view.scale, cal);
+  return [
+    ...(now ? ([{ label: `${calibrated ? "" : "About "}${zoomPercent(z)} of the sewn size`, disabled: true }, "-"] as MenuItem[]) : []),
+    { label: "Zoom in", icon: ZoomIn, kbd: "+", run: () => zoomBy(KEY_ZOOM), hint: "Zoom closer in, around the middle of the canvas" },
+    { label: "Zoom out", icon: ZoomOut, kbd: "−", run: () => zoomBy(1 / KEY_ZOOM), hint: "Zoom further out, around the middle of the canvas" },
+    "-",
+    { label: "Fit hoop", kbd: "0", run: () => fit("hoop"), hint: "Frame the entire embroidery hoop on screen" },
+    { label: "Fit design", kbd: "⇧0", run: () => fit("design"), hint: "Zoom to frame all objects in your design" },
+    "-",
+    ...ZOOM_STEPS.map((f): MenuItem => ({
+      label: f === 1 ? "Actual size (100%)" : `Zoom to ${zoomPercent(f)}`,
+      checked: atStep(z, f),
+      run: () => fit(f),
+      hint:
+        f === 1
+          ? calibrated
+            ? "Show the design at the size it will be sewn"
+            : "Show the design at about the size it will be sewn — true size once you calibrate the screen"
+          : f < 1
+            ? "Half the size it will be sewn — the whole design at a glance"
+            : `${f} times the size it will be sewn — check stitch detail up close`,
+    })),
+    "-",
+    {
+      label: calibrated ? "Calibrate the screen…" : "Not calibrated — calibrate the screen…",
+      icon: Ruler,
+      run: () => s.setDialog("screen"),
+      hint: calibrated
+        ? `Calibrated at ${dpiOf(pxPerMm(cal))} dpi — measure again after changing the screen`
+        : "Not calibrated: 100% assumes 96 dpi, so it is only roughly the sewn size. Match an on-screen ruler to a real one once",
+    },
+  ];
 }
 
 export const isMac = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
@@ -1071,24 +1106,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         ],
       },
       "-",
-      { label: "Zoom in", icon: ZoomIn, kbd: "+", run: () => zoomBy(1.25), hint: "Zoom closer in on the hoop" },
-      { label: "Zoom out", icon: ZoomOut, kbd: "−", run: () => zoomBy(0.8), hint: "Zoom further out" },
-      "-",
-      { label: "Fit hoop", kbd: "0", run: () => fit("hoop"), hint: "Frame the entire embroidery hoop on screen" },
-      { label: "Fit design", kbd: "⇧0", run: () => fit("design"), hint: "Zoom to frame all objects in your design" },
-      {
-        label: "Actual size (1×)",
-        run: () => fit(1),
-        hint: validCalibration(s.prefs.screenPxPerMm)
-          ? "Display the design at the size it will be sewn"
-          : "Display the design at real-world size — assumes 96 dpi until you calibrate the screen",
-      },
-      {
-        label: "Calibrate the screen…",
-        icon: Ruler,
-        run: () => s.setDialog("screen"),
-        hint: "Match an on-screen ruler to a real one so Actual size shows the true sewn size",
-      },
+      ...zoomMenu(),
       "-",
       {
         label: "Panels",

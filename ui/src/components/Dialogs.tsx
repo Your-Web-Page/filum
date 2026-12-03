@@ -72,7 +72,7 @@ function buildShortcuts(nudge: number, nudgeBig: number, nodeNudge: number, node
         ["1 / 2 / 3", "Vector · Stitch · Realistic view"],
         ["4", "Finished piece — hides the jump threads you snip off and the basting"],
         ["0 / Shift+0", "Fit hoop / fit design"],
-        ["+ / − · wheel / pinch", "Zoom at the pointer"],
+        ["+ / − · wheel / pinch", "Zoom in or out — the wheel and pinch zoom at the pointer"],
         ["Space + drag · middle mouse", "Pan the canvas"],
         ["Shift+D", "Density map"],
       ],
