@@ -52,6 +52,10 @@
 .ptabs .icon-btn:hover {
   color: var(--text);
 }
+.ptabs .icon-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
 .ptab {
   display: inline-flex;
   align-items: center;
@@ -309,7 +313,8 @@ body.resizing-y * {
 }
 .layer {
   display: grid;
-  grid-template-columns: 12px 16px 22px 28px minmax(0, 1fr) 22px 18px 18px;
+  /* grip, box, number, thumbnail, name, link mark (empty: no width), eye, up, down */
+  grid-template-columns: 12px 16px 22px 28px minmax(0, 1fr) auto 18px 18px 18px;
   align-items: center;
   gap: var(--sp-1);
   height: 33px;

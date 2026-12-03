@@ -6,8 +6,9 @@
 import { useEffect, useState } from "react";
 import { engine } from "../engine/client";
 import { planOf, useStore } from "../store";
-import { FLAG, type DesignObject, type DesignOptions, type Fabric, type PlanData, type StitchDocument, type SubPath } from "../types";
+import type { DesignObject, DesignOptions, Fabric, StitchDocument, SubPath } from "../types";
 import { defaultDesignOptions } from "./geometry";
+import { stitchesPerObject } from "./planPerObject";
 
 /** The options with every hidden-stitching setting filled in. */
 export const hiddenOptions = (
@@ -107,20 +108,13 @@ export interface HiddenObject {
   gone: boolean;
 }
 export interface HiddenReport {
+  /** The design it is about (`index` counts its objects). */
+  doc: StitchDocument;
   before: number;
   after: number;
   objects: HiddenObject[];
   shapes: { index: number; paths: SubPath[] }[];
 }
-
-const perObject = (plan: PlanData) => {
-  const n = new Map<number, number>();
-  for (let i = 0; i < plan.flags.length; i++) {
-    if (plan.flags[i] & (FLAG.COMMANDS | FLAG.JUMP)) continue;
-    n.set(plan.objects[i], (n.get(plan.objects[i]) ?? 0) + 1);
-  }
-  return n;
-};
 
 const reports = new WeakMap<StitchDocument, Promise<HiddenReport>>();
 
@@ -137,15 +131,15 @@ export function hiddenReport(doc: StitchDocument): Promise<HiddenReport> {
     own ? Promise.resolve(own) : engine.planLatest("hidden-with", on),
     engine.stitchedShapesLatest("hidden-shapes", on),
   ]).then(([without, withIt, shapes]) => {
-    const a = perObject(without);
-    const b = perObject(withIt);
+    const a = stitchesPerObject(without);
+    const b = stitchesPerObject(withIt);
     const objects: HiddenObject[] = [];
-    for (const [index, before] of a) {
-      const after = b.get(index) ?? 0;
+    for (const [index, before] of a.entries()) {
+      const after = b[index] ?? 0;
       if (after < before) objects.push({ index, before, after, gone: shapes.some((s) => s.index === index && !s.paths.length) });
     }
     objects.sort((x, y) => y.before - y.after - (x.before - x.after));
-    return { before: without.stats.stitches, after: withIt.stats.stitches, objects, shapes };
+    return { doc, before: without.stats.stitches, after: withIt.stats.stitches, objects, shapes };
   });
   reports.set(doc, p);
   // a superseded request (a newer document came) is not remembered
@@ -153,10 +147,18 @@ export function hiddenReport(doc: StitchDocument): Promise<HiddenReport> {
   return p;
 }
 
-/** The report for the current design (null while it is worked out, or when removal is off). */
-export function useHiddenReport(): HiddenReport | null {
+/** The objects the report cuts away completely, by id: covered by what is sewn on top of them. */
+export function coveredIds(r: HiddenReport): Set<string> {
+  return new Set(r.objects.flatMap((x) => (x.gone && !x.after && r.doc.objects[x.index] ? [r.doc.objects[x.index].id] : [])));
+}
+
+/**
+ * The report for the current design: null while removal is off (or `wanted` is false)
+ * and until the first one is worked out; while a newer one is, the last one (see its `doc`).
+ */
+export function useHiddenReport(wanted = true): HiddenReport | null {
   const doc = useStore((s) => s.doc);
-  const on = hiddenOptions(doc.options).removeOverlaps;
+  const on = wanted && hiddenOptions(doc.options).removeOverlaps;
   const [r, setR] = useState<HiddenReport | null>(null);
   useEffect(() => {
     if (!on) return setR(null);

@@ -8,6 +8,7 @@ import { computeIssues, type Issue } from "../lib/issues";
 import { pruneGroups } from "../lib/layerRows";
 import { useStore } from "../store";
 import { focus } from "../lib/focus";
+import { useEffect, useRef } from "react";
 
 /** How bad an issue is: a shape of its own per level (never colour alone). */
 const SEVERITY: Record<Issue["level"], LucideIcon> = { error: OctagonAlert, warning: TriangleAlert, info: Info };
@@ -40,7 +41,11 @@ function SeverityIcon({ level }: { level: Issue["level"] }) {
 export function IssuesPanel() {
   const doc = useStore((s) => s.doc);
   const plan = useStore((s) => s.plan);
+  const selection = useStore((s) => s.selection);
   const issues = computeIssues(doc, plan);
+  // the issues of the selected objects light up, the first comes into view (a warning clicked in Layers lands here)
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => list.current?.querySelector(".issue.sel")?.scrollIntoView({ block: "nearest" }), [selection]);
   const tiny = cleanupCandidates(doc);
   const cleanup = tiny.length ? (
     <div className="issue-cleanup">
@@ -69,16 +74,17 @@ export function IssuesPanel() {
         </div>
       )
     );
+  const selected = new Set(selection);
   const locate = (i: Issue) => focus({ ids: i.objId ? [i.objId] : undefined, at: i.at });
   return (
-    <div>
+    <div ref={list}>
       {cleanup}
       {issues.map((i) => {
         const o = doc.objects.find((x) => x.id === i.objId);
         return (
           <div
             key={i.id}
-            className="issue"
+            className={`issue ${selected.has(i.objId) ? "sel" : ""}`}
             onClick={() => locate(i)}
             title={o ? "Click to select the object and centre this problem on the canvas" : "Click to centre this problem on the canvas"}
           >

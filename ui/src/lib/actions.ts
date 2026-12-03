@@ -10,6 +10,7 @@ import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { projectBytes } from "./projectFile";
 import { optimizeSteps } from "./prefs";
+import { fit } from "./zoom";
 
 // every embroidery format the engine reads (crates/formats), extension aliases included
 export const MACHINE_EXT = [
@@ -19,8 +20,6 @@ export const MACHINE_EXT = [
   ...["zhs", "10o", "100", "bro", "gt", "inb", "mit", "new", "stc"],
 ];
 const IMAGE_EXT = ["png", "jpg", "jpeg", "webp", "bmp", "gif"];
-
-export const fit = (what: "hoop" | "design" | number = "hoop") => window.dispatchEvent(new CustomEvent("filum:fit", { detail: what }));
 
 function loadDoc(doc: StitchDocument, path: string | null) {
   const s = useStore.getState();

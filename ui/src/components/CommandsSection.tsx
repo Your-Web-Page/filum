@@ -4,7 +4,7 @@
 // jump. For several objects — a lettering's characters, a selection — the
 // settings apply to all of them, and "after" means after the last one sewn.
 
-import { LINK_CHOICES, connectionAfter, describeConnection, linkChoiceOf } from "../lib/links";
+import { LINK_CHOICES, connectionAfter, describeConnection, linkChoiceOf, tiesOf, tiesPatch } from "../lib/links";
 import { useStore } from "../store";
 import { setLinkChoice } from "./linkMenu";
 import type { DesignObject } from "../types";
@@ -66,7 +66,7 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
   const choice = linkChoiceOf(last);
   const conn = connectionAfter(plan, { objects: order }, last.id);
   const all = (p: Partial<DesignObject>) => useStore.getState().updateObject([...ids], p);
-  const ties = objects.every((o) => (o.ties ?? "both") === (objects[0].ties ?? "both")) ? (objects[0].ties ?? "both") : null;
+  const ties = objects.every((o) => tiesOf(o) === tiesOf(objects[0])) ? tiesOf(objects[0]) : null;
   const same = <T,>(f: (o: DesignObject) => T) => (objects.every((o) => f(o) === f(objects[0])) ? f(objects[0]) : undefined);
   return (
     <Section title="Commands" defaultOpen={!!(one?.start || one?.end || choice !== "auto" || last.stopAfter)}>
@@ -118,7 +118,7 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
         <Toggle on={last.stopAfter} onChange={(v) => useStore.getState().updateObject(last.id, { stopAfter: v })} />
       </Row>
       <Row label="Locks" title="Tiny anchor stitches (tie-in and tie-out) so the thread won't unravel — choose their shape in Design ▸ Stitch-out">
-        <Seg value={ties} options={LOCKS} onChange={(v) => all({ ties: v === "both" ? undefined : v })} />
+        <Seg value={ties} options={LOCKS} onChange={(v) => all(tiesPatch(v))} />
       </Row>
       <Row
         label="Force lock"

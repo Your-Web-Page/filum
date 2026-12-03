@@ -41,6 +41,24 @@ export function withLinkChoice<T extends Pick<DesignObject, "trimAfter" | "link"
   return out;
 }
 
+export type Ties = NonNullable<DesignObject["ties"]>;
+
+/** The lock stitches an object sews at its start and end (none set: both). */
+export const tiesOf = (o: Pick<DesignObject, "ties">): Ties => o.ties ?? "both";
+
+/** Whether the ties lock this end. */
+export const hasTie = (t: Ties, end: "start" | "end"): boolean => t === "both" || t === end;
+
+/** The ties with one end turned on or off (after the NOVAstitch Designer fork's sequence list). */
+export function withTie(t: Ties, end: "start" | "end", on: boolean): Ties {
+  const s = end === "start" ? on : hasTie(t, "start");
+  const e = end === "end" ? on : hasTie(t, "end");
+  return s && e ? "both" : s ? "start" : e ? "end" : "none";
+}
+
+/** The ties as stored on the object: both, the default, leaves the field out. */
+export const tiesPatch = (t: Ties): Pick<DesignObject, "ties"> => ({ ties: t === "both" ? undefined : t });
+
 /** The connection the plan makes after the object (by id), if it has one. */
 export function connectionAfter(plan: PlanData | null | undefined, doc: Pick<StitchDocument, "objects">, id: string): Connection | undefined {
   const i = doc.objects.findIndex((o) => o.id === id);

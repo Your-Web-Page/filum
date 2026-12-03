@@ -28,12 +28,21 @@
   flex: 1 1 0;
   min-width: 0;
 }
-/* the canvas narrows as the panels widen: the bar drops its extras in turn */
-@container (max-width: 860px) {
-  .bb-zoom {
-    display: none;
-  }
+/* the zoom readout: the same width whatever the number, its menu opens upwards */
+.bottombar .bb-zoom {
+  justify-content: flex-end;
+  gap: var(--sp-0-5);
+  min-width: 60px;
+  padding: 0 var(--sp-1-5);
+  font-variant-numeric: tabular-nums;
 }
+.bottombar .bb-zoom svg {
+  color: var(--faint);
+}
+.bottombar .bb-zoom.open {
+  background: var(--bg-2);
+}
+/* the canvas narrows as the panels widen: the bar drops its extras in turn */
 @container (max-width: 700px) {
   .bb-more,
   .bb-label {

@@ -48,7 +48,7 @@ Choose **File → New design** (<kbd>Ctrl</kbd>+<kbd>N</kbd>). An empty hoop off
 - **Lettering**: click and type. See [Lettering](Lettering.md).
 - **Sample**: the mountain badge again.
 
-You can also just start drawing with the tools on the left: <kbd>P</kbd> for a running-stitch pen, <kbd>S</kbd> for a satin column, <kbd>R</kbd> and <kbd>E</kbd> for rectangles and ellipses. [Drawing and stitch types](Drawing-and-Stitch-Types.md) explains each tool.
+You can also just start drawing with the tools on the left: <kbd>P</kbd> for a running-stitch pen, <kbd>S</kbd> for a satin column, <kbd>R</kbd> and <kbd>E</kbd> for rectangles and ellipses. Once you pick a drawing tool the four choices step aside and leave the hoop blank. [Drawing and stitch types](Drawing-and-Stitch-Types.md) explains each tool.
 
 ## 4. Set up the fabric and hoop
 

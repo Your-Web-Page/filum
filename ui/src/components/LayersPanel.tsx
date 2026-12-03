@@ -1,10 +1,14 @@
 // The Layers panel: the objects in sew order with their groups, thumbnails,
-// links and the reference pictures (split out of Dock.tsx).
+// links and the reference pictures (split out of Dock.tsx). Sewing details
+// (a second line per object: stitches, locks, what follows it, stop) after the
+// NOVAstitch Designer fork's sequence list.
 
 import {
   CirclePause,
   Link2,
+  ListOrdered,
   Scissors,
+  TriangleAlert,
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
@@ -23,7 +27,7 @@ import {
   X,
   FolderTree,
 } from "lucide-react";
-import { Jump } from "../icons/stitch";
+import { ColorChange, Jump, LockStitch } from "../icons/stitch";
 import { addReference, moveReference, removeReference, updateReference } from "../lib/references";
 import { openFile } from "../lib/platform";
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
@@ -54,12 +58,17 @@ import {
 import { groupSelection, selectSimilar, showAll, ungroupSelection, unlockAll } from "../lib/arrange";
 import { Menu } from "./MenuBar";
 import { lastInOrder, linkMenu } from "./linkMenu";
-import { linkChoiceOf } from "../lib/links";
+import { describeConnection, hasTie, linkChoiceOf, tiesOf, tiesPatch, withTie, type LinkChoice } from "../lib/links";
+import { computeIssues, linkIssueId, type Issue } from "../lib/issues";
+import { focus } from "../lib/focus";
+import { sewingById, type ObjectSewing } from "../lib/planPerObject";
+import { coveredIds, hiddenOptions, useHiddenReport } from "../lib/hiddenStitching";
 import { mod, type MenuItem } from "./menuModel";
 import { objectBounds, pathsToPath2D, satinOutline } from "../lib/geometry";
-import { useStore } from "../store";
-import type { DesignObject } from "../types";
+import { planOf, useStore } from "../store";
+import type { Connection, DesignObject } from "../types";
 import { useDismiss } from "./ui";
+import { shallow } from "zustand/shallow";
 
 function Thumb({ o, color }: { o: DesignObject; color: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -107,6 +116,10 @@ interface LayerCtl {
   menu: (key: string, e: React.MouseEvent) => void;
   /** The row's connection mark: the Trim / Jump / Sew menu of what follows it. */
   linkMenu: (id: string, e: React.MouseEvent) => void;
+  /** Sewing details: lock stitches at one end of the objects on or off, stop after one, an issue shown in Issues. */
+  tie: (ids: string[], end: "start" | "end", on: boolean) => void;
+  stop: (id: string, on: boolean) => void;
+  issue: (i: Issue) => void;
   lockGroup: (key: string) => void;
   renameGroup: (group: string, name: string) => void;
   stepGroup: (key: string, dir: 1 | -1) => void;
@@ -134,34 +147,178 @@ export function FoldAllGroups() {
   );
 }
 
-/** What follows an object when chosen by hand (trim, jump, sew, stop): a mark that opens the menu. */
-function LinkMark({ o, ctl }: { o: DesignObject; ctl: LayerCtl }) {
-  const c = linkChoiceOf(o);
-  if (c === "auto" && !o.stopAfter) return null;
-  const [Icon, what] = o.stopAfter
-    ? [CirclePause, "A stop"]
-    : c === "trim"
-      ? [Scissors, "A trim"]
-      : c === "jump"
-        ? [Jump, "A jump without a trim"]
-        : [Link2, "Sewn through"];
+/** Panel header button: the sewing details line under every object, on or off (remembered with the view settings). */
+export function SewingDetailsToggle() {
+  const on = useStore((s) => s.layerDetails);
+  const any = useStore((s) => s.doc.objects.length > 0);
+  if (!any) return null;
   return (
     <button
-      className="mini link-mark manual"
-      title={`${what} after ${o.name} (chosen by hand) · click to change`}
-      onClick={(e) => {
-        e.stopPropagation();
-        ctl.linkMenu(o.id, e);
-      }}
+      className={`icon-btn ${on ? "on" : ""}`}
+      aria-pressed={on}
+      aria-label="Sewing details"
+      title={
+        on
+          ? "Hide the sewing details — back to one line per object"
+          : "Show sewing details — a second line per object with its stitches, lock stitches, what follows it (trim, jump or sew) and a stop, each one click to change"
+      }
+      onClick={() => useStore.getState().set({ layerDetails: !on })}
+    >
+      <ListOrdered size={14} />
+    </button>
+  );
+}
+
+/** What a row sews and what follows it: its link mark and its line of sewing details. */
+interface RowSewing {
+  /** The last of its objects in sewing order: what "after it" is about. */
+  last: string;
+  name: string;
+  choice: LinkChoice;
+  stopAfter: boolean;
+  /** Lock stitches at the start and end: on, off, or mixed (null) over a lettering's letters. */
+  tieIn: boolean | null;
+  tieOut: boolean | null;
+  /** The "Sewn-through connection shows" issue after it. */
+  issue?: Issue;
+  /** Sewing details only: the stitches (undefined until planned) and what the plan does after it. */
+  stitches?: number;
+  /** No stitches because objects sewn on top cover it all (hidden stitching); null while that is worked out. */
+  covered?: boolean | null;
+  conn?: Connection;
+}
+
+const CONN_ICON = { trim: Scissors, jump: Jump, sew: Link2, colorChange: ColorChange } as const;
+const CHOICE_WORDS: Record<LinkChoice, string> = { auto: "", trim: "A trim", jump: "A jump without a trim", sew: "Sewn through" };
+
+/** The mark of what follows a row: in the compact list only a choice made by hand (or a stop); in the sewing details always what the plan does. */
+function LinkMark({ sew, detailed, ctl }: { sew: RowSewing; detailed: boolean; ctl: LayerCtl }) {
+  const { choice, conn, name, issue } = sew;
+  const open = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    ctl.linkMenu(sew.last, e);
+  };
+  if (detailed) {
+    // the plan's connection, else (not planned yet) the choice made by hand
+    const kind = conn?.kind ?? (choice === "auto" ? undefined : choice);
+    // the last object sewn: nothing follows (the slot keeps the stop buttons in line)
+    if (!kind) return <span className="mini" />;
+    const Icon = CONN_ICON[kind];
+    const now = conn ? describeConnection(conn) : CHOICE_WORDS[choice].toLowerCase();
+    return (
+      <button
+        className={`mini link-mark k-${kind} ${choice === "auto" ? "" : "manual"}`}
+        aria-haspopup="menu"
+        title={`After ${name}: ${now} · ${choice === "auto" ? "Filum decides" : "chosen by hand"}\nClick to choose automatic, trim, jump or sew, or a stop after it`}
+        onClick={open}
+      >
+        <Icon size={13} />
+      </button>
+    );
+  }
+  if (choice === "auto" && !sew.stopAfter) return <span />;
+  const [Icon, what] = sew.stopAfter ? [CirclePause, "A stop"] : [CONN_ICON[choice as Exclude<LinkChoice, "auto">], CHOICE_WORDS[choice]];
+  return (
+    <button
+      className={`mini link-mark manual ${issue ? "warn" : ""}`}
+      aria-haspopup="menu"
+      title={`${what} after ${name} (chosen by hand) · click to change${issue ? `\n${issue.title}: nothing sewn later covers it — see Issues` : ""}`}
+      onClick={open}
     >
       <Icon size={13} />
     </button>
   );
 }
 
+/** What a row's stitch count says, and why when it sews none. */
+function stitchCount({ name, stitches, covered }: RowSewing, hidden: boolean): { label: string; title: string } {
+  if (hidden) return { label: "Hidden", title: `${name} is hidden, so it isn't stitched` };
+  if (stitches === undefined || (stitches === 0 && covered === null)) return { label: "…", title: "Counting stitches…" };
+  if (stitches === 0 && covered)
+    return {
+      label: "Hidden under others",
+      title: `${name} is completely covered by objects sewn on top of it, so Design ▸ Hidden stitching leaves out all its stitches. To sew it anyway, turn on Keep its stitches in Selection ▸ Hidden stitching`,
+    };
+  if (stitches === 0)
+    return { label: "No stitches", title: `${name} sews no stitches — the shape may be too small or invalid for its stitch type (see Issues)` };
+  return { label: `${stitches.toLocaleString()} stitches`, title: `${name} sews ${stitches.toLocaleString()} stitches` };
+}
+
+/** The second line of a row in the sewing details: stitches, locks at both ends, what follows it, stop after. */
+function SewLine({ sew, ids, hidden, tiesOn, ctl }: { sew: RowSewing; ids: string[]; hidden: boolean; tiesOn: boolean; ctl: LayerCtl }) {
+  const { name, issue } = sew;
+  const count = stitchCount(sew, hidden);
+  const tie = (end: "start" | "end", on: boolean | null) => {
+    const where = end === "start" ? "start" : "end";
+    const label = end === "start" ? "Tie-in" : "Tie-off";
+    const title = !tiesOn
+      ? "Lock stitches are off for the whole design — turn on Tie-in / tie-off in Design ▸ Stitch-out"
+      : on === null
+        ? `${label}: some letters of ${name} have one at the ${where} · click to give every letter one`
+        : on
+          ? `${label} at the ${where} of ${name}: tiny anchor stitches so the thread won't unravel · click to leave it out (only where other stitches cover that end)`
+          : `No ${label.toLowerCase()} at the ${where} of ${name} · click to add anchor stitches so the thread won't unravel`;
+    return (
+      <button
+        className={`mini tie tie-${end} ${on === null ? "mixed" : on ? "" : "off"}`}
+        aria-pressed={on === null ? "mixed" : on}
+        aria-label={`${label} at the ${where} of ${name}`}
+        title={title}
+        disabled={!tiesOn}
+        onClick={(e) => {
+          e.stopPropagation();
+          ctl.tie(ids, end, on !== true);
+        }}
+      >
+        <LockStitch size={13} />
+      </button>
+    );
+  };
+  return (
+    <div className="sew-line">
+      <span className="sew-n" title={count.title}>
+        {count.label}
+      </span>
+      {issue && (
+        <button
+          className="mini sew-warn"
+          aria-label={issue.title}
+          title={`${issue.title}: ${issue.detail}\nClick to see it in Issues`}
+          onClick={(e) => {
+            e.stopPropagation();
+            ctl.issue(issue);
+          }}
+        >
+          <TriangleAlert size={13} />
+        </button>
+      )}
+      {tie("start", sew.tieIn)}
+      {tie("end", sew.tieOut)}
+      <LinkMark sew={sew} detailed ctl={ctl} />
+      <button
+        className={`mini stop ${sew.stopAfter ? "on" : "off"}`}
+        aria-pressed={sew.stopAfter}
+        aria-label={`Stop after ${name}`}
+        title={
+          sew.stopAfter
+            ? `The machine stops after ${name} · click to sew straight on`
+            : `Stop the machine after ${name}, e.g. to place appliqué fabric or puff foam — the thread is trimmed too`
+        }
+        onClick={(e) => {
+          e.stopPropagation();
+          ctl.stop(sew.last, !sew.stopAfter);
+        }}
+      >
+        <CirclePause size={13} />
+      </button>
+    </div>
+  );
+}
+
 const LayerRow = memo(function LayerRow({
   o,
   rowKey,
+  ids,
   i,
   n,
   sel,
@@ -169,10 +326,15 @@ const LayerRow = memo(function LayerRow({
   drop,
   renaming,
   depth,
+  sew,
+  detailed,
+  tiesOn,
   ctl,
 }: {
   o: DesignObject;
   rowKey: string;
+  /** Every object of the row (a lettering's letters). */
+  ids: string[];
   i: number;
   n: number;
   sel: boolean;
@@ -181,12 +343,17 @@ const LayerRow = memo(function LayerRow({
   renaming: boolean;
   /** How many groups it is in (its indent). */
   depth: number;
+  sew: RowSewing;
+  /** Show the sewing details line. */
+  detailed: boolean;
+  /** Lock stitches are on for the design (Design ▸ Stitch-out). */
+  tiesOn: boolean;
   ctl: LayerCtl;
 }) {
   const s = useStore.getState;
   return (
     <div
-      className={`layer ${depth ? "member" : ""} ${sel ? "sel" : ""} ${o.visible ? "" : "hidden-obj"} ${drop ? `drop-${drop}` : ""}`}
+      className={`layer ${detailed ? "detailed" : ""} ${depth ? "member" : ""} ${sel ? "sel" : ""} ${o.visible ? "" : "hidden-obj"} ${drop ? `drop-${drop}` : ""}`}
       style={depth ? ({ "--depth": depth } as CSSProperties) : undefined}
       onContextMenu={(e) => ctl.menu(rowKey, e)}
       onClick={(e) => ctl.select(rowKey, e)}
@@ -246,7 +413,7 @@ const LayerRow = memo(function LayerRow({
           o.name
         )}
       </span>
-      <LinkMark o={o} ctl={ctl} />
+      {detailed ? <span /> : <LinkMark sew={sew} detailed={false} ctl={ctl} />}
       <button
         className="mini"
         title={`${o.visible ? `Hide ${o.name} (hidden objects aren't stitched)` : `Show ${o.name} on the canvas and in the stitch-out`} · Alt-click: show only this`}
@@ -273,6 +440,7 @@ const LayerRow = memo(function LayerRow({
       >
         <ChevronDown size={14} />
       </button>
+      {detailed && <SewLine sew={sew} ids={ids} hidden={!o.visible} tiesOn={tiesOn} ctl={ctl} />}
     </div>
   );
 });
@@ -464,6 +632,8 @@ export function LayersPanel() {
     [doc.objects, foldedGroups, doc.groupNames, doc.groupParents, filtering],
   );
   const rows = useMemo(() => filterRows(allRows, doc, query, kind), [allRows, doc, query, kind]);
+  const detailed = useStore((s) => s.layerDetails);
+  const sewOf = useRowSewing(detailed);
   // the handlers read the current state through a ref: one stable object for every row
   const cur = useRef({ drag, setDrag, setRenaming, rows, setMenu });
   cur.current = { drag, setDrag, setRenaming, rows, setMenu };
@@ -617,6 +787,12 @@ export function LayersPanel() {
         const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
         cur.current.setMenu({ x: r.left, y: r.bottom + 2, items: linkMenu(id) });
       },
+      tie: (ids, end, on) => setAll(ids, (o) => tiesPatch(withTie(tiesOf(o), end, on))),
+      stop: (id, on) => s().updateObject(id, { stopAfter: on }),
+      issue: (i) => {
+        s().set({ outlineTab: "issues" });
+        focus({ ids: [i.objId], at: i.at });
+      },
       lockGroup: (key) => {
         const r = row(key);
         if (r?.kind === "group") setAll(r.ids, () => ({ locked: r.locked !== "all" }));
@@ -747,6 +923,10 @@ export function LayersPanel() {
             key={r.key}
             o={r.o}
             rowKey={r.key}
+            ids={r.ids}
+            sew={sewOf(r)}
+            detailed={detailed}
+            tiesOn={doc.machine.ties}
             i={r.i}
             n={n}
             sel={selected.has(r.o.id)}
@@ -764,6 +944,58 @@ export function LayersPanel() {
 }
 
 const tri = (k: number, n: number) => (k === n ? "all" : k ? "some" : "none");
+
+/** On at every one, off at every one, or mixed (null). */
+const allSome = (on: boolean[]) => (on.every(Boolean) ? true : on.some(Boolean) ? null : false);
+
+/**
+ * What each object row sews (see RowSewing): the same object while nothing in
+ * it changes, so the memoised rows only re-render when their own sewing does.
+ * The stitches and connections, with the sewing details on, come from the plan
+ * of this very document, else the last ones known (by object id) while it is planned.
+ */
+function useRowSewing(detailed: boolean): (r: ObjectRow) => RowSewing {
+  const doc = useStore((s) => s.doc);
+  const plan = useStore((s) => s.plan);
+  const exact = planOf.get(doc);
+  const known = useRef<Map<string, ObjectSewing> | null>(null);
+  const byId = useMemo(() => (!detailed ? null : exact ? (known.current = sewingById(doc, exact)) : known.current), [detailed, doc, exact]);
+  // the same issues the Issues tab lists
+  const issues = useMemo(() => new Map(computeIssues(doc, plan).flatMap((i) => (i.id === linkIssueId(i.objId) ? [[i.objId, i] as const] : []))), [doc, plan]);
+  // a shown object without stitches: the hidden-stitching report tells whether objects on top cover it
+  const empty = useMemo(() => !!byId && doc.objects.some((o) => o.visible && byId.get(o.id)?.stitches === 0), [byId, doc.objects]);
+  const removal = hiddenOptions(doc.options).removeOverlaps;
+  const report = useHiddenReport(empty);
+  const covered = useMemo(() => (report?.doc === doc ? coveredIds(report) : null), [report, doc]);
+  const index = useMemo(() => new Map(doc.objects.map((o, i) => [o.id, i])), [doc.objects]);
+  const cache = useRef(new Map<string, RowSewing>());
+  if (cache.current.size > 2 * doc.objects.length + 100) cache.current.clear();
+  return (r) => {
+    const objs = r.ids.flatMap((id) => {
+      const i = index.get(id);
+      return i === undefined ? [] : [doc.objects[i]];
+    });
+    const last = objs.reduce((a, b) => (index.get(b.id)! > index.get(a.id)! ? b : a), r.o);
+    const counts = byId && r.ids.map((id) => byId.get(id)?.stitches);
+    const stitches = counts && !counts.includes(undefined) ? counts.reduce((a, b) => a! + b!, 0) : undefined;
+    const next: RowSewing = {
+      last: last.id,
+      name: r.o.text ? `“${r.o.text.content.split("\n")[0]}”` : r.o.name,
+      choice: linkChoiceOf(last),
+      stopAfter: last.stopAfter,
+      tieIn: allSome(objs.map((o) => hasTie(tiesOf(o), "start"))),
+      tieOut: allSome(objs.map((o) => hasTie(tiesOf(o), "end"))),
+      issue: issues.get(last.id),
+      stitches,
+      covered: stitches === 0 && removal ? (covered ? r.ids.every((id) => covered.has(id)) : null) : false,
+      conn: byId?.get(last.id)?.after,
+    };
+    const prev = cache.current.get(r.key);
+    if (prev && shallow(prev, next)) return prev;
+    cache.current.set(r.key, next);
+    return next;
+  };
+}
 
 /** The group a row sits in (none at the top level). */
 const containerOf = (r: LayerListRow) => (r.kind === "group" ? r.parent : r.member);

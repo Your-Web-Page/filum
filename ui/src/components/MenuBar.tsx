@@ -142,6 +142,7 @@ export function Menu({
   x,
   y,
   alt,
+  up,
   onClose,
   onBack,
 }: {
@@ -149,6 +150,8 @@ export function Menu({
   x: number;
   y: number;
   alt?: number;
+  /** Opens upwards: `y` is where it ends (a button in the bottom bar). */
+  up?: boolean;
   onClose: () => void;
   onBack?: () => void;
 }) {
@@ -163,9 +166,9 @@ export function Menu({
     const h = el.offsetHeight;
     let nx = x;
     if (x + w > window.innerWidth - 4) nx = alt != null ? alt - w : window.innerWidth - w - 4;
-    const ny = y + h > window.innerHeight - 4 ? Math.max(4, window.innerHeight - h - 4) : y;
+    const ny = up ? Math.max(4, y - h) : y + h > window.innerHeight - 4 ? Math.max(4, window.innerHeight - h - 4) : y;
     setPlace({ x: Math.max(4, nx), y: ny });
-  }, [x, y, alt]);
+  }, [x, y, alt, up]);
   // the first item takes the focus (keyboard navigation)
   useEffect(() => {
     ref.current?.querySelector<HTMLButtonElement>(":scope > .menu-item:not(:disabled)")?.focus({ preventScroll: true });

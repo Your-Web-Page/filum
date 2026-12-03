@@ -1,7 +1,7 @@
 import { defaultDesignOptions, defaultFill, defaultRunning, defaultSatin, ellipsePath, smoothPath, uid } from "./lib/geometry";
 import { emptyDoc, useStore } from "./store";
 import type { DesignObject, StitchDocument, StitchParams, SubPath, Thread, Vec2 } from "./types";
-import { fit } from "./lib/actions";
+import { fit } from "./lib/zoom";
 
 const C: Vec2 = [50, 50];
 const R = 38;
