@@ -10,7 +10,7 @@
 //! Extension over Ink/Stitch: a single open sub-path is treated as a satin
 //! *centre line* of `width`, so the "satin column" draw tool needs only one stroke.
 
-use crate::geom::{cumulative_lengths, offset_closed, offset_polyline, point_at, polyline_length, project, segment_intersection, substring, Point};
+use crate::geom::{cumulative_lengths, offset_closed, offset_polyline, point_at, polyline_length, project, segment_intersection, stretch, substring, Point};
 use crate::model::{SatinMethod, SatinParams, SubPath};
 use crate::plan::flags;
 
@@ -760,17 +760,9 @@ pub fn satin_between(paths: &[SubPath], p: &SatinParams, fabric: &crate::model::
     }
     let cum = cumulative_lengths(&centre);
     let at = |q: Point| project(&centre, &cum, q).0;
-    let along = |d0: f64, d1: f64| -> Vec<Point> {
-        if d0 <= d1 {
-            substring(&centre, &cum, d0, d1)
-        } else {
-            let mut s = substring(&centre, &cum, d1, d0);
-            s.reverse();
-            s
-        }
-    };
+    let along = |d0: f64, d1: f64| stretch(&centre, &cum, d0, d1);
     let len = p.underlay_stitch_length.clamp(0.5, 8.0);
-    const NEAR: f64 = 1.5;
+    const NEAR: f64 = super::PIN_AT_END;
     if let Some(e) = end {
         let te = at(e);
         let k0 = run.iter().position(|x| x.1 & flags::UNDERLAY == 0).unwrap_or(run.len());

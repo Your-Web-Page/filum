@@ -21,6 +21,7 @@ pub mod underlay;
 
 use crate::geom::Point;
 use crate::model::{FabricProfile, Object, StitchParams};
+use crate::plan::flags;
 
 pub type Run = Vec<(Point, u8)>;
 
@@ -113,6 +114,200 @@ pub(crate) fn flip_for(start: Option<Point>, end: Option<Point>, first: Point, l
         (None, Some(e)) => e.dist(first) < e.dist(last),
         _ => false,
     }
+}
+
+/// How near an end a start or end pin counts as at that end (mm along the
+/// line or column): the object is then sewn end to end, as without a pin.
+pub const PIN_AT_END: f64 = 1.5;
+/// How far off a line (beyond its stitches' reach either side) a pin may lie
+/// and still begin or end it partway along (mm). The editor puts the pins on
+/// the line; one dropped beside it only picks the nearer end, as it always did.
+const PIN_ON_LINE: f64 = 1.0;
+
+/// How a line is sewn (running, triple, zig-zag, stem), for beginning or
+/// ending it partway along ([`line_between`]).
+struct LineStitch<'a> {
+    /// The line's stitches along a stretch (`true`: a closed loop), before
+    /// passes and beans; the first point is the stretch's first point.
+    sew: &'a dyn Fn(&[Point], bool) -> Vec<Point>,
+    /// Stitch length of the travel along the middle of a line wider than it
+    /// (zig-zag, stem); `None`: the travel goes in the line's own needle
+    /// holes (running, triple).
+    travel: Option<f64>,
+    /// How far the stitches reach either side of the line (mm).
+    half_width: f64,
+    repeats: u32,
+    beans: &'a [u32],
+}
+
+impl LineStitch<'_> {
+    /// A sewn stretch with its passes and beans.
+    fn finish(&self, s: Vec<Point>) -> Vec<Point> {
+        running::bean_stitch_pattern(&running::repeat_path(&s, self.repeats), self.beans)
+    }
+
+    /// Travels along `under` — through `holes`, the needle holes of the line
+    /// along it, else in short running stitches — then sews `line` over it.
+    fn travel_then_sew(&self, run: &mut Run, under: &[Point], holes: Option<Vec<Point>>, line: Vec<Point>) {
+        let way = match (holes, self.travel) {
+            (Some(h), _) => h,
+            (None, Some(len)) if under.len() >= 2 => running::running_stitch(under, len, 0.1),
+            _ => vec![],
+        };
+        // the last travel stitch goes to the line's first needle point
+        way[..way.len().saturating_sub(1)].iter().for_each(|q| push(run, *q, flags::TRAVEL));
+        self.finish(line).into_iter().for_each(|q| push(run, q, 0));
+    }
+}
+
+/// A line with a start or end pin partway along it, sewn so that all its
+/// travel lies under stitching sewn after it. Only the user's own start pin
+/// counts (`pinned`; else `start` is where the previous object ended, which
+/// only picks an end). `None`: no pin is partway along, and the line is sewn
+/// end to end as before ([`orient_polyline`]).
+///
+/// * Start S partway: the needle comes in at S, travels under the line to
+///   its nearer end (with an end pin: the end away from it) and sews from there.
+/// * End E partway: the line is sewn up to E, travels on under the rest to
+///   the far end and sews back to E.
+/// * Both: travel from S to one end, sew to E, travel on to the other end
+///   and sew back to E — the ends picked for the least travel.
+/// * Sewn there and back (an even number of passes): the line is a loop,
+///   begun (and ended) at the pin with no travel at all.
+/// * A closed loop with S and E: travel the shorter way from S to E, then
+///   the whole loop from E round to E, the same way.
+///
+/// Travel goes in the line's own needle holes (running, triple) or in short
+/// running stitches along its middle (zig-zag, stem), flagged as travel.
+fn line_between(pts: &[Point], closed: bool, start: Option<Point>, pinned: bool, end: Option<Point>, how: &LineStitch) -> Option<Run> {
+    use crate::geom::{cumulative_lengths, project, stretch};
+    let mut pts = pts.to_vec();
+    pts.dedup_by(|b, a| a.dist(*b) < 1e-9);
+    if pts.len() < 2 {
+        return None;
+    }
+    let sew = |q: &[Point]| (how.sew)(q, false);
+    let even = how.repeats >= 2 && how.repeats.is_multiple_of(2);
+    let reach = how.half_width + PIN_ON_LINE;
+    let mut run: Run = Vec::new();
+    if closed {
+        // a pin alone is ring_from's: only a start and an end pin both on the loop
+        let (Some(s), Some(e)) = (start.filter(|_| pinned), end) else { return None };
+        let mut ring = pts;
+        if ring.len() > 2 && ring[0].dist(*ring.last().unwrap()) < 1e-9 {
+            ring.pop();
+        }
+        if even || ring.len() < 3 {
+            return None;
+        }
+        let mut lp = ring_from(ring, s);
+        lp.push(lp[0]);
+        let cum = cumulative_lengths(&lp);
+        let total = *cum.last()?;
+        let ((_, s_off), (e_at, e_off)) = (project(&lp, &cum, s), project(&lp, &cum, e));
+        if s_off > reach || e_off > reach || e_at.min(total - e_at) <= PIN_AT_END {
+            return None;
+        }
+        // the shorter way round from S to E
+        let (lp, cum, de) = if e_at <= total / 2.0 {
+            (lp, cum, e_at)
+        } else {
+            let r: Vec<Point> = lp.into_iter().rev().collect();
+            let c = cumulative_lengths(&r);
+            (r, c, total - e_at)
+        };
+        let (to_e, from_e) = (stretch(&lp, &cum, 0.0, de), stretch(&lp, &cum, de, total));
+        let (line, holes) = match how.travel {
+            None => {
+                let h = sew(&to_e);
+                let mut line = sew(&from_e);
+                line.extend(h.iter().skip(1));
+                (line, Some(h))
+            }
+            Some(_) => {
+                let mut l = from_e;
+                l.extend(to_e.iter().skip(1));
+                ((how.sew)(&l, true), None)
+            }
+        };
+        how.travel_then_sew(&mut run, &to_e, holes, line);
+        return Some(run);
+    }
+    let cum = cumulative_lengths(&pts);
+    let total = *cum.last()?;
+    let (first, last) = (pts[0], pts[pts.len() - 1]);
+    // where a pin lies along the line, when it is on it and partway along
+    let partway = |q: Point| {
+        let (d, off) = project(&pts, &cum, q);
+        (off <= reach && d > PIN_AT_END && d < total - PIN_AT_END).then_some(d)
+    };
+    let (s, e) = (start.filter(|_| pinned).and_then(partway), end.and_then(partway));
+    if even {
+        // there and back: from the pin to one end, back past it to the other, and back to it
+        let at = s.or(e)?;
+        let (ha, hb) = (sew(&stretch(&pts, &cum, 0.0, at)), sew(&stretch(&pts, &cum, at, total)));
+        let mut lap = hb.clone();
+        lap.extend(hb.iter().rev().skip(1));
+        lap.extend(ha.iter().rev().skip(1));
+        lap.extend(ha.iter().skip(1));
+        let mut all = lap.clone();
+        for _ in 1..how.repeats / 2 {
+            all.extend(lap.iter().skip(1));
+        }
+        running::bean_stitch_pattern(&all, how.beans).into_iter().for_each(|q| push(&mut run, q, 0));
+        return Some(run);
+    }
+    // sewn from the end X at arc length 0: the end away from E, else the end
+    // nearer S (no end pin) or the start's end (no start pin partway)
+    let flip = match (s, e) {
+        (None, None) => return None,
+        (Some(s), Some(e)) => e < s,
+        (Some(s), None) => match end {
+            Some(_) => flip_for(None, end, first, last),
+            None => s > total / 2.0,
+        },
+        (None, Some(e)) => match start {
+            Some(_) => flip_for(start, None, first, last),
+            None => e < total / 2.0,
+        },
+    };
+    let (pts, cum, s, e) = if flip {
+        let r: Vec<Point> = pts.into_iter().rev().collect();
+        let c = cumulative_lengths(&r);
+        (r, c, s.map(|d| total - d), e.map(|d| total - d))
+    } else {
+        (pts, cum, s, e)
+    };
+    let s0 = s.unwrap_or(0.0);
+    // the first stretch ends at E partway, else at the far end
+    let c = e.unwrap_or(total).max(s0);
+    let a2 = stretch(&pts, &cum, s0, c);
+    let (line, under, holes) = match (s, how.travel) {
+        (None, _) => (sew(&a2), vec![], None),
+        // a hole at S, where the travel turns
+        (Some(_), None) => {
+            let h = sew(&stretch(&pts, &cum, 0.0, s0));
+            let mut line = h.clone();
+            line.extend(sew(&a2).into_iter().skip(1));
+            (line, vec![], Some(h.into_iter().rev().collect()))
+        }
+        (Some(_), Some(_)) => {
+            let mut a = stretch(&pts, &cum, 0.0, s0);
+            let under = a.iter().rev().copied().collect();
+            a.extend(a2.iter().skip(1));
+            (sew(&a), under, None)
+        }
+    };
+    how.travel_then_sew(&mut run, &under, holes, line);
+    if c < total - 1e-6 {
+        // E partway: under the rest to the far end, and back to E
+        let b = stretch(&pts, &cum, total, c);
+        let line = sew(&b);
+        let under: Vec<Point> = b.iter().rev().copied().collect();
+        let holes = how.travel.is_none().then(|| line.iter().rev().copied().collect());
+        how.travel_then_sew(&mut run, &under, holes, line);
+    }
+    Some(run)
 }
 
 /// Generate the runs for one object.
@@ -266,6 +461,7 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile) -> Vec<Run> {
         }
         StitchParams::Running(p) => {
             let n = obj.paths.len();
+            let pinned = fill::START_PINNED.with(|c| c.get());
             obj.paths
                 .iter()
                 .enumerate()
@@ -276,17 +472,33 @@ fn generate_plain(obj: &Object, fabric: &FabricProfile) -> Vec<Run> {
                     }
                     let len = p.stitch_length();
                     let beans = p.beans();
-                    // start applies to the first sub-path, end to the last
-                    let pts = orient_polyline(pts, sp.closed, if k == 0 { start } else { None }, if k + 1 == n { end } else { None });
-                    let mut s = match (&p.zigzag, &p.stem, &p.motif) {
-                        (Some(z), _, _) => running::zigzag_stitch(&pts, z.spacing, z.width, z.pull_comp, z.angle, p.tolerance, sp.closed),
-                        (None, Some(st), _) => decor::stem(&pts, p.length, st.width),
-                        (None, None, Some(m)) => decor::motif(&pts, m.kind, m.size, p.length),
-                        _ => running::running_stitch_with(&pts, &len, p.tolerance, k as u64),
+                    let sew = |pts: &[Point], closed: bool| match (&p.zigzag, &p.stem, &p.motif) {
+                        (Some(z), _, _) => running::zigzag_stitch(pts, z.spacing, z.width, z.pull_comp, z.angle, p.tolerance, closed),
+                        (None, Some(st), _) => decor::stem(pts, p.length, st.width),
+                        (None, None, Some(m)) => decor::motif(pts, m.kind, m.size, p.length),
+                        _ => running::running_stitch_with(pts, &len, p.tolerance, k as u64),
                     };
-                    s = running::repeat_path(&s, p.repeats);
-                    s = running::bean_stitch_pattern(&s, &beans);
-                    Some(s.into_iter().map(|q| (q, 0u8)).collect())
+                    let how = LineStitch {
+                        sew: &sew,
+                        travel: (p.zigzag.is_some() || p.stem.is_some()).then(|| len.main().clamp(1.0, 3.0)),
+                        half_width: match (&p.zigzag, &p.stem) {
+                            (Some(z), _) => z.width / 2.0 + z.pull_comp.max(0.0),
+                            (None, Some(st)) => st.width / 2.0,
+                            _ => 0.0,
+                        },
+                        repeats: p.repeats,
+                        beans: &beans,
+                    };
+                    // start applies to the first sub-path, end to the last
+                    let (s, e) = (if k == 0 { start } else { None }, if k + 1 == n { end } else { None });
+                    // a pin partway along (not a motif: its shapes face the way it is sewn)
+                    if p.motif.is_none() {
+                        if let Some(run) = line_between(&pts, sp.closed, s, pinned, e, &how) {
+                            return Some(run);
+                        }
+                    }
+                    let pts = orient_polyline(pts, sp.closed, s, e);
+                    Some(how.finish(sew(&pts, sp.closed)).into_iter().map(|q| (q, 0u8)).collect())
                 })
                 .collect()
         }
@@ -430,6 +642,159 @@ mod tests {
         let st = StitchParams::Running(RunningParams::default());
         let (a, b) = first_last(&generate(&obj(ring, st, Some([21.0, 10.0]), None), &Fabric::Cotton.profile()));
         assert!(a.dist(pt(20.0, 10.0)) < 1e-6 && b.dist(pt(20.0, 10.0)) < 1e-6, "{a:?} … {b:?}");
+    }
+
+    /// The needle points of a line object with these pins, one run.
+    fn line_run(stitch: &StitchParams, start: Option<[f64; 2]>, end: Option<[f64; 2]>) -> Run {
+        let line = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(30.0, 0.0)], false)];
+        let runs = generate(&obj(line, stitch.clone(), start, end), &Fabric::Cotton.profile());
+        assert_eq!(runs.len(), 1);
+        runs.into_iter().next().unwrap()
+    }
+
+    /// Every travel point of a run lies in a needle hole of its line, under it.
+    fn travel_in_holes(run: &Run) -> bool {
+        run.iter().filter(|x| x.1 & crate::plan::flags::TRAVEL != 0).all(|t| run.iter().any(|x| x.1 == 0 && x.0.dist(t.0) < 1e-6))
+    }
+
+    /// The stretches of the line sewn (not travelled), in order: (from x, to x).
+    fn sewn_stretches(run: &Run) -> Vec<(f64, f64)> {
+        let mut out: Vec<(f64, f64)> = Vec::new();
+        let mut cur: Option<(f64, f64)> = None;
+        for w in run.windows(2) {
+            if w[0].1 == 0 && w[1].1 == 0 {
+                let (a, b) = (w[0].0.x, w[1].0.x);
+                cur = match cur {
+                    Some((f, t)) if (b - t) * (t - f) >= 0.0 || (t - f).abs() < 1e-9 => Some((f, b)),
+                    Some(c) => {
+                        out.push(c);
+                        Some((a, b))
+                    }
+                    None => Some((a, b)),
+                };
+            } else if let Some(c) = cur.take() {
+                out.push(c);
+            }
+        }
+        out.extend(cur);
+        let r = |v: f64| (v * 1000.0).round() / 1000.0;
+        out.into_iter().map(|(a, b)| (r(a), r(b))).collect()
+    }
+
+    #[test]
+    fn a_line_starts_partway_along_with_its_travel_in_its_own_holes() {
+        let st = StitchParams::Running(RunningParams::default());
+        let run = line_run(&st, Some([12.0, 0.0]), None);
+        // in at the pin, back under the line to the nearer end, then end to end
+        assert!(run[0].0.dist(pt(12.0, 0.0)) < 1e-9 && run[0].1 & crate::plan::flags::TRAVEL != 0, "{:?}", run[0]);
+        let travel: Vec<f64> = run.iter().take_while(|x| x.1 != 0).map(|x| x.0.x).collect();
+        assert!(travel.windows(2).all(|w| w[1] < w[0]) && travel.len() >= 4, "travel {travel:?}");
+        assert!(run[travel.len()].0.dist(pt(0.0, 0.0)) < 1e-9, "the line begins at the end the travel reached");
+        assert!(run.iter().all(|x| x.0.y.abs() < 1e-9), "on the line");
+        assert!(travel_in_holes(&run));
+        assert_eq!(sewn_stretches(&run), vec![(0.0, 30.0)]);
+        // the travel is sewn over: no stitch longer than the line's
+        assert!(run.windows(2).all(|w| w[0].0.dist(w[1].0) < 2.6));
+        // nearer the other end: travel to that one
+        let run = line_run(&st, Some([20.0, 0.0]), None);
+        assert_eq!(sewn_stretches(&run), vec![(30.0, 0.0)]);
+    }
+
+    #[test]
+    fn a_line_ends_partway_along() {
+        let st = StitchParams::Running(RunningParams::default());
+        // sewn up to the pin, on under the rest to the far end and back to it
+        let run = line_run(&st, None, Some([20.0, 0.0]));
+        assert!(run.last().unwrap().0.dist(pt(20.0, 0.0)) < 1e-9);
+        assert_eq!(sewn_stretches(&run), vec![(0.0, 20.0), (30.0, 20.0)]);
+        assert!(travel_in_holes(&run));
+        // a start pin at an end picks where it begins
+        let run = line_run(&st, Some([30.0, 0.0]), Some([20.0, 0.0]));
+        assert_eq!(sewn_stretches(&run), vec![(30.0, 20.0), (0.0, 20.0)]);
+        // both partway along: the least travel, all of it under the line
+        let run = line_run(&st, Some([10.0, 0.0]), Some([20.0, 0.0]));
+        assert!(run[0].0.dist(pt(10.0, 0.0)) < 1e-9 && run.last().unwrap().0.dist(pt(20.0, 0.0)) < 1e-9);
+        assert_eq!(sewn_stretches(&run), vec![(0.0, 20.0), (30.0, 20.0)]);
+        assert!(travel_in_holes(&run));
+        let run = line_run(&st, Some([20.0, 0.0]), Some([10.0, 0.0]));
+        assert_eq!(sewn_stretches(&run), vec![(30.0, 10.0), (0.0, 10.0)]);
+    }
+
+    #[test]
+    fn pins_at_the_ends_or_beside_the_line_sew_it_as_before() {
+        let st = StitchParams::Running(RunningParams { length_pattern: vec![2.0, 1.0], ..Default::default() });
+        let plain = line_run(&st, None, None);
+        let back = line_run(&st, Some([30.0, 0.0]), None);
+        assert!(back[0].0.dist(pt(30.0, 0.0)) < 1e-9);
+        assert_eq!(line_run(&st, Some([0.5, 0.0]), None), plain, "within reach of an end");
+        assert_eq!(line_run(&st, Some([29.0, 0.0]), Some([1.2, 0.0])), back);
+        assert_eq!(line_run(&st, Some([14.0, 3.0]), None), plain, "beside the line: only the nearer end");
+        // where the previous object ended picks an end only
+        fill::START_PINNED.with(|c| c.set(false));
+        let auto = line_run(&st, Some([20.0, 0.0]), None);
+        fill::START_PINNED.with(|c| c.set(true));
+        assert_eq!(auto, back);
+    }
+
+    #[test]
+    fn every_line_type_but_a_motif_starts_and_ends_partway_along() {
+        let base = RunningParams::default();
+        let kinds = [
+            ("triple", RunningParams { bean_repeats: 2, ..base.clone() }, true),
+            ("three passes", RunningParams { repeats: 3, ..base.clone() }, true),
+            ("random", RunningParams { random_length: 30.0, ..base.clone() }, true),
+            ("zig-zag", RunningParams { zigzag: Some(ZigzagParams::default()), ..base.clone() }, false),
+            ("stem", RunningParams { stem: Some(StemParams { width: 1.5 }), ..base.clone() }, false),
+        ];
+        for (name, p, holes) in kinds {
+            let st = StitchParams::Running(p);
+            let run = line_run(&st, Some([12.0, 0.0]), Some([22.0, 0.0]));
+            assert!(run[0].0.dist(pt(12.0, 0.0)) < 1e-9, "{name}: in at the pin");
+            let last = run.last().unwrap().0;
+            assert!((last.x - 22.0).abs() < 0.5, "{name}: out at the pin, {last:?}");
+            // travel only along the middle of the line, under the stitches to come
+            let travel: Vec<Point> = run.iter().filter(|x| x.1 & crate::plan::flags::TRAVEL != 0).map(|x| x.0).collect();
+            assert!(travel.len() >= 3 && travel.iter().all(|q| q.y.abs() < 1e-9), "{name}: {travel:?}");
+            assert!(!holes || travel_in_holes(&run), "{name}: in the holes");
+            // every bit of the line is sewn
+            let sewn: Vec<f64> = run.iter().filter(|x| x.1 == 0).map(|x| x.0.x).collect();
+            let (lo, hi) = sewn.iter().fold((f64::MAX, f64::MIN), |(a, b), x| (a.min(*x), b.max(*x)));
+            assert!(lo < 0.5 && hi > 29.5, "{name}: {lo}..{hi}");
+            // the travel is all before each stretch is sewn: at most two stretches of it
+            let flips = run.windows(2).filter(|w| (w[0].1 == 0) != (w[1].1 == 0)).count();
+            assert!(flips <= 3, "{name}: {flips}");
+        }
+        // a motif faces the way it is sewn: from one end
+        let motif = StitchParams::Running(RunningParams { motif: Some(MotifParams::default()), ..base });
+        assert_eq!(line_run(&motif, Some([18.0, 0.0]), None), line_run(&motif, Some([30.0, 0.0]), None));
+    }
+
+    #[test]
+    fn a_line_sewn_there_and_back_begins_at_its_pin() {
+        let st = StitchParams::Running(RunningParams { repeats: 2, ..Default::default() });
+        let run = line_run(&st, Some([12.0, 0.0]), None);
+        assert!(run[0].0.dist(pt(12.0, 0.0)) < 1e-9 && run.last().unwrap().0.dist(pt(12.0, 0.0)) < 1e-9);
+        assert!(run.iter().all(|x| x.1 == 0), "no travel: every stretch is sewn twice");
+        assert_eq!(sewn_stretches(&run), vec![(12.0, 30.0), (30.0, 0.0), (0.0, 12.0)]);
+        // an end pin alone: there it begins and ends
+        let run = line_run(&st, None, Some([20.0, 0.0]));
+        assert!(run[0].0.dist(pt(20.0, 0.0)) < 1e-9 && run.last().unwrap().0.dist(pt(20.0, 0.0)) < 1e-9);
+    }
+
+    #[test]
+    fn a_closed_line_with_both_pins_travels_the_short_way_under_it() {
+        let ring = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(20.0, 0.0), pt(20.0, 20.0), pt(0.0, 20.0)], true)];
+        for (zig, name) in [(None, "running"), (Some(ZigzagParams::default()), "zig-zag")] {
+            let st = StitchParams::Running(RunningParams { zigzag: zig.clone(), ..Default::default() });
+            let runs = generate(&obj(ring.clone(), st, Some([20.0, 10.0]), Some([10.0, 0.0])), &Fabric::Cotton.profile());
+            let run = &runs[0];
+            assert!(run[0].0.dist(pt(20.0, 10.0)) < 1e-9, "{name}: {:?}", run[0]);
+            assert!(run.last().unwrap().0.dist(pt(10.0, 0.0)) < 1.5, "{name}: {:?}", run.last());
+            // back the short way, by (20, 0): never past the top
+            let travel: Vec<Point> = run.iter().filter(|x| x.1 & crate::plan::flags::TRAVEL != 0).map(|x| x.0).collect();
+            assert!(travel.iter().all(|q| q.y <= 10.0 + 1e-9 && q.x >= 10.0 - 1e-9), "{name}: {travel:?}");
+            assert!(zig.is_some() || travel_in_holes(run), "{name}");
+        }
     }
 }
 

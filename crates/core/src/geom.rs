@@ -224,6 +224,18 @@ pub fn substring(pts: &[Point], cum: &[f64], d0: f64, d1: f64) -> Vec<Point> {
     out
 }
 
+/// The stretch of a polyline from arc length `d0` to `d1`, either way along it
+/// (backwards when `d1 < d0`).
+pub fn stretch(pts: &[Point], cum: &[f64], d0: f64, d1: f64) -> Vec<Point> {
+    if d0 <= d1 {
+        substring(pts, cum, d0, d1)
+    } else {
+        let mut s = substring(pts, cum, d1, d0);
+        s.reverse();
+        s
+    }
+}
+
 /// Project point onto polyline, returning (arc length, distance).
 pub fn project(pts: &[Point], cum: &[f64], p: Point) -> (f64, f64) {
     let mut best = (0.0, f64::INFINITY);
@@ -504,16 +516,10 @@ pub fn ring_path(ring: &[Point], a: Point, b: Point) -> Vec<Point> {
             out.extend(substring(&closed, &cum, 0.0, db));
         }
     } else if da >= db {
-        let mut s = substring(&closed, &cum, db, da);
-        s.reverse();
-        out.extend(s);
+        out.extend(stretch(&closed, &cum, da, db));
     } else {
-        let mut s1 = substring(&closed, &cum, 0.0, da);
-        s1.reverse();
-        let mut s2 = substring(&closed, &cum, db, total);
-        s2.reverse();
-        out.extend(s1);
-        out.extend(s2);
+        out.extend(stretch(&closed, &cum, da, 0.0));
+        out.extend(stretch(&closed, &cum, total, db));
     }
     out.push(b);
     dedup(&mut out, 1e-6);

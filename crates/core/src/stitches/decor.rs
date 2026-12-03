@@ -1,7 +1,7 @@
 //! Decorative stitches: stem stitch and motif runs along lines, carved
 //! (program split) tatami rows and cross stitch.
 
-use crate::geom::{point_in_rings, pt, rings_bounds, rotate_rings, Point, Ring};
+use crate::geom::{cumulative_lengths, point_in_rings, pt, rings_bounds, rotate_rings, Point, Ring};
 use crate::model::{CarvePattern, CrossKind, MotifKind};
 use crate::plan::flags;
 
@@ -22,21 +22,13 @@ fn at_length(pts: &[Point], cum: &[f64], d: f64) -> (Point, Point) {
     (pts[i] + (pts[i + 1] - pts[i]) * t, dir)
 }
 
-fn cumulative(pts: &[Point]) -> Vec<f64> {
-    let mut cum = vec![0.0; pts.len()];
-    for i in 1..pts.len() {
-        cum[i] = cum[i - 1] + pts[i].dist(pts[i - 1]);
-    }
-    cum
-}
-
 /// Stem stitch: every stitch slants across the line and starts half way
 /// back along the one before, so the stitches overlap into a rope.
 pub fn stem(pts: &[Point], length: f64, width: f64) -> Vec<Point> {
     if pts.len() < 2 {
         return pts.to_vec();
     }
-    let cum = cumulative(pts);
+    let cum = cumulative_lengths(pts);
     let total = cum[cum.len() - 1];
     let half = (length.max(0.6)) / 2.0;
     let n = (total / half).ceil().max(2.0) as usize;
@@ -92,7 +84,7 @@ pub fn motif(pts: &[Point], kind: MotifKind, size: f64, length: f64) -> Vec<Poin
     if pts.len() < 2 {
         return pts.to_vec();
     }
-    let cum = cumulative(pts);
+    let cum = cumulative_lengths(pts);
     let total = cum[cum.len() - 1];
     let size = size.max(1.0);
     let n = (total / size).round().max(1.0) as usize;

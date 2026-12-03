@@ -1500,6 +1500,25 @@ mod tests {
     }
 
     #[test]
+    fn a_line_pinned_partway_along_ties_in_and_off_on_itself() {
+        // the needle comes in at the pin, ties in on the line it is about to
+        // travel along, and ties off within the line at the end pin
+        let line = vec![SubPath::polyline(&[pt(0.0, 0.0), pt(30.0, 0.0)], false)];
+        for (st, half) in [(RunningParams::default(), 0.0), (RunningParams { zigzag: Some(ZigzagParams::default()), ..Default::default() }, 1.0)] {
+            let mut a = obj("a", line.clone(), StitchParams::Running(st.clone()));
+            a.start = Some([12.0, 0.0]);
+            a.end = Some([22.0, 0.0]);
+            let plan = Engine::new().plan(&doc(vec![a]));
+            let sewn: Vec<&Stitch> = plan.stitches.iter().filter(|s| s.is_stitch()).collect();
+            assert!((sewn[0].x - 12.0).abs() < 1e-6 && sewn[0].y.abs() < 1e-6, "in at the pin: {:?}", sewn[0]);
+            let ties: Vec<&&Stitch> = sewn.iter().filter(|s| s.is(flags::TIE)).collect();
+            assert!(ties.len() >= 4 && ties.iter().all(|s| s.y.abs() < half + 1e-6), "{ties:?}");
+            let last = sewn.last().unwrap();
+            assert!((last.x - 22.0).abs() < 1.0, "{last:?}");
+        }
+    }
+
+    #[test]
     fn knockdown_comes_first_in_its_own_colour() {
         let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
         let mut d = doc(vec![obj("a", square(10.0, 10.0, 20.0), fill.clone()), obj("b", square(40.0, 10.0, 10.0), fill)]);
