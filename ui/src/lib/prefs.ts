@@ -25,7 +25,7 @@ export interface Prefs {
   optimize?: Partial<OptimizeSteps>;
 }
 
-/** Optimise's steps when nothing is chosen: all but moving locked objects, keeping to the selection and centre out. */
+/** Optimise's steps when nothing is chosen: all but moving locked objects, keeping to the selection, centre out and outlines with their shape. */
 export const DEFAULT_OPTIMIZE: OptimizeSteps = {
   colors: true,
   travel: true,
@@ -35,17 +35,22 @@ export const DEFAULT_OPTIMIZE: OptimizeSteps = {
   locked: false,
   selectionOnly: false,
   centerOut: false,
+  outlines: false,
 };
 
 /** Fabrics that are sewn centre out unless you choose otherwise: caps (bottom up too) and the ones that stretch (the engine's optimize.rs). */
 export const CENTER_OUT_FABRICS: Fabric[] = (Object.keys(FABRICS) as Fabric[]).filter((f) => FABRICS[f].centerOut);
 
-/** The steps Optimise takes on this fabric, with the defaults filled in. */
+/** The steps Optimise takes on this fabric, with the defaults filled in: on fabrics that stretch, outlines right after their shape (the engine's optimize.rs). */
 export const optimizeSteps = (p: Pick<Prefs, "optimize">, fabric?: Fabric): OptimizeSteps => ({
   ...DEFAULT_OPTIMIZE,
   centerOut: !!fabric && CENTER_OUT_FABRICS.includes(fabric),
+  outlines: !!fabric && FABRICS[fabric].stretch,
   ...p.optimize,
 });
+
+/** Do these steps leave the order as it is (only the scope is ticked)? */
+export const optimizesNothing = (s: OptimizeSteps) => !s.colors && !s.travel && !s.centerOut && !s.foamLast && !s.ends && !s.links && !s.outlines;
 
 /** The app colour (the icon's violet). */
 export const APP_COLOR = "#7c3aed";

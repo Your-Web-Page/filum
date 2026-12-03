@@ -2,7 +2,7 @@
 // them (engine density.rs), and whether fills there lie on top of each other.
 
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../types";
-import { defaultDesignOptions, flatten } from "./geometry";
+import { boxCentre, defaultDesignOptions, flatten } from "./geometry";
 import type { Issue } from "./issues";
 import { insideRings } from "./regions";
 
@@ -13,7 +13,7 @@ const MIN_DENSE_AREA = 0.25;
 
 /** A fill's outline as rings (once per object). */
 const ringCache = new WeakMap<DesignObject, Vec2[][]>();
-function fillRings(o: DesignObject): Vec2[][] {
+export function fillRings(o: DesignObject): Vec2[][] {
   let r = ringCache.get(o);
   if (!r) ringCache.set(o, (r = o.paths.filter((p) => p.closed && p.nodes.length >= 3).map((p) => flatten(p))));
   return r;
@@ -56,7 +56,7 @@ export function denseIssues(doc: StitchDocument, plan: PlanData | null, before: 
     const objs = h.objects.map((i) => doc.objects[i]).filter((o): o is DesignObject => !!o);
     const o = objs[0];
     if (!o || seen.has(h.objects[0])) continue;
-    const at: Vec2 = [h.x + h.w / 2, h.y + h.h / 2];
+    const at = boxCentre(h);
     if (holes.some((i) => Math.abs(i.at[0] - at[0]) <= h.w / 2 + 1 && Math.abs(i.at[1] - at[1]) <= h.h / 2 + 1)) continue;
     seen.add(h.objects[0]);
     const what =

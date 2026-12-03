@@ -596,6 +596,15 @@ export function objectBoundsCached(o: DesignObject): Box | null {
   return c.bounds;
 }
 
+/** The middle of a box. */
+export const boxCentre = (b: Box): Vec2 => [b.x + b.w / 2, b.y + b.h / 2];
+
+/** The middle of an object's box (the origin when it has none). */
+export function objectCentre(o: DesignObject): Vec2 {
+  const b = objectBoundsCached(o);
+  return b ? boxCentre(b) : [0, 0];
+}
+
 /** A default guide line across a box: a gentle S-curve, left to right (mirrors the core). */
 export function defaultGuide(b: Box): SubPath {
   const y = b.y + b.h / 2;

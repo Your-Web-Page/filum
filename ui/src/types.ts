@@ -736,6 +736,10 @@ export interface StitchQuality {
   hotSpots: { at: Vec2; perMm2: number; objects: number[]; shares: number[]; top: number; underlay: number; travel: number; ties: number }[];
   /** Visible fills narrower than 12 mm, with their width (mm): automatic underlay's sizes. */
   narrowFills: { index: number; width: number }[];
+  /** Stretchy fabrics only: touching fills whose rows are sewn towards each other (first and second in sewing order, where they meet). */
+  facingFills: { first: number; second: number; at: Vec2 }[];
+  /** Stretchy fabrics only: outlines sewn apart from the fill they trace, with the number of objects sewn between. */
+  outlinesApart: { shape: number; line: number; between: number }[];
 }
 
 /** A connection between two consecutive objects of the plan (engine `Connection`). */
@@ -862,6 +866,8 @@ export interface OptimizeSteps {
   selectionOnly: boolean;
   /** The middle of the design first (on caps also bottom up). */
   centerOut: boolean;
+  /** Each outline right after the fill it traces. */
+  outlines: boolean;
 }
 
 export interface OptimizeReport {

@@ -16,13 +16,13 @@ const SEVERITY: Record<Issue["level"], LucideIcon> = { error: OctagonAlert, warn
 function IssueTopic({ title }: { title: string }) {
   const Icon: LucideIcon | null = /hoop/i.test(title)
     ? Hoop
-    : /satin/i.test(title)
+    : /satin|zig-zag/i.test(title)
       ? StitchSatin
       : /dense/i.test(title)
         ? DensityMap
-        : /fill/i.test(title)
+        : /fill|rows/i.test(title)
           ? StitchFill
-          : /running|long stitch/i.test(title)
+          : /running|long stitch|outline/i.test(title)
             ? StitchRunning
             : /lettering/i.test(title)
               ? Type

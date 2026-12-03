@@ -157,6 +157,17 @@ impl Rect {
     pub fn center(&self) -> Point {
         pt((self.min_x + self.max_x) * 0.5, (self.min_y + self.max_y) * 0.5)
     }
+    /// The box grown by `d` on every side (an empty box stays empty).
+    pub fn grow(&self, d: f64) -> Rect {
+        if self.is_empty() {
+            return *self;
+        }
+        Rect { min_x: self.min_x - d, min_y: self.min_y - d, max_x: self.max_x + d, max_y: self.max_y + d }
+    }
+    /// Does it hold all of `o`?
+    pub fn contains(&self, o: &Rect) -> bool {
+        !(self.is_empty() || o.is_empty()) && self.min_x <= o.min_x && self.min_y <= o.min_y && self.max_x >= o.max_x && self.max_y >= o.max_y
+    }
     pub fn of_points<'a>(pts: impl IntoIterator<Item = &'a Point>) -> Rect {
         let mut r = Rect::EMPTY;
         for p in pts {

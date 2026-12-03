@@ -47,19 +47,34 @@ pub struct OptimizeOptions {
     /// Centre out: objects near the middle of the design first, so the fabric
     /// is pushed towards the edges; on caps also bottom up (the brim first).
     pub center_out: bool,
+    /// Each outline right after the fill it traces, before the fabric
+    /// shifts (`region::traced_outlines`): on stretchy fabrics an outline
+    /// sewn later lands beside the shape's edge. Costs colour changes.
+    pub outlines: bool,
 }
 
 impl Default for OptimizeOptions {
     fn default() -> Self {
-        OptimizeOptions { colors: true, travel: true, foam_last: true, locked: false, selection: None, links: true, ends: true, center_out: false }
+        OptimizeOptions {
+            colors: true,
+            travel: true,
+            foam_last: true,
+            locked: false,
+            selection: None,
+            links: true,
+            ends: true,
+            center_out: false,
+            outlines: false,
+        }
     }
 }
 
 impl OptimizeOptions {
     /// The defaults on a fabric: centre out on caps and the fabrics that
-    /// stretch (as the editor's Optimise menu starts).
+    /// stretch, outlines with their shape on the ones that stretch (as the
+    /// editor's Optimise menu starts).
     pub fn for_fabric(fabric: crate::model::Fabric) -> Self {
-        OptimizeOptions { center_out: center_out_by_default(fabric), ..Default::default() }
+        OptimizeOptions { center_out: center_out_by_default(fabric), outlines: fabric.profile().stretch, ..Default::default() }
     }
 }
 
@@ -324,6 +339,16 @@ pub fn optimize(doc: &Document, engine: &mut Engine, opts: &OptimizeOptions) -> 
         (0..n).map(|i| i as f64).collect()
     };
     let first = |v: &[usize]| *v.iter().min_by(|a, b| key[**a].total_cmp(&key[**b]).then(a.cmp(b))).unwrap();
+    // outlines with their shape: the line that traces a fill comes right after it
+    let mut outline_of: Vec<Option<usize>> = vec![None; n];
+    if opts.outlines {
+        for (line, shape) in crate::region::traced_outlines(&doc.objects).into_iter().enumerate() {
+            if let Some(s) = shape.filter(|s| movable[line] && stretch[*s] == stretch[line] && outline_of[*s].is_none()) {
+                outline_of[s] = Some(line);
+            }
+        }
+    }
+    let mut next: Option<usize> = None;
     let mut pos: Option<Point> = None;
     let mut i0 = 0;
     while i0 < n {
@@ -332,7 +357,9 @@ pub fn optimize(doc: &Document, engine: &mut Engine, opts: &OptimizeOptions) -> 
         i0 += members.len();
         let mut available: Vec<usize> = members.iter().copied().filter(|i| sews(*i) && preds[*i] == 0).collect();
         while !available.is_empty() {
-            let mut cand: Vec<usize> = available.clone();
+            // an outline right after its shape (when it can come next), else the thread, the way and the middle decide
+            let forced = next.take().filter(|l| available.contains(l));
+            let mut cand: Vec<usize> = forced.map_or_else(|| available.clone(), |l| vec![l]);
             if opts.foam_last && cand.iter().any(|i| !is_foam(&doc.objects[*i])) {
                 cand.retain(|i| !is_foam(&doc.objects[*i]));
             }
@@ -387,6 +414,7 @@ pub fn optimize(doc: &Document, engine: &mut Engine, opts: &OptimizeOptions) -> 
                 _ => engine.runs_as_sewn(doc, o, true),
             };
             pos = runs.last().and_then(|r| r.last()).map(|x| x.0).or(pos);
+            next = outline_of[pick];
             for &s in &succ[pick] {
                 preds[s] -= 1;
                 if preds[s] == 0 {
@@ -711,5 +739,18 @@ mod tests {
         doc.objects.push(sq("Z", "red", 40.0, 30.0));
         let r = optimize(&doc, &mut Engine::new(), &OptimizeOptions { center_out: true, ..Default::default() });
         assert_eq!(&r.order[0], "Z", "{:?}", r.order);
+    }
+
+    #[test]
+    fn an_outline_follows_its_shape_when_asked() {
+        // two red squares, each with a black outline drawn last
+        let ring = |id: &str, x: f64| Object { stitch: StitchParams::Running(RunningParams::default()), ..sq(id, "black", x, 0.0) };
+        let doc = Document { objects: vec![sq("A", "red", 0.0, 0.0), sq("B", "red", 20.0, 0.0), ring("a", 0.0), ring("b", 20.0)], ..Default::default() };
+        // grouping colours sews both fills, then both outlines
+        assert!(ids(&optimize_order(&doc, &mut Engine::new())).starts_with("A B"));
+        let r = optimize(&doc, &mut Engine::new(), &OptimizeOptions { outlines: true, ..Default::default() });
+        assert_eq!(ids(&r), "A a B b");
+        // on by default where the fabric stretches
+        assert!(OptimizeOptions::for_fabric(crate::model::Fabric::Knit).outlines && !OptimizeOptions::for_fabric(crate::model::Fabric::Cotton).outlines);
     }
 }

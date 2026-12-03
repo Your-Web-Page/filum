@@ -4,29 +4,19 @@
 
 import type { DesignObject, PlanData, StitchDocument, Vec2 } from "../types";
 import { FLAG, NO_OBJECT } from "../types";
-import { objectBoundsCached, transformObject, translateMat } from "./geometry";
+import { boxCentre, objectBoundsCached, objectCentre, transformObject, translateMat } from "./geometry";
 import { denseIssues } from "./denseIssues";
 import { rowAngleFor, rowsAlongGradient } from "./gradient";
 import { ovalNorm, threadWeightInfo } from "./materials";
 import { shapeProblems } from "./shapeCheck";
 import { lineOverlaps } from "./lineOverlaps";
 import { withLinkChoice } from "./links";
-import { satinRails } from "./multicolorSatin";
 import { simplifyForStitching } from "./stitchSimplify";
 import { autoFillWidths } from "./underlay";
+import { groupIssue, satinWidth, setStitch, settingIssues, stretchIssues, zigzagIssues } from "./stitchIssues";
 
 /** A layered 3D narrower than this has no room for its layers (mm; Punch). */
 export const LAYERED3D_MIN_WIDTH = 6;
-
-/** A satin's mean width: its width with one centre line, else between its two rails. */
-function satinWidth(o: DesignObject): number | null {
-  if (o.stitch.type !== "satin") return null;
-  if (o.paths.filter((p) => p.nodes.length >= 2).length === 1) return o.stitch.width;
-  const rails = satinRails(o);
-  if (!rails) return null;
-  const [a, b] = rails;
-  return a.length ? a.reduce((s, p, i) => s + Math.hypot(p[0] - b[i][0], p[1] - b[i][1]), 0) / a.length : null;
-}
 
 export interface Issue {
   id: string;
@@ -166,17 +156,11 @@ export function qualityIssues(doc: StitchDocument, plan: PlanData | null): Issue
       title: "Needle holes pile up",
       detail: `${Math.round(h.perMm2)} needle drops per mm² here; ${doc.fabric} takes ${Math.round(q.holeLimit)}. The fabric can tear and needles can break. ${why}`,
       at: h.at,
-      ...(thin !== undefined
-        ? {
-            fix: {
-              label: "Use automatic underlay",
-              apply: (x: DesignObject) => (x.stitch.type === "fill" ? { ...x, stitch: { ...x.stitch, underlayAuto: true } } : x),
-            },
-          }
-        : {}),
+      ...(thin !== undefined ? { fix: AUTO_UNDERLAY } : {}),
     });
   }
-  out.push(...underlayIssues(doc, q.narrowFills));
+  const underlaid = (i: number) => !!plan?.objects.some((o, k) => o === i && (plan.flags[k] & FLAG.UNDERLAY) !== 0);
+  out.push(...underlayIssues(doc, q.narrowFills), ...stretchIssues(doc, q, underlaid));
   for (const r of q.objects) {
     const o = doc.objects[r.index];
     if (!o || o.stitch.type === "fill") continue;
@@ -185,14 +169,13 @@ export function qualityIssues(doc: StitchDocument, plan: PlanData | null): Issue
     if (o.stitch.type === "running" && o.stitch.length < 1) continue;
     const [n, under] = line ? [r.under1mm, "1 mm"] : [r.short, "0.5 mm"];
     if (n < SHORT_MIN || n < r.drops * (line ? SHORT_LINE_SHARE : SHORT_SHARE)) continue;
-    const b = objectBoundsCached(o);
     out.push({
       id: `short:${o.id}`,
       objId: o.id,
       level: "info",
       title: "Many short stitches",
       detail: `${n} of ${r.drops} stitches are under ${under}: the path turns very often, as a traced or jagged outline does, and every sharp turn is a needle drop. Short stitches pile thread up and break it.${(o.minStitch ?? doc.machine.minStitch) < 0.3 && o.stitch.type === "running" ? ` The shortest stitch is ${o.minStitch ?? doc.machine.minStitch} mm: with Min. stitch at 0.3–0.5 mm (Design ▸ Stitch-out, or the object's Commands) its fine steps are left out too.` : ""}`,
-      at: b ? [b.x + b.w / 2, b.y + b.h / 2] : [0, 0],
+      at: objectCentre(o),
       ...(o.text
         ? {}
         : {
@@ -206,12 +189,7 @@ export function qualityIssues(doc: StitchDocument, plan: PlanData | null): Issue
   return out;
 }
 
-/** The names of a few objects, then how many more. */
-const someNames = (xs: { o: DesignObject; width: number }[]) =>
-  xs
-    .slice(0, 3)
-    .map(({ o, width }) => `${o.name} ${width.toFixed(1)} mm`)
-    .join(", ") + (xs.length > 3 ? ` and ${xs.length - 3} more` : "");
+const AUTO_UNDERLAY = { label: "Use automatic underlay", apply: setStitch("fill", { underlayAuto: true }) };
 
 /**
  * Fills whose underlay is set by hand but too heavy for their width
@@ -227,42 +205,29 @@ function underlayIssues(doc: StitchDocument, narrow: { index: number; width: num
     .map(({ index, width }) => ({ o: doc.objects[index], width }))
     .filter(({ o }) => o?.stitch.type === "fill" && o.stitch.underlay && !o.stitch.underlayAuto && !o.locked)
     .sort((a, b) => a.width - b.width);
-  const out: Issue[] = [];
-  const auto = (ids: Set<string>) => ({
-    apply: (x: DesignObject) => (x.stitch.type === "fill" ? { ...x, stitch: { ...x.stitch, underlayAuto: true } } : x),
-    scope: (x: DesignObject) => ids.has(x.id),
-  });
-  const at = (o: DesignObject): Vec2 => {
-    const b = objectBoundsCached(o);
-    return b ? [b.x + b.w / 2, b.y + b.h / 2] : [0, 0];
-  };
+  const fills = (one: boolean, n: number) => (one ? "This fill is" : `${n} fills are`);
   const thin = set.filter((x) => x.width < none);
-  if (thin.length) {
-    const one = thin.length === 1;
-    out.push({
-      id: `underlayThin:${thin[0].o.id}`,
-      objId: thin[0].o.id,
-      level: "warning",
-      title: one ? "Underlay in a narrow fill" : "Underlay in narrow fills",
-      detail: `${one ? "This fill is" : `${thin.length} fills are`} narrower than ${none} mm (${someNames(thin)}). An underlay can't sit under rows that short: it adds needle holes along both edges and stiffens the line. Automatic underlay leaves it out there.`,
-      at: at(thin[0].o),
-      fix: { label: one ? "Use automatic underlay" : `Use automatic underlay (${thin.length})`, ...auto(new Set(thin.map((x) => x.o.id))) },
-    });
-  }
   const mid = set.filter((x) => x.width >= none && x.width < edge);
-  if (mid.length) {
-    const one = mid.length === 1;
-    out.push({
-      id: `underlayEdge:${mid[0].o.id}`,
-      objId: mid[0].o.id,
-      level: "info",
-      title: one ? "Lighter underlay for a narrow fill" : "Lighter underlay for narrow fills",
-      detail: `${one ? "This fill is" : `${mid.length} fills are`} narrower than ${edge} mm (${someNames(mid)}) and sew${one ? "s" : ""} a full underlay. A single run just inside the edge holds a shape that narrow with fewer stitches and needle holes, and automatic underlay sews just that.`,
-      at: at(mid[0].o),
-      fix: { label: one ? "Use automatic underlay" : `Use automatic underlay (${mid.length})`, ...auto(new Set(mid.map((x) => x.o.id))) },
-    });
-  }
-  return out;
+  return [
+    ...groupIssue(
+      "underlayThin",
+      thin,
+      "warning",
+      ["Underlay in a narrow fill", "Underlay in narrow fills"],
+      (one, names) =>
+        `${fills(one, thin.length)} narrower than ${none} mm (${names}). An underlay can't sit under rows that short: it adds needle holes along both edges and stiffens the line. Automatic underlay leaves it out there.`,
+      AUTO_UNDERLAY,
+    ),
+    ...groupIssue(
+      "underlayEdge",
+      mid,
+      "info",
+      ["Lighter underlay for a narrow fill", "Lighter underlay for narrow fills"],
+      (one, names) =>
+        `${fills(one, mid.length)} narrower than ${edge} mm (${names}) and sew${one ? "s" : ""} a full underlay. A single run just inside the edge holds a shape that narrow with fewer stitches and needle holes, and automatic underlay sews just that.`,
+      AUTO_UNDERLAY,
+    ),
+  ];
 }
 
 export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue[] {
@@ -292,7 +257,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     if (!o.visible) return;
     const b = objectBoundsCached(o);
     if (!b) return;
-    const c: Vec2 = [b.x + b.w / 2, b.y + b.h / 2];
+    const c = boxCentre(b);
     const add = (i: Omit<Issue, "id" | "objId">) => out.push({ ...i, id: `${o.id}:${out.length}`, objId: o.id });
     const st = o.stitch;
 
@@ -379,7 +344,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
           title: "Satin too wide",
           detail: `${(wide / (st.bisatin ? 2 : 1)).toFixed(1)} mm stitches can snag and loop. Split them${st.bisatin ? "" : ", sew it as a bisatin (two columns half as wide)"} or use a fill.`,
           at: c,
-          fix: { label: "Split at 7 mm", apply: (x) => (x.stitch.type === "satin" ? { ...x, stitch: { ...x.stitch, maxStitchLength: 7 } } : x) },
+          fix: { label: "Split at 7 mm", apply: setStitch("satin", { maxStitchLength: 7 }) },
         });
       }
       if (w !== undefined && w < 0.8) {
@@ -405,7 +370,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
           at: c,
           fix: {
             label: "Turn rows across",
-            apply: (x) => (x.stitch.type === "fill" ? { ...x, stitch: { ...x.stitch, angle: across } } : x),
+            apply: setStitch("fill", { angle: across }),
             scope: (x) => x.stitch.type === "fill" && x.stitch.gradient?.group === g.group,
           },
         });
@@ -413,23 +378,15 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
       if (Math.max(b.w, b.h) < 2.5) {
         add({ level: "info", title: "Very small fill", detail: "Fills under ~2.5 mm look lumpy; consider satin or running stitch.", at: c });
       }
-      if (st.rowSpacing < 0.2 && (st.method === "tatami" || st.method === "contour" || st.method === "spiral")) {
-        add({
-          level: "warning",
-          title: "Very dense fill",
-          detail: `Row spacing ${st.rowSpacing} mm can make the fabric stiff and break needles.`,
-          at: c,
-          fix: { label: "Set 0.25 mm", apply: (x) => (x.stitch.type === "fill" ? { ...x, stitch: { ...x.stitch, rowSpacing: 0.25 } } : x) },
-        });
-      }
     }
+    for (const i of settingIssues(o, c)) add(i);
     if (st.type === "running" && st.length < 1) {
       add({
         level: "warning",
         title: "Very short running stitches",
         detail: "Stitches under 1 mm tend to break the thread.",
         at: c,
-        fix: { label: "Set 1.5 mm", apply: (x) => (x.stitch.type === "running" ? { ...x, stitch: { ...x.stitch, length: 1.5 } } : x) },
+        fix: { label: "Set 1.5 mm", apply: setStitch("running", { length: 1.5 }) },
       });
     }
     // shape geometry (Ink/Stitch troubleshoot)
@@ -446,7 +403,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     if (o.stitch.type !== "satin") return;
     const b = objectBoundsCached(o);
     if (!b) return;
-    const at: Vec2 = [b.x + b.w / 2, b.y + b.h / 2];
+    const at = boxCentre(b);
     if (o.stitch.foam && i < lastFlat)
       out.push({
         id: `foamLast:${o.id}`,
@@ -482,6 +439,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
       fix: { label: "Trim instead", apply: (x) => withLinkChoice(x, "trim") },
     });
   }
+  out.push(...zigzagIssues(doc));
   const quality = qualityIssues(doc, plan);
   out.push(...quality, ...denseIssues(doc, plan, quality));
   const total = plan?.stats.stitches ?? 0;

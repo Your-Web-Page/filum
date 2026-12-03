@@ -8,9 +8,10 @@
 //! overlapping sub-paths.
 
 use crate::clip;
-use crate::geom::{point_in_ring, rings_bounds, signed_area, Point, Rect, Ring};
+use crate::geom::{closed, point_in_ring, point_in_rings, resample_max, rings_bounds, signed_area, BoundaryDist, CellMap, Point, Rect, Ring};
 use crate::model::{Object, StitchParams};
-use crate::stitches::{fill::fill_rings, satin::satin_geometry};
+use crate::stitches::fill::fill_rings;
+use crate::stitches::satin::{columns, mean_width, plot_points_on_rails, satin_geometry};
 
 /// Area an object puts thread on.
 #[derive(Debug, Clone)]
@@ -27,19 +28,7 @@ impl Cover {
     fn bounds(&self) -> Rect {
         match self {
             Cover::Area(r) | Cover::Polys(r) => rings_bounds(r),
-            Cover::Band { pts, half } => {
-                let mut b = Rect::EMPTY;
-                for p in pts {
-                    b.include(*p);
-                }
-                if !b.is_empty() {
-                    b.min_x -= half;
-                    b.min_y -= half;
-                    b.max_x += half;
-                    b.max_y += half;
-                }
-                b
-            }
+            Cover::Band { pts, half } => Rect::of_points(pts).grow(*half),
         }
     }
 }
@@ -69,7 +58,7 @@ pub fn object_cover(obj: &Object) -> Vec<Cover> {
             out
         }
         StitchParams::Satin(p) => {
-            let groups = crate::stitches::satin::columns(&obj.paths, p);
+            let groups = columns(&obj.paths, p);
             let mut polys = Vec::new();
             for g in groups {
                 let single = crate::model::SatinParams { multi: false, ..p.clone() };
@@ -223,7 +212,7 @@ pub fn clip_lines(lines: &[Vec<Point>], covers: &[Cover], margin: f64, min_len: 
     if hidden.is_empty() {
         return None;
     }
-    let inside = |p: Point| crate::geom::point_in_rings(p, &hidden);
+    let inside = |p: Point| point_in_rings(p, &hidden);
     let mut out: Vec<Vec<Point>> = Vec::new();
     let mut cut = false;
     for line in lines {
@@ -433,6 +422,136 @@ pub fn boolean(objects: &[Vec<Cover>], op: BoolOp, _res: f64) -> Vec<Ring> {
     clip::rings(&out)
 }
 
+/// A line traces a fill's outline when this share of it lies near the
+/// outline and this share of the outline lies near it: it goes most of the
+/// way round and nowhere else (after the NOVAstitch Designer fork,
+/// effepol/NOVAstitch-designer). Near: within this many mm of the line's
+/// stitches.
+const TRACE_ALONG: f64 = 0.9;
+const TRACE_ROUND: f64 = 0.8;
+const TRACE_NEAR: f64 = 1.0;
+
+/// The line an object sews as points at most 0.5 mm apart, and how far its
+/// stitches reach to each side (mm): a running stitch's path, the middle of
+/// a satin's columns. `None`: not a line.
+fn line_of(o: &Object) -> Option<(Vec<Point>, f64)> {
+    match &o.stitch {
+        StitchParams::Running(r) => {
+            let pts: Vec<Point> = o
+                .paths
+                .iter()
+                .flat_map(|sp| {
+                    let p = sp.flatten(0.05);
+                    resample_max(&if sp.closed { closed(&p) } else { p }, 0.5)
+                })
+                .collect();
+            (!pts.is_empty()).then(|| (pts, r.zigzag.as_ref().map_or(0.0, |z| z.width * 0.5)))
+        }
+        StitchParams::Satin(p) => {
+            let (mut pts, mut width) = (Vec::new(), 0.0);
+            for g in columns(&o.paths, p) {
+                let single = crate::model::SatinParams { multi: false, ..p.clone() };
+                if let Some(geo) = satin_geometry(&g, &single) {
+                    let pairs = plot_points_on_rails(&geo, 0.5, 0.0, 0.0);
+                    width += mean_width(&pairs) * pairs.len() as f64;
+                    pts.extend(pairs.iter().map(|(a, b)| a.lerp(*b, 0.5)));
+                }
+            }
+            (!pts.is_empty()).then(|| {
+                let half = width / pts.len() as f64 / 2.0;
+                (pts, half)
+            })
+        }
+        _ => None,
+    }
+}
+
+/// A fill's outline, for "how far from it" questions.
+struct Outline {
+    rings: Vec<Ring>,
+    bounds: Rect,
+    dist: BoundaryDist,
+}
+
+/// Fill outlines by object index, made when first asked for.
+pub struct Outlines<'a> {
+    objects: &'a [Object],
+    made: Vec<Option<Option<Outline>>>,
+}
+
+impl<'a> Outlines<'a> {
+    pub fn new(objects: &'a [Object]) -> Self {
+        Outlines { objects, made: (0..objects.len()).map(|_| None).collect() }
+    }
+    fn get(&mut self, i: usize) -> Option<&Outline> {
+        let o = &self.objects[i];
+        self.made[i]
+            .get_or_insert_with(|| {
+                let rings = matches!(o.stitch, StitchParams::Fill(_)).then(|| fill_rings(&o.paths)).unwrap_or_default();
+                (!rings.is_empty()).then(|| Outline { bounds: rings_bounds(&rings), dist: BoundaryDist::new(&rings), rings })
+            })
+            .as_ref()
+    }
+    /// The fill's outline as points at most 0.5 mm apart.
+    pub fn points(&mut self, i: usize) -> Vec<Point> {
+        self.get(i).map(|s| s.rings.iter().flat_map(|r| resample_max(&closed(r), 0.5)).collect()).unwrap_or_default()
+    }
+    /// Distance from `p` to fill `i`'s outline (infinite: not a fill).
+    pub fn dist(&mut self, i: usize, p: Point) -> f64 {
+        self.get(i).map_or(f64::INFINITY, |s| s.dist.dist(p))
+    }
+    /// Fill `i`'s box (empty: not a fill).
+    pub fn bounds(&mut self, i: usize) -> Rect {
+        self.get(i).map_or(Rect::EMPTY, |s| s.bounds)
+    }
+    /// Is `p` inside fill `i`?
+    pub fn inside(&mut self, i: usize, p: Point) -> bool {
+        self.get(i).is_some_and(|s| point_in_rings(p, &s.rings))
+    }
+}
+
+/// For every object, the fill whose outline it traces: a running or satin
+/// line sewn round a fill drawn before it (the nearest such fill), as a
+/// contour or border is. Only visible objects.
+pub fn traced_outlines(objects: &[Object]) -> Vec<Option<usize>> {
+    let mut shapes = Outlines::new(objects);
+    let mut out = vec![None; objects.len()];
+    for (j, line) in objects.iter().enumerate() {
+        if !line.visible {
+            continue;
+        }
+        let Some((pts, half)) = line_of(line) else { continue };
+        let near = TRACE_NEAR + half;
+        let lb = Rect::of_points(&pts);
+        // the line's points in cells of `near`: is an outline point within it?
+        let key = |p: Point| ((p.x / near).floor() as i64, (p.y / near).floor() as i64);
+        let mut cells: CellMap<Vec<Point>> = Default::default();
+        for &p in &pts {
+            cells.entry(key(p)).or_default().push(p);
+        }
+        let covered = |q: Point| {
+            let (kx, ky) = key(q);
+            (kx - 1..=kx + 1).any(|x| (ky - 1..=ky + 1).any(|y| cells.get(&(x, y)).is_some_and(|v| v.iter().any(|p| p.dist(q) <= near))))
+        };
+        for i in (0..j).rev() {
+            if !objects[i].visible || !shapes.bounds(i).grow(near).contains(&lb) {
+                continue;
+            }
+            let along = pts.iter().filter(|p| shapes.dist(i, **p) <= near).count();
+            if (along as f64) < TRACE_ALONG * pts.len() as f64 {
+                continue;
+            }
+            let ring = shapes.points(i);
+            let round = ring.iter().filter(|q| covered(**q)).count();
+            if round as f64 >= TRACE_ROUND * ring.len() as f64 {
+                out[j] = Some(i);
+                break;
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -551,5 +670,25 @@ mod tests {
         let r = outline(&[Cover::Band { pts: vec![pt(0.0, 0.0), pt(20.0, 0.0)], half: 1.0 }], 0.0, 0.05);
         let a = rings_area(&r);
         assert!((a - (40.0 + std::f64::consts::PI)).abs() < 3.0, "area {a}");
+    }
+
+    #[test]
+    fn a_line_round_a_fill_traces_its_outline() {
+        use crate::model::{FillParams, RunningParams, SatinParams, SubPath};
+        let poly = |pts: &[(f64, f64)], closed| SubPath::polyline(&pts.iter().map(|&(x, y)| pt(x, y)).collect::<Vec<_>>(), closed);
+        let fill = Object::new("F", "red", vec![poly(&[(0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0)], true)], StitchParams::Fill(FillParams::default()));
+        let run = |id: &str, pts: &[(f64, f64)], closed| Object::new(id, "black", vec![poly(pts, closed)], StitchParams::Running(RunningParams::default()));
+        // just outside the edge all round; a satin border on it; a line across; one side only
+        let around = run("A", &[(-0.5, -0.5), (20.5, -0.5), (20.5, 20.5), (-0.5, 20.5)], true);
+        let satin = Object::new(
+            "S",
+            "black",
+            vec![poly(&[(0.0, 0.0), (20.0, 0.0), (20.0, 20.0), (0.0, 20.0), (0.0, 0.0)], false)],
+            StitchParams::Satin(SatinParams { width: 2.0, ..Default::default() }),
+        );
+        let across = run("X", &[(0.0, 10.0), (20.0, 10.0)], false);
+        let side = run("L", &[(0.0, 0.0), (20.0, 0.0)], false);
+        let found = traced_outlines(&[fill, around, satin, across, side]);
+        assert_eq!(found, vec![None, Some(0), Some(0), None, None]);
     }
 }

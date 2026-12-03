@@ -1718,11 +1718,7 @@ impl Object {
         }
         if let StitchParams::Satin(s) = &self.stitch {
             if self.paths.len() == 1 {
-                let w = s.width * 0.5;
-                r.min_x -= w;
-                r.min_y -= w;
-                r.max_x += w;
-                r.max_y += w;
+                return r.grow(s.width * 0.5);
             }
         }
         r

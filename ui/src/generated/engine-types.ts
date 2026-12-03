@@ -1206,6 +1206,22 @@ export type NarrowFill = { index: number,
  */
 width: number, };
 
+export type FacingFills = { 
+/**
+ * The one sewn first and the one sewn after it (indices).
+ */
+first: number, second: number, 
+/**
+ * The middle of where they meet.
+ */
+at: [number, number], };
+
+export type OutlineApart = { shape: number, line: number, 
+/**
+ * Objects sewn between them.
+ */
+between: number, };
+
 export type StitchQuality = { 
 /**
  * Needle drops of the design's objects.
@@ -1226,7 +1242,15 @@ hotSpots: Array<HotSpot>,
 /**
  * Visible fills narrower than [`EDGE_RUN_FILL`], with their width.
  */
-narrowFills: Array<NarrowFill>, };
+narrowFills: Array<NarrowFill>, 
+/**
+ * Stretchy fabrics only: touching fills sewn towards each other.
+ */
+facingFills: Array<FacingFills>, 
+/**
+ * Stretchy fabrics only: outlines sewn apart from their shape.
+ */
+outlinesApart: Array<OutlineApart>, };
 
 export type ThreadSpec = { 
 /**
