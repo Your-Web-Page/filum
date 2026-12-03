@@ -81,7 +81,7 @@ Where an object is sewn on top of another, the stitching underneath is never see
   - **Textures**: stipple, meander, Hilbert and cross-stitch fills leave fabric showing, so by default they don't hide anything.
   - **Appliqué fabric**: the fabric of an appliqué hides what's under it. Its placement, tack-down and cover stitches are never cut.
   - The colours of one gradient or tartan never hide each other, and a colour blend (or any fill whose rows open up towards one end) never hides what's under it.
-- **What is removed**: fills, always. **Running stitch** cuts lines under a cover too, reaching the overlap under it. **Underlay ▸ Kept** sews the cut fill's whole underlay, so the fabric under the object on top stays steady. **Smallest piece** leaves out leftover pieces too small to be worth a jump and a trim, and doesn't cut holes that small.
+- **What is removed**: fills, always. **Running stitch** cuts lines under a cover too, reaching the overlap under it. **Underlay ▸ Kept** sews the cut fill's whole underlay, so the fabric under the object on top stays steady. **Smallest piece** leaves out pieces the cut leaves too small to be worth a jump and a trim, and doesn't cut holes that small. Only what the cut makes is tidied this way: a narrow tip or a small part of the shape as you drew it always stays, and an object nothing covers keeps every stitch.
 - **Objects** lists every object that loses stitches, most first. Click one to select it, or the tick to let it keep its stitches. Objects set by hand are listed under it.
 
 ![Hidden stitching, with what is left out hatched on the canvas](images/hidden-stitching.webp)

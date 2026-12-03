@@ -136,7 +136,9 @@ pub fn subtract(area: &[Ring], covers: &[Cover], margin: f64, _res: f64) -> Opti
 
 /// `subtract`, without the leftover pieces and holes smaller than
 /// `min_fragment` mm²: a piece that small isn't worth a jump, and a hole that
-/// small isn't worth cutting (the stitches under it stay).
+/// small isn't worth cutting (the stitches under it stay). Only what the
+/// covers made is tidied: a narrow tip, a small piece or a small hole of the
+/// shape as drawn, away from every cover, stays as it is.
 pub fn subtract_min(area: &[Ring], covers: &[Cover], margin: f64, min_fragment: f64) -> Option<Vec<Ring>> {
     crate::prof!("region: subtract_min");
     let a = clip::region(area);
@@ -145,25 +147,35 @@ pub fn subtract_min(area: &[Ring], covers: &[Cover], margin: f64, min_fragment: 
         return None;
     }
     let covered = covers_region(covers);
+    // nothing of it lies under the covers: nothing to cut
+    if clip::area(&clip::intersect(&a, &covered)) < 1e-4 {
+        return None;
+    }
     let margin = margin.max(0.0);
+    // where the cut changes the shape: the covers and a little round them
+    let near = clip::offset(&covered, margin + 2.0 * SLIVER + 0.1);
     let rest = if margin > 0.0 {
         // what shows, without slivers, grown back by the margin under the covers
         let visible = clip::difference(&a, &covered);
         let opened = clip::offset(&clip::offset(&visible, -SLIVER), SLIVER);
         // a sliver along the fill's own outline is the clipping's (an upper
         // object drawn along the same edge), but one between two covers is a
-        // gap in them where this fill shows: it stays, with its margin
+        // gap in them where this fill shows: it stays, with its margin. Away
+        // from the covers a sliver is the shape's own (a pointed tip): it stays
         let slivers = clip::difference(&visible, &opened);
         let kept = if clip::area(&slivers) > 1e-6 {
             let edge = clip::difference(&a, &clip::offset(&a, -(2.0 * SLIVER + 0.05)));
             let between = clip::difference(&slivers, &edge);
             // hairlines of two outlines meeting (rounding) are no gap
             let between = clip::offset(&clip::offset(&between, -HAIRLINE), HAIRLINE);
-            if clip::area(&between) > 1e-6 {
-                clip::union(&opened, &between)
-            } else {
-                opened
+            let own = clip::difference(&slivers, &near);
+            let mut kept = opened;
+            for extra in [between, own] {
+                if clip::area(&extra) > 1e-6 {
+                    kept = clip::union(&kept, &extra);
+                }
             }
+            kept
         } else {
             opened
         };
@@ -176,7 +188,27 @@ pub fn subtract_min(area: &[Ring], covers: &[Cover], margin: f64, min_fragment: 
     }
     let mut rings = clip::rings(&rest);
     if min_fragment > 0.0 {
-        rings.retain(|g| g.len() >= 3 && signed_area(g).abs() >= min_fragment);
+        // a small piece or hole the covers made goes; one of the shape as drawn stays: away
+        // from every cover, or a piece that is most of the drawn part it lies in (a small
+        // shape drawn that small, with a little of it under a cover)
+        // a hole: inside an odd number of the other rings
+        let hole = |g: &Ring, set: &[Ring]| set.iter().filter(|h| !std::ptr::eq(*h, g) && crate::geom::point_in_ring(g[0], h)).count() % 2 == 1;
+        let drawn = clip::rings(&a);
+        let pieces: Vec<&Ring> = drawn.iter().filter(|d| !hole(d, &drawn)).collect();
+        let all = rings.clone();
+        let made = |g: &Ring| {
+            let r = clip::region(std::slice::from_ref(g));
+            if clip::area(&clip::intersect(&r, &near)) <= 1e-6 {
+                return false;
+            }
+            let own = signed_area(g).abs();
+            hole(g, &all)
+                || !pieces.iter().any(|d| {
+                    let whole = signed_area(d).abs();
+                    own >= 0.5 * whole && clip::area(&clip::intersect(&r, &clip::region(std::slice::from_ref(*d)))) > 0.5 * own
+                })
+        };
+        rings.retain(|g| g.len() >= 3 && (signed_area(g).abs() >= min_fragment || !made(g)));
         // nothing left to cut after all
         if !rings.is_empty() && (total - clip::area(&clip::region(&rings))).abs() < 1e-4 {
             return None;
@@ -591,6 +623,27 @@ mod tests {
     fn kept_inside() -> f64 {
         let kept = subtract(&[square(0.0, 0.0, 20.0)], &[Cover::Area(vec![square(5.0, 5.0, 10.0)])], 0.6, 0.1).unwrap();
         rings_area(&kept)
+    }
+
+    #[test]
+    fn only_what_the_cut_makes_is_tidied() {
+        // a fin ray: a square with a long tip that narrows to a point, away from the cover
+        let ray = vec![pt(0.0, 0.0), pt(10.0, 0.0), pt(10.0, 4.0), pt(24.0, 2.05), pt(10.0, 6.0), pt(10.0, 10.0), pt(0.0, 10.0)];
+        let tip = |rings: &[Ring]| rings.iter().flatten().map(|q| q.x).fold(f64::MIN, f64::max);
+        assert!(
+            subtract_min(std::slice::from_ref(&ray), &[Cover::Area(vec![square(30.0, 0.0, 5.0)])], 0.6, 2.0).is_none(),
+            "nothing covered: the shape as it is"
+        );
+        let cut = subtract_min(std::slice::from_ref(&ray), &[Cover::Area(vec![square(-2.0, -2.0, 6.0)])], 0.6, 2.0).expect("a corner covered");
+        assert!(tip(&cut) > 23.9, "the narrow tip stays: {}", tip(&cut));
+        // a small shape drawn that small, a little of it under a cover: it stays
+        let small = subtract_min(&[square(0.0, 0.0, 1.2)], &[Cover::Area(vec![square(1.0, 0.0, 3.0)])], 0.0, 2.0).expect("cut");
+        assert!((rings_area(&small) - 1.2).abs() < 0.05, "{}", rings_area(&small));
+        // a scrap the cut leaves of a big shape still goes: a 1.2 mm corner between two covers
+        let rect = |x0: f64, y0: f64, x1: f64, y1: f64| vec![pt(x0, y0), pt(x1, y0), pt(x1, y1), pt(x0, y1)];
+        let covers = [Cover::Area(vec![rect(-1.0, -1.0, 11.0, 8.8)]), Cover::Area(vec![rect(-1.0, 8.0, 8.8, 11.0)])];
+        let scrap = subtract_min(&[square(0.0, 0.0, 10.0)], &covers, 0.0, 2.0).expect("cut");
+        assert!(scrap.is_empty(), "{scrap:?}");
     }
 
     #[test]

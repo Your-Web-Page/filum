@@ -102,7 +102,7 @@ export function HiddenStitchingSection() {
           </Row>
           <Row
             label="Smallest piece"
-            title="Leftover pieces smaller than this are left out (not worth a jump and a trim), and holes smaller than it aren't cut"
+            title="Pieces the cut leaves smaller than this are left out (not worth a jump and a trim), and holes smaller than it aren't cut. Narrow tips and small parts of the shape as you drew it always stay"
           >
             <Num value={o.minFragment} unit="mm²" step={1} min={0} max={100} digits={1} onChange={(v) => setOptions({ minFragment: v })} />
           </Row>
