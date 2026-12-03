@@ -723,6 +723,8 @@ export interface PlanData {
   quality?: StitchQuality | null;
   /** The places too dense for the fabric (the density map's, engine density.rs). */
   dense?: { hotspots: DensityHotspot[]; limits: FabricLimits | null } | null;
+  /** The shown objects hidden-stitch removal leaves out completely (objects on top hide them), by index. */
+  covered?: number[];
 }
 
 /** Stitch quality read from the plan (crates/core/src/quality.rs). */

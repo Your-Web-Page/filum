@@ -29,6 +29,9 @@ pub struct Engine {
     lines: HashMap<u64, Option<Vec<Vec<Point>>>>,
     /// Whether an object's shape has a part at least so wide (cover width test).
     wide: HashMap<u64, bool>,
+    /// The shown objects the last plan left out completely because what is
+    /// sewn on top hides them (hidden-stitch removal), by index.
+    covered: Vec<u32>,
 }
 
 fn key(json: &str, fabric: Fabric, weight: u32) -> u64 {
@@ -272,6 +275,12 @@ impl Engine {
         }
     }
 
+    /// The shown objects the last plan left out completely because objects
+    /// sewn on top hide them (hidden-stitch removal), by index.
+    pub fn covered(&self) -> &[u32] {
+        &self.covered
+    }
+
     pub fn plan(&mut self, doc: &Document) -> StitchPlan {
         crate::prof!("plan");
         let items = self.plan_items(doc, &HashMap::new());
@@ -300,11 +309,15 @@ impl Engine {
         // millimetre, so small edits upstream keep the cached stitches.
         let mut prev: Option<Point> = None;
         let mut scan = Scan::new(doc);
+        self.covered.clear();
         for i in 0..doc.objects.len() {
             if !doc.objects[i].visible {
                 continue;
             }
-            let Some(obj) = self.stitched_in(doc, i, &mut scan) else { continue };
+            let Some(obj) = self.stitched_in(doc, i, &mut scan) else {
+                self.covered.push(i as u32);
+                continue;
+            };
             // cut by what lies on top: with "keep underlay" the full underlay stays under it
             let keep_under = doc.options.keep_underlay && matches!(obj, Cow::Owned(_)) && matches!(obj.stitch, StitchParams::Fill(_));
             let pinned = obj.start.is_some();

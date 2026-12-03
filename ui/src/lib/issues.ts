@@ -335,7 +335,8 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
         at: c,
       });
     }
-    if (plan && st.type !== "none" && !stitchesOf(index)) {
+    // (an object that objects sewn on top hide completely is left out on purpose: Design ▸ Hidden stitching)
+    if (plan && st.type !== "none" && !stitchesOf(index) && !plan.covered?.includes(index)) {
       add({ level: "warning", title: "Produces no stitches", detail: "The shape may be too small or invalid for this stitch type.", at: c });
     }
     if (st.type === "satin") {

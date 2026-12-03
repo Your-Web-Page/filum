@@ -62,7 +62,6 @@ import { describeConnection, hasTie, linkChoiceOf, tiesOf, tiesPatch, withTie, t
 import { computeIssues, linkIssueId, type Issue } from "../lib/issues";
 import { focus } from "../lib/focus";
 import { sewingById, type ObjectSewing } from "../lib/planPerObject";
-import { coveredIds, hiddenOptions, useHiddenReport } from "../lib/hiddenStitching";
 import { mod, type MenuItem } from "./menuModel";
 import { objectBounds, pathsToPath2D, satinOutline } from "../lib/geometry";
 import { planOf, useStore } from "../store";
@@ -183,8 +182,8 @@ interface RowSewing {
   issue?: Issue;
   /** Sewing details only: the stitches (undefined until planned) and what the plan does after it. */
   stitches?: number;
-  /** No stitches because objects sewn on top cover it all (hidden stitching); null while that is worked out. */
-  covered?: boolean | null;
+  /** No stitches because objects sewn on top cover it all (hidden stitching). */
+  covered?: boolean;
   conn?: Connection;
 }
 
@@ -233,7 +232,7 @@ function LinkMark({ sew, detailed, ctl }: { sew: RowSewing; detailed: boolean; c
 /** What a row's stitch count says, and why when it sews none. */
 function stitchCount({ name, stitches, covered }: RowSewing, hidden: boolean): { label: string; title: string } {
   if (hidden) return { label: "Hidden", title: `${name} is hidden, so it isn't stitched` };
-  if (stitches === undefined || (stitches === 0 && covered === null)) return { label: "…", title: "Counting stitches…" };
+  if (stitches === undefined) return { label: "…", title: "Counting stitches…" };
   if (stitches === 0 && covered)
     return {
       label: "Hidden under others",
@@ -962,11 +961,6 @@ function useRowSewing(detailed: boolean): (r: ObjectRow) => RowSewing {
   const byId = useMemo(() => (!detailed ? null : exact ? (known.current = sewingById(doc, exact)) : known.current), [detailed, doc, exact]);
   // the same issues the Issues tab lists
   const issues = useMemo(() => new Map(computeIssues(doc, plan).flatMap((i) => (i.id === linkIssueId(i.objId) ? [[i.objId, i] as const] : []))), [doc, plan]);
-  // a shown object without stitches: the hidden-stitching report tells whether objects on top cover it
-  const empty = useMemo(() => !!byId && doc.objects.some((o) => o.visible && byId.get(o.id)?.stitches === 0), [byId, doc.objects]);
-  const removal = hiddenOptions(doc.options).removeOverlaps;
-  const report = useHiddenReport(empty);
-  const covered = useMemo(() => (report?.doc === doc ? coveredIds(report) : null), [report, doc]);
   const index = useMemo(() => new Map(doc.objects.map((o, i) => [o.id, i])), [doc.objects]);
   const cache = useRef(new Map<string, RowSewing>());
   if (cache.current.size > 2 * doc.objects.length + 100) cache.current.clear();
@@ -987,7 +981,7 @@ function useRowSewing(detailed: boolean): (r: ObjectRow) => RowSewing {
       tieOut: allSome(objs.map((o) => hasTie(tiesOf(o), "end"))),
       issue: issues.get(last.id),
       stitches,
-      covered: stitches === 0 && removal ? (covered ? r.ids.every((id) => covered.has(id)) : null) : false,
+      covered: stitches === 0 && !!byId && r.ids.every((id) => byId.get(id)?.covered),
       conn: byId?.get(last.id)?.after,
     };
     const prev = cache.current.get(r.key);

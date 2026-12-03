@@ -21,6 +21,8 @@ export function stitchesPerObject(plan: Pick<PlanData, "flags" | "objects">): Ui
 
 export interface ObjectSewing {
   stitches: number;
+  /** Left out completely: objects sewn on top hide it (Design ▸ Hidden stitching). */
+  covered: boolean;
   /** How the needle goes on to the next object (none after the last one sewn). */
   after?: Connection;
 }
@@ -29,5 +31,6 @@ export interface ObjectSewing {
 export function sewingById(doc: Pick<StitchDocument, "objects">, plan: PlanData): Map<string, ObjectSewing> {
   const n = stitchesPerObject(plan);
   const after = new Map((plan.links ?? []).map((c) => [c.from, c]));
-  return new Map(doc.objects.map((o, i) => [o.id, { stitches: n[i] ?? 0, after: after.get(i) }]));
+  const covered = new Set(plan.covered);
+  return new Map(doc.objects.map((o, i) => [o.id, { stitches: n[i] ?? 0, covered: covered.has(i), after: after.get(i) }]));
 }

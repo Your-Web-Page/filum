@@ -51,11 +51,11 @@ impl StitchEngine {
 
     /// Generate the stitch plan. Returns
     /// `{ coords: Float32Array(x,y,...), flags: Uint8Array, objects: Uint32Array, meta: string(JSON) }`
-    /// where meta = `{ threads, stats, basting, links, quality, dense }`.
+    /// where meta = `{ threads, stats, basting, links, quality, dense, covered }`.
     pub fn plan(&mut self, doc_json: &str) -> Result<JsValue, JsValue> {
         let doc = parse_doc(doc_json)?;
         let plan = self.engine.plan(&doc);
-        Ok(plan_js(&plan, &doc, true))
+        Ok(plan_js(&plan, &doc, true, self.engine.covered()))
     }
 
     /// The plan as it goes into a file (repeats, frame out on stops), in the
@@ -65,7 +65,7 @@ impl StitchEngine {
         let doc = parse_doc(doc_json)?;
         let opts: io::ExportOptions = opts(opts_json)?;
         let plan = io::export_plan(&doc, &mut self.engine, &opts);
-        Ok(plan_js(&plan, &doc, false))
+        Ok(plan_js(&plan, &doc, false, &[]))
     }
 
     /// The density of the design on its fabric (`density::density_field`):
@@ -166,10 +166,11 @@ impl StitchEngine {
 }
 
 /// A stitch plan as `{ coords: Float32Array(x,y,...), flags: Uint8Array, objects: Uint32Array, meta: string(JSON) }`
-/// where meta = `{ threads, stats, basting, links, quality, dense }`;
+/// where meta = `{ threads, stats, basting, links, quality, dense, covered }`;
 /// `dense` (with `density`): the places too dense for the fabric, as the
-/// density map finds them (`{ hotspots, limits }`, for Issues).
-fn plan_js(plan: &filum_core::StitchPlan, doc: &Document, density: bool) -> JsValue {
+/// density map finds them (`{ hotspots, limits }`, for Issues); `covered`:
+/// the objects hidden-stitch removal left out completely.
+fn plan_js(plan: &filum_core::StitchPlan, doc: &Document, density: bool, covered: &[u32]) -> JsValue {
     let n = plan.stitches.len();
     let mut coords = Vec::with_capacity(n * 2);
     let mut fl = Vec::with_capacity(n);
@@ -187,7 +188,7 @@ fn plan_js(plan: &filum_core::StitchPlan, doc: &Document, density: bool) -> JsVa
         let f = filum_core::density::density_field(doc, plan, &Default::default());
         serde_json::json!({ "hotspots": f.hotspots, "limits": f.limits })
     });
-    let meta = serde_json::json!({ "threads": plan.threads, "stats": stats, "basting": plan.basting, "links": plan.links, "quality": quality, "dense": dense });
+    let meta = serde_json::json!({ "threads": plan.threads, "stats": stats, "basting": plan.basting, "links": plan.links, "quality": quality, "dense": dense, "covered": covered });
     let o = Object::new();
     set(&o, "coords", &Float32Array::from(&coords[..]).into());
     set(&o, "flags", &Uint8Array::from(&fl[..]).into());
