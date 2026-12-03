@@ -1359,10 +1359,6 @@ fn merge_short_pieces(lab: &mut [usize], min: usize) {
     }
 }
 
-/// The longest travel that may lie on top of sewn lines (mm): what a
-/// connecting stitch between objects may show (see `assemble`).
-const ON_TOP_MAX: f64 = 2.0;
-
 /// Sew order of streamlines, with Ink/Stitch's travel rule: travel never
 /// crosses a line already sewn (see `super::travel`). From where a line ends
 /// the next line is the one reached by the shortest travel: a short hop
@@ -1468,15 +1464,15 @@ fn order_lines(
             }
         }
         // no route left (a pocket walled in by sewn lines): travel straight
-        // where that crosses nothing sewn; across sewn lines only as far as a
-        // connecting stitch may show (it lies on top of them), else a jump
-        // (Ink/Stitch travels straight up to any length here)
+        // where that crosses nothing sewn, else a jump, trimmed where it shows
+        // (a travel across sewn lines lies on top of them; Ink/Stitch travels
+        // straight up to any length here)
         if pick.is_none() && !out.is_empty() {
             let e = end_of(&ends[0]);
             pick = travel_path(rings, pos, e)
                 .filter(|p| {
                     let len = polyline_length(p);
-                    len <= 10.0 && allowed(p) && (len <= ON_TOP_MAX || p.windows(2).all(|w| !graph.crosses_sewn(w[0], w[1])))
+                    len <= 10.0 && allowed(p) && p.windows(2).all(|w| !graph.crosses_sewn(w[0], w[1]))
                 })
                 .map(|p| (0, p));
         }

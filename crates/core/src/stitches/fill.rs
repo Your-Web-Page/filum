@@ -2931,8 +2931,8 @@ mod travel_tests {
         for method in [FillMethod::Tatami, FillMethod::Flow, FillMethod::Curved] {
             let p = FillParams { method, row_spacing: 0.4, underlay: false, angle: 30.0, ..Default::default() };
             let runs = fill(&shape, &p, 0.0, 1.0, false, 1.0, None, None);
-            // a pocket walled in by sewn lines is left by a straight travel of
-            // at most 2 mm on top of them, else a jump (Ink/Stitch: any length)
+            // a pocket walled in by sewn lines is left by a jump, never by a
+            // travel on top of them (Ink/Stitch: a straight travel of any length)
             assert_eq!(crossings(&runs, &rings), 0, "{method:?}: crossings");
             assert!(runs.len() <= 2, "{method:?}: {} runs", runs.len());
         }

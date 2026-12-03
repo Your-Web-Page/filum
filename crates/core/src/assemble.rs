@@ -675,12 +675,12 @@ fn basting_runs(doc: &Document, items: &[(usize, Vec<Run>)]) -> Vec<Run> {
         .collect()
 }
 
-/// A connecting stitch between two objects (a gap up to the trim distance,
-/// sewn through) is trimmed instead when it stays visible over this length:
-/// commercial auto-trim cuts from 2 mm (Ink/Stitch sews up to 3 mm).
-const VISIBLE_CONNECTION: f64 = 2.0;
 /// Visible: a stretch longer than this that nothing sewn later lies within
-/// `COVERED_WITHIN` of.
+/// `COVERED_WITHIN` of. A connecting stitch (a gap up to the trim distance)
+/// that shows is trimmed, however short: the result comes first (Ink/Stitch
+/// sews up to 3 mm through, commercial auto-trim cuts from 2 mm). A shorter
+/// stretch is not a thread of its own but part of the stitching, where a
+/// trim's locks would only leave a knot.
 const VISIBLE_STRETCH: f64 = 1.0;
 const COVERED_WITHIN: f64 = 0.45;
 /// A connection sewn through by hand (`ObjectLink::Join`) is sewn in running
@@ -907,9 +907,10 @@ impl Builder<'_> {
                         (ConnectionKind::Jump, true)
                     }
                     (false, None) => {
-                        // a short connection to the next object is sewn through, unless
-                        // it would show: nothing sewn later covers it
-                        let shows = gap > VISIBLE_CONNECTION && o != self.last_obj && o != u32::MAX && !self.last_min_jump_set;
+                        // a short connection (to the next object, or within one: the next stroke of
+                        // a line, the next part of a fill) is sewn through, unless it would show:
+                        // nothing sewn later covers it. An object's own minimum jump wins
+                        let shows = o != u32::MAX && !self.last_min_jump_set;
                         // a longer gap that what is sewn later covers all along: travel under it
                         // (branching; not in Ink/Stitch, which trims there)
                         let hidden = gap > self.last_min_jump
@@ -1745,12 +1746,14 @@ mod trim_tests {
     }
 
     #[test]
-    fn a_visible_connection_over_2_mm_is_trimmed() {
-        // 2.5 mm across bare fabric to the next object: cut
-        let open = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(22.5, 0.0), (40.0, 0.0)])]);
-        assert_eq!(trims(&open), 2, "a trim between the lines, and the end");
-        // 1.5 mm: sewn through
-        let short = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(21.5, 0.0), (40.0, 0.0)])]);
+    fn a_visible_connection_is_trimmed_however_short() {
+        // 2.5 mm and 1.5 mm across bare fabric to the next object: cut
+        for gap in [2.5, 1.5] {
+            let open = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(20.0 + gap, 0.0), (40.0, 0.0)])]);
+            assert_eq!(trims(&open), 2, "{gap} mm: a trim between the lines, and the end");
+        }
+        // 0.8 mm: no thread of its own, part of the line (a trim's locks would knot it)
+        let short = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(20.8, 0.0), (40.0, 0.0)])]);
         assert_eq!(trims(&short), 1);
         // 2.5 mm, but the next line runs back over it: hidden, sewn through
         let covered = plan(vec![line("1", "a", &[(0.0, 0.0), (20.0, 0.0)]), line("2", "a", &[(22.5, 0.0), (15.0, 0.0), (15.0, 10.0)])]);
@@ -1760,6 +1763,21 @@ mod trim_tests {
         first.min_jump = Some(3.0);
         let set = plan(vec![first, line("2", "a", &[(22.5, 0.0), (40.0, 0.0)])]);
         assert_eq!(trims(&set), 1);
+    }
+
+    #[test]
+    fn a_visible_gap_between_the_strokes_of_one_line_is_trimmed() {
+        // two whiskers drawn as one object: the 2.3 mm from the tip of one to the next shows
+        let mut whiskers = line("w", "a", &[(46.15, 76.1), (41.06, 76.06)]);
+        whiskers.paths.push(SubPath::polyline(&[pt(42.63, 74.32), pt(45.9, 75.13)], false));
+        assert_eq!(trims(&plan(vec![whiskers.clone()])), 2, "a trim between the strokes, and the end");
+        // 0.8 mm apart: sewn through
+        let mut close = line("c", "a", &[(0.0, 0.0), (20.0, 0.0)]);
+        close.paths.push(SubPath::polyline(&[pt(20.8, 0.0), pt(40.0, 0.0)], false));
+        assert_eq!(trims(&plan(vec![close])), 1);
+        // the object's own minimum jump wins
+        whiskers.min_jump = Some(3.0);
+        assert_eq!(trims(&plan(vec![whiskers])), 1);
     }
     /// Every command record (trim, stop, colour change, end) sits where the needle is.
     fn commands_at_the_needle(p: &StitchPlan) {

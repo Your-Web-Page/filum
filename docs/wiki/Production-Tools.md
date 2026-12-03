@@ -33,10 +33,10 @@ The **Design** tab's *Machine* section has presets for Baby Lock, Bernina, Broth
 
 Filum follows the usual machine-embroidery conventions:
 - **Gaps longer than *Trim jumps over*** (3 mm to start) are tied off, trimmed, jumped and tied in again, in that order. You can change the length for the whole design, or for a single object under its stitch options. With **Hide travel** on (see [Stitch processing](#stitch-processing)), a gap of up to 12 mm that later stitching covers all along is sewn across underneath instead.
-- **A shorter gap to the next object** is sewn straight across, because a cut that short isn't worth a trim. The exception is a connecting stitch longer than 2 mm that nothing sewn later covers: that one would lie across the fabric, so it's trimmed as well.
+- **A shorter gap** is sewn straight across only when later stitching covers it. A connecting thread that would show is always trimmed, however short it is. That goes for the gap to the next object and for gaps inside one object, such as between two whiskers drawn as one object or between the parts of a fill. Only a gap under 1 mm is sewn through, because it's no thread of its own: it lies within the stitching, and a trim's lock stitches would only leave a knot there. To sew a gap through anyway, raise the object's **Min. jump** above it, or choose **Sew** after the object.
 - **A colour change** is tied off but not trimmed first: the machine cuts the thread itself when it changes colour.
 - **Stops** (appliqué steps) and the end of the design are tied off and trimmed.
-- **Inside a fill**, travel runs under stitching still to come or along sewn rows. Where a part is walled in by rows already sewn, a straight travel may cross them for at most 2 mm; anything longer is trimmed rather than left on top of the finished rows.
+- **Inside a fill**, travel runs under stitching still to come or along sewn rows. Where a part is walled in by rows already sewn, the thread is trimmed rather than left on top of the finished rows.
 
 ### Choosing it yourself: Trim, Jump or Sew
 
