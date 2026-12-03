@@ -81,6 +81,20 @@ const two = routeRunning(
 );
 check(two.length === 2 && two[0][0][0] > 49, "two parts: two paths, the nearer first");
 
+// an end: the walk ends at the line end nearest it, the part nearest it sewn last
+const tail = (p: Vec2[][]) => p[p.length - 1][p[p.length - 1].length - 1];
+const ended = routeRunning(plus, { start: [-10, 0], end: [0, 10] });
+check(Math.hypot(ended[0][0][0] + 10, ended[0][0][1]) < 0.01 && Math.hypot(tail(ended)[0], tail(ended)[1] - 10) < 0.01, "plus: from the start to the end");
+check(Math.abs(len(ended[0]) - 60) < 0.5, `plus with an end: no more travel (${len(ended[0]).toFixed(1)})`);
+// three parts in a row: nearest first would sew the middle one second, the end keeps it for last
+const seg = (x: number): Vec2[] => [
+  [x, 0],
+  [x + 5, 0],
+];
+const three = routeRunning([seg(0), seg(50), seg(20)], { start: [-1, 0], end: [19, 0] });
+check(three.length === 3 && three[1][0][0] >= 50 && tail(three)[0] === 20, "three parts: the one by the end last, ending at the end");
+check(routeRunning([seg(0), seg(50), seg(20)], { start: [-1, 0] })[1][0][0] === 20, "three parts without an end: nearest first");
+
 // redwork: the plus sign out and back — 80 mm, ending where it began
 const red = routeRunning(plus, { redwork: true });
 check(red.length === 1 && Math.abs(len(red[0]) - 80) < 0.5, `redwork: every line twice (${len(red[0]).toFixed(1)})`);

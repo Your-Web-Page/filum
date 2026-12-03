@@ -8,7 +8,7 @@
 // make clones the same way.
 
 import type { DesignObject, StitchDocument } from "../types";
-import { mulMat, transformObject, translateMat, uid, type Mat } from "./geometry";
+import { applyMat, mulMat, transformObject, translateMat, uid, type Mat } from "./geometry";
 import { layerSetOf, plainGroupOf, plainLayerStitch } from "./fillLayers";
 import { isFixedMember } from "./layerRows";
 
@@ -110,15 +110,14 @@ export function makeClone(o: DesignObject, offset = 5): DesignObject {
     id: uid(),
     name: `${o.name.replace(/ clone( \d+)?$/, "")} clone`,
     clone: link,
-    start: undefined,
-    end: undefined,
     text: undefined,
     group: undefined,
   };
-  if (!o.clone) return { ...base, ...derive(o, link) };
+  // its start and end pins are the original's, moved with it (its own from then on: the clone may sew elsewhere in the order)
+  if (!o.clone) return { ...base, ...derive(o, link), start: o.start && applyMat(link.m, o.start), end: o.end && applyMat(link.m, o.end) };
   // the original isn't at hand: the clone's shape moved on (the store derives it again from the original)
   const t = transformObject({ ...o, clone: undefined }, translateMat(offset, offset));
-  return { ...base, paths: t.paths, stitch: t.stitch };
+  return { ...base, paths: t.paths, stitch: t.stitch, start: t.start, end: t.end };
 }
 
 /**

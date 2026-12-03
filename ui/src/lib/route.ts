@@ -40,6 +40,8 @@ export interface RouteOptions {
   snap?: number;
   /** Where to begin (the first part starts at its node nearest to it). */
   start?: Vec2;
+  /** Where to end: the part nearest to it is sewn last, and ends at its line end nearest to it when the walk can end there. */
+  end?: Vec2;
   /** Redwork (Ink/Stitch): every line exactly twice — out and back — so
    *  each part is one closed walk ending where it began, with no jumps inside. */
   redwork?: boolean;
@@ -177,10 +179,17 @@ export function routeRunning(lines: Vec2[][], opts: RouteOptions = {}): Vec2[][]
   const out: Vec2[][] = [];
   const done = new Array(nparts).fill(false);
   let pos = opts.start ?? polys[0][0];
+  const nearest = (p: Vec2, ok: (i: number) => boolean) => {
+    let best = -1;
+    for (let i = 0; i < nodes.length; i++) if (part[i] >= 0 && ok(i) && (best < 0 || d2(nodes[i], p) < d2(nodes[best], p))) best = i;
+    return best;
+  };
+  // with an end: the part nearest to it is left for last (unless the walk begins there)
+  const endPart = opts.end ? (part[nearest(opts.end, () => true)] ?? -1) : -1;
+  const last = endPart >= 0 && endPart !== part[nearest(pos, () => true)] ? endPart : -1;
   for (let n = 0; n < nparts; n++) {
     // the nearest part next, entered at its node nearest to where we are
-    let bestNode = -1;
-    for (let i = 0; i < nodes.length; i++) if (part[i] >= 0 && !done[part[i]] && (bestNode < 0 || d2(nodes[i], pos) < d2(nodes[bestNode], pos))) bestNode = i;
+    const bestNode = nearest(pos, (i) => !done[part[i]] && (part[i] !== last || n === nparts - 1));
     if (bestNode < 0) break;
     const pid = part[bestNode];
     done[pid] = true;
@@ -198,9 +207,10 @@ export function routeRunning(lines: Vec2[][], opts: RouteOptions = {}): Vec2[][]
     const extra: number[] = [];
     let endNode: number | null = null;
     if (odd.length % 2 === 1) {
-      // the other end of the open walk: the odd node farthest along
-      const { dist: dd } = dijkstra(startNode);
-      endNode = odd.reduce((a, b) => (dd[a] >= dd[b] ? a : b));
+      // the other end of the open walk: the odd node nearest the end, in the part ending there, else the farthest along
+      const end = pid === endPart ? opts.end : undefined;
+      const dd = end ? null : dijkstra(startNode).dist;
+      endNode = odd.reduce((a, b) => ((dd ? dd[a] >= dd[b] : d2(nodes[a], end!) <= d2(nodes[b], end!)) ? a : b));
       odd = odd.filter((v) => v !== endNode);
     }
     while (odd.length >= 2) {

@@ -23,7 +23,8 @@ export function routableSelection(): DesignObject[] {
  * Route the selected running-stitch lines: the lines of one thread and stitch
  * settings into one object, placed where the first of them was, in their
  * thread and settings (lines of other threads or settings are routed apart,
- * so each keeps its style); lines sewn twice where the route travels.
+ * so each keeps its style); lines sewn twice where the route travels. A
+ * start or end pin on the lines is where the route begins or ends.
  */
 export function autoRouteSelection(redwork = false): string | null {
   const s = useStore.getState();
@@ -38,9 +39,12 @@ export function autoRouteSelection(redwork = false): string | null {
   const routes: { first: string; members: string[]; obj: DesignObject; lines: number; parts: number }[] = [];
   for (const set of sets.values()) {
     const lines = set.flatMap((o) => o.paths.map((sp) => flattenSubPath(sp, 0.1)));
-    const paths = routeRunning(lines, { start: set[0].start ?? lines[0]?.[0], redwork });
+    // the lines' start and end pins: where the route begins and ends
+    const [start, end] = [set.find((o) => o.start)?.start, set.findLast((o) => o.end)?.end];
+    const paths = routeRunning(lines, { start: start ?? lines[0]?.[0], end, redwork });
     if (!paths.length) continue;
     const first = set[0];
+    const [head, tail] = [paths[0][0], paths[paths.length - 1][paths[paths.length - 1].length - 1]];
     routes.push({
       first: first.id,
       members: set.map((o) => o.id),
@@ -53,8 +57,9 @@ export function autoRouteSelection(redwork = false): string | null {
         // its doubled stretches are meant (the overlap check leaves them alone)
         routed: true,
         paths: paths.map((pts) => ({ closed: false, nodes: pts.map((p) => ({ p })) })),
-        start: undefined,
-        end: undefined,
+        // pinned where it begins and ends, when the lines were
+        start: start && head,
+        end: end && tail,
       },
     });
   }
@@ -171,7 +176,8 @@ export function autoRouteSatins(): string | null {
   const sel = s.doc.objects.filter((o) => s.selection.includes(o.id) && (o.stitch.type === "satin" || (o.stitch.type === "running" && !o.stitch.ripple)));
   if (!sel.some((o) => o.stitch.type === "satin")) return "Select one or more satin columns to route";
   const opts = autoSatinOptions();
-  const routed = autoSatin(sel, { ...opts, start: sel[0].start, end: sel[sel.length - 1].end });
+  // a start or end pin on any of them: where the route begins or ends
+  const routed = autoSatin(sel, { ...opts, start: sel.find((o) => o.start)?.start, end: sel.findLast((o) => o.end)?.end });
   if (!routed?.length) return "Nothing to route — the selected satin columns could not be connected";
   const ids = new Set(sel.map((o) => o.id));
   const at = s.doc.objects.findIndex((o) => ids.has(o.id));

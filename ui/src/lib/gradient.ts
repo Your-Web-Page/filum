@@ -22,6 +22,7 @@ import { gradientLayers, gradientRefusal, plainGroupOf, removeGradientDoc } from
 import { defaultFill, normAngle, objectBounds, uid, unionBoxes, type Box } from "./geometry";
 import { withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
+import { layerPins } from "./pins";
 import { cross, segmentDist } from "./vec";
 
 export { gradientLayers, gradientRefusal, repairGradients, reverseStops } from "./fillLayers";
@@ -146,8 +147,7 @@ export function makeGradient(objId: string, from: Vec2, to: Vec2, opts: Partial<
     thread,
     paths,
     group,
-    start: layer === 0 ? o.start : undefined,
-    end: undefined,
+    ...layerPins([o], layer, threads.length),
     stitch: { type: "fill", ...fill, angle, endRowSpacing: 0, gradient: { ...base, layer } },
   }));
   s.commit((d) => {
@@ -228,8 +228,7 @@ export function setStops(group: string, stops: StopEdit[], live = false, extra: 
         ...(layers[i] ? {} : { visible: true, locked: false }),
         name: `${first.name.replace(/ · colour \d+$/, "")} · colour ${i + 1}`,
         thread: st.thread,
-        start: i === 0 ? first.start : undefined,
-        end: undefined,
+        ...layerPins(layers, i, stops.length),
         group: first.group ?? group,
         stitch: { ...(src.stitch as GradientFill), type: "fill", gradient: { ...g0, ...extra, stops: gs, layer: i } },
       } as DesignObject;

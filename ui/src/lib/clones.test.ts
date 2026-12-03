@@ -22,6 +22,9 @@ const doc = (objects: DesignObject[]) => ({ objects }) as unknown as StitchDocum
 
 const c = makeClone(sq);
 ok(c.clone?.of === "a" && c.paths[0].nodes[0].p[0] === 5, "a clone sits 5 mm off its original");
+const pinned = makeClone({ ...sq, start: [0, 5], end: [10, 5] });
+ok(pinned.start?.join() === "5,10" && pinned.end?.join() === "15,10", "a clone begins and ends where its original does, moved with it");
+ok(makeClone(pinned).start?.join() === "10,15", "a clone of a clone too");
 
 // the original changes: the clone follows
 const bigger = { ...sq, paths: [{ ...sq.paths[0], nodes: sq.paths[0].nodes.map((n) => ({ p: [n.p[0] * 2, n.p[1] * 2] as [number, number] })) }] };

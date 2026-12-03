@@ -191,6 +191,14 @@ function withRecord(o: DesignObject, keys: string[]): DesignObject {
   return keys.length ? { ...rest, handEdited: rec } : rest;
 }
 
+/** `o` given default `values` (the Ink/Stitch defaults button): those settings are no longer set by hand, so a preset may change them again. */
+export function withDefaults(o: DesignObject, values: Record<string, unknown>): DesignObject {
+  return withRecord(
+    { ...o, stitch: { ...o.stitch, ...values } as StitchParams },
+    handEditedKeys(o).filter((k) => !(k in values)),
+  );
+}
+
 /** The settings `o` holds as set by hand: recorded, and still the value set. */
 export function handEditedKeys(o: DesignObject): string[] {
   const st = o.stitch as unknown as Values;

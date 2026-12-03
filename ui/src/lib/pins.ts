@@ -118,3 +118,22 @@ export function followPins(next: StitchDocument, prev: StitchDocument): StitchDo
   });
   return objects ? { ...next, objects } : next;
 }
+
+/**
+ * The pins of layer `i` of `count` when a set of colour layers (a gradient,
+ * a tartan) is made or remade from `layers` (one object: the shape it is
+ * made from). The set begins at the first layer's start and ends at its last
+ * layer's end, so the set's end moves to whichever layer is last now; a
+ * layer kept keeps its own pins, a new one has none.
+ */
+export function layerPins(layers: Pick<DesignObject, "start" | "end">[], i: number, count: number): Pick<DesignObject, "start" | "end"> {
+  const last = layers.length - 1;
+  const own = i < last ? layers[i]?.end : undefined;
+  return { start: layers[i]?.start, end: i === count - 1 ? (layers[last]?.end ?? own) : own };
+}
+
+/** The pins of the one object a set of colour layers goes back to: the first layer's start, the set's end. */
+export const setPins = (layers: Pick<DesignObject, "start" | "end">[]): Pick<DesignObject, "start" | "end"> => ({
+  start: layers[0]?.start,
+  end: layers[layers.length - 1]?.end ?? layers[0]?.end,
+});

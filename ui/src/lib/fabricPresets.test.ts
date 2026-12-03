@@ -14,6 +14,7 @@ import {
   presetUpdates,
   presetValues,
   resetHandEdits,
+  withDefaults,
 } from "./fabricPresets";
 
 let failed = 0;
@@ -124,6 +125,12 @@ check(near(st(one, "s").pullComp, 1) && handEditedKeys(obOf(one, "s")).join() ==
 const both = resetHandEdits(kept, ["s"], {});
 check(st(both, "s").centerWalk === false && obOf(both, "s").handEdited === undefined, "a reset of the object: all back to the preset");
 check(resetHandEdits(kept, ["s2"], {}) === kept, "an object without hand edits: nothing to reset");
+// the Ink/Stitch defaults button: its values aren't set by hand, a preset may change them again
+const inked = withDefaults(obOf(kept, "s"), { pullComp: INK_SATIN.pullComp, contourUnderlay: false });
+check(
+  near((inked.stitch as unknown as Record<string, number>).pullComp, INK_SATIN.pullComp) && handEditedKeys(inked).join() === "centerWalk",
+  "defaults: put on and no longer by hand; the other hand edit stays",
+);
 // a value changed otherwise (a new stitch type, a style) is no longer by hand
 const restyled = { ...obOf(kept, "s"), stitch: { ...obOf(kept, "s").stitch, pullComp: 0.2 } as StitchParams };
 check(handEditedKeys(restyled).join() === "centerWalk", "a value changed since is no longer by hand");

@@ -15,6 +15,7 @@ import { FLAG } from "../types";
 import { useEditTargets } from "./editTargets";
 import { mapObjects } from "../lib/docEdit";
 import { planBounds } from "../lib/planBounds";
+import { withDefaults } from "../lib/fabricPresets";
 
 type St = StitchParams;
 
@@ -661,7 +662,7 @@ export function StitchDefaults({ o }: { o: DesignObject }) {
         <button
           className={on ? "on" : ""}
           title={on ? "Using Ink/Stitch's default stitch settings" : `Reset to Ink/Stitch's default stitch settings\nChanges: ${changes.join(", ")}`}
-          onClick={() => useStore.getState().updateStitch(targets, values)}
+          onClick={() => useStore.getState().commit((d) => mapObjects(d, targets, (x) => withDefaults(x, values)))}
         >
           {on && <Check size={11} />}
           Ink/Stitch

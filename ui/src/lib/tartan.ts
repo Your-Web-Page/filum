@@ -7,6 +7,7 @@ import type { DesignObject, StitchDocument, TartanParams } from "../types";
 import { defaultFill, uid } from "./geometry";
 import { parentOf, withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
+import { layerPins, setPins } from "./pins";
 
 export interface TartanStripe {
   color: string;
@@ -246,8 +247,7 @@ export function syncTartan(doc: StitchDocument, group: string, params: Omit<Tart
       paths: base.paths,
       thread: threadFor(color),
       group: base.group ?? group,
-      start: layer === 0 ? base.start : undefined,
-      end: undefined,
+      ...layerPins(layers, layer, colors.length),
       stitch: { ...(base.stitch as Extract<DesignObject["stitch"], { type: "fill" }>), tartan: { ...params, layer, group } },
     };
   });
@@ -290,6 +290,7 @@ export function removeTartan(doc: StitchDocument, group: string): StitchDocument
         o.id === layers[0].id && o.stitch.type === "fill"
           ? {
               ...o,
+              ...setPins(layers),
               group: o.group === group ? around : o.group,
               name: o.name.replace(/ · colour \d+$/, ""),
               stitch: { ...o.stitch, method: "tatami", tartan: undefined },

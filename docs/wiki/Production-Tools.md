@@ -114,7 +114,7 @@ The arrow beside **Optimise** opens what it may change. Every step can be switch
 - **Centre out**: the middle of the design first, then outwards, so the fabric is pushed towards the edges instead of bunching up; on caps also from the bottom up, brim first. It's on by default on caps and on fabrics that stretch (knit, piqué, fleece, towel).
 - **Outlines with their shape**: sews each outline (a running stitch or satin that goes round a fill) right after its fill, before the fabric can shift, so the outline lands on the edge. It costs colour changes, so it's on by default only on fabrics that stretch (knit, piqué, fleece, towel, organza).
 - **3D foam last**: moves satins over 3D foam as late as the stacking allows, because anything sewn after the foam flattens it.
-- **End points**: each object ends on the side towards the next one in its thread, when that saves more than 1 mm of travel.
+- **End points**: each object ends on the side towards the next one in its thread, when that saves more than 1 mm of travel. On a stretchy fabric, a fill with both its start and end set keeps them, because they decide which way its rows push the fabric.
 - **Reset moved connections**: a **Sew** or **Jump** you chose by hand goes back to **Automatic** when the object sewn next changes, so a connection doesn't stretch to an object it wasn't meant for. A **Trim** stays.
 - **Move locked objects**: off by default, so locked objects keep their place in the sewing order and the objects before and after them are optimised separately.
 - **Only the selection**: only the selected objects move, among their neighbours in the sewing order.

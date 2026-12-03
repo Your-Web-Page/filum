@@ -175,7 +175,7 @@ impl LineStitch<'_> {
 /// * Sewn there and back (an even number of passes): the line is a loop,
 ///   begun (and ended) at the pin with no travel at all.
 /// * A closed loop with S and E: travel the shorter way from S to E, then
-///   the whole loop from E round to E, the same way.
+///   the whole loop from E round to E, the way it is drawn.
 ///
 /// Travel goes in the line's own needle holes (running, triple) or in short
 /// running stitches along its middle (zig-zag, stem), flagged as travel.
@@ -208,25 +208,28 @@ fn line_between(pts: &[Point], closed: bool, start: Option<Point>, pinned: bool,
         if s_off > reach || e_off > reach || e_at.min(total - e_at) <= PIN_AT_END {
             return None;
         }
-        // the shorter way round from S to E
-        let (lp, cum, de) = if e_at <= total / 2.0 {
-            (lp, cum, e_at)
-        } else {
-            let r: Vec<Point> = lp.into_iter().rev().collect();
-            let c = cumulative_lengths(&r);
-            (r, c, total - e_at)
-        };
-        let (to_e, from_e) = (stretch(&lp, &cum, 0.0, de), stretch(&lp, &cum, de, total));
+        // the loop as drawn: from E on round to S, then from S to E
+        let (back, on) = (stretch(&lp, &cum, e_at, total), stretch(&lp, &cum, 0.0, e_at));
+        // the travel goes the shorter way from S to E: the second stretch, or the first one backwards
+        let along = e_at <= total / 2.0;
+        let to_e: Vec<Point> = if along { on.clone() } else { back.iter().rev().copied().collect() };
         let (line, holes) = match how.travel {
             None => {
                 let h = sew(&to_e);
-                let mut line = sew(&from_e);
-                line.extend(h.iter().skip(1));
+                let line = if along {
+                    let mut l = sew(&back);
+                    l.extend(h.iter().skip(1));
+                    l
+                } else {
+                    let mut l: Vec<Point> = h.iter().rev().copied().collect();
+                    l.extend(sew(&on).into_iter().skip(1));
+                    l
+                };
                 (line, Some(h))
             }
             Some(_) => {
-                let mut l = from_e;
-                l.extend(to_e.iter().skip(1));
+                let mut l = back;
+                l.extend(on.iter().skip(1));
                 ((how.sew)(&l, true), None)
             }
         };
@@ -794,6 +797,9 @@ mod tests {
             let travel: Vec<Point> = run.iter().filter(|x| x.1 & crate::plan::flags::TRAVEL != 0).map(|x| x.0).collect();
             assert!(travel.iter().all(|q| q.y <= 10.0 + 1e-9 && q.x >= 10.0 - 1e-9), "{name}: {travel:?}");
             assert!(zig.is_some() || travel_in_holes(run), "{name}");
+            // the loop is sewn the way it is drawn: from E along the bottom towards (20, 0), against the travel
+            let sewn: Vec<Point> = run.iter().filter(|x| x.1 & crate::plan::flags::TRAVEL == 0).map(|x| x.0).take(6).collect();
+            assert!(sewn[0].x < 10.5 && sewn[5].x > sewn[0].x + 0.5, "{name}: {sewn:?}");
         }
     }
 }

@@ -6,6 +6,7 @@
 import type { DensityRamp, DesignObject, FillParams, GradientParams, GradientStop, StitchDocument, StitchParams, TartanParams } from "../types";
 import { parentOf } from "./groups";
 import { pruneGroups } from "./layerRows";
+import { setPins } from "./pins";
 import { paletteWithout, removeTartan, tartanColors, tartanLayers } from "./tartan";
 
 type GradientFill = FillParams & { gradient: GradientParams };
@@ -294,7 +295,11 @@ export function removeGradientDoc(doc: StitchDocument, group: string): StitchDoc
     ...doc,
     objects: doc.objects
       .filter((o) => !ids.has(o.id))
-      .map((o) => (o.id === keep.id ? { ...o, group: o.group === group ? around : o.group, name: stripColour(o.name), stitch: { ...fill, type: "fill" } } : o)),
+      .map((o) =>
+        o.id === keep.id
+          ? { ...o, ...setPins(layers), group: o.group === group ? around : o.group, name: stripColour(o.name), stitch: { ...fill, type: "fill" } }
+          : o,
+      ),
   });
 }
 

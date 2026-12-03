@@ -450,7 +450,11 @@ pub fn optimize(doc: &Document, engine: &mut Engine, opts: &OptimizeOptions) -> 
         }
     }
 
-    // end points: each object ends towards the next one in its thread, when that saves more than a millimetre
+    // end points: each object ends towards the next one in its thread, when that saves more than a millimetre.
+    // On a stretchy fabric a fill whose start and end are both set keeps them: together they decide which
+    // way its rows push the fabric (the Issues fix for fills sewn towards each other sets them so)
+    let stretchy = doc.fabric.profile().stretch;
+    let rows_set = |o: &Object| stretchy && matches!(o.stitch, StitchParams::Fill(_)) && o.start.is_some() && o.end.is_some();
     let mut ends = Vec::new();
     if opts.ends {
         let seq: Vec<usize> = (0..n).filter(|k| sews(order[*k])).collect();
@@ -466,7 +470,7 @@ pub fn optimize(doc: &Document, engine: &mut Engine, opts: &OptimizeOptions) -> 
             let mut exit = runs.last().and_then(|r| r.last()).map(|x| x.0).or(pos);
             if let (Some(&nk), Some(ex)) = (seq.get(w + 1), exit) {
                 let j = order[nk];
-                if movable[i] && starts_near(&o.stitch) && spool_out[i] == spool_in[j] {
+                if movable[i] && starts_near(&o.stitch) && !rows_set(&o) && spool_out[i] == spool_in[j] {
                     let now = geo.reach(engine, ex, j, f64::INFINITY);
                     if let Some(t) = geo.towards(engine, i, j) {
                         let end = [(t.x * 10.0).round() / 10.0, (t.y * 10.0).round() / 10.0];
@@ -719,6 +723,21 @@ mod tests {
         assert_eq!(with.ends.len(), 1, "{:?}", with.ends);
         assert!(with.ends[0].id == "A" && with.ends[0].end[0] > 5.0, "{:?}", with.ends);
         assert!(with.travel_after_mm < without.travel_after_mm - 10.0, "{} vs {}", with.travel_after_mm, without.travel_after_mm);
+    }
+
+    #[test]
+    fn a_fill_whose_rows_were_turned_keeps_its_end_on_a_stretchy_fabric() {
+        let tall = |id: &str, x: f64| Object {
+            paths: vec![SubPath::polyline(&[pt(x, 0.0), pt(x + 10.0, 0.0), pt(x + 10.0, 60.0), pt(x, 60.0)], true)],
+            ..sq(id, "red", 0.0, 0.0)
+        };
+        // A's start and end send its rows up, away from B
+        let pinned = Object { start: Some([5.0, 0.0]), end: Some([5.0, 60.0]), ..tall("A", 0.0) };
+        let doc = |fabric| Document { objects: vec![pinned.clone(), tall("B", 30.0)], fabric, ..Default::default() };
+        assert!(optimize_order(&doc(Fabric::Knit), &mut Engine::new()).ends.is_empty());
+        // on a firm fabric only the travel counts
+        let r = optimize_order(&doc(Fabric::Cotton), &mut Engine::new());
+        assert!(r.ends.iter().any(|e| e.id == "A"), "{:?}", r.ends);
     }
 
     #[test]

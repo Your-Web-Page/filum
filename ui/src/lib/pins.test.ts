@@ -4,7 +4,7 @@
 import type { DesignObject, StitchDocument, StitchParams, SubPath, Vec2 } from "../types";
 import { cutFillObject, cutPathObject } from "./cut";
 import { releaseCompound } from "./pathOps";
-import { followPins, keepPins, snapPin } from "./pins";
+import { followPins, keepPins, layerPins, setPins, snapPin } from "./pins";
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -144,6 +144,22 @@ check(onEdited(after.start) && onEdited(after.end) && after.start![0] < 6 && aft
 const beside = { ...pinned, start: [10, 3] as Vec2 };
 check(at(followPins(doc({ ...beside, paths: edited.paths }), doc(beside)).objects[0].start, [10, 3]), "a pin beside the line stays");
 check(followPins(doc(pinned), doc(pinned)) !== null, "nothing edited: nothing changes");
+
+// colour layers (gradient, tartan): the set begins at the first layer's start and ends at the last one's end
+const [S, E, M]: Vec2[] = [
+  [1, 1],
+  [9, 9],
+  [5, 5],
+];
+const made = [0, 1].map((i) => layerPins([{ start: S, end: E }], i, 2));
+check(at(made[0].start, S) && !made[0].end && !made[1].start && at(made[1].end, E), "made from one shape: its start on the first layer, its end on the last");
+const three = [0, 1, 2].map((i) => layerPins([{ start: S }, { end: M }, { end: E }], i, 3));
+check(at(three[1].end, M) && at(three[2].end, E), "remade with as many layers: each keeps its own");
+const more = [0, 1, 2, 3].map((i) => layerPins([{ start: S }, { end: E }], i, 4));
+check(!more[1].end && at(more[3].end, E), "a colour added: the end goes to the new last layer");
+check(at(layerPins([{ start: S }, { end: M }, { end: E }], 1, 2).end, E), "a colour removed: the set's end on the layer now last");
+const back = setPins([{ start: S }, {}, { end: E }]);
+check(at(back.start, S) && at(back.end, E), "back to one fill: the set's start and end");
 
 console.log(failed ? `${failed} FAILED` : "all passed");
 if (failed) throw new Error(`${failed} pin checks failed`);

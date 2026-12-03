@@ -46,7 +46,7 @@ const OBJECT_STEPS: Step[] = [
   {
     id: "ends",
     label: "End points",
-    hint: "End each object on the side nearest the next one in its thread colour, when that saves more than 1 mm of travel",
+    hint: "End each object on the side nearest the next one in its thread colour, when that saves more than 1 mm of travel. On stretchy fabrics a fill with both its start and end set keeps them: they decide which way its rows push",
   },
   {
     id: "links",
