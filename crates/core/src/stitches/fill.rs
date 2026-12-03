@@ -201,6 +201,9 @@ pub struct TatamiOpts {
     pub gap_rows: u32,
     /// Stitch lengths in turn and row offsets (none: Ink/Stitch's even stitches).
     pub pattern: Option<RowPattern>,
+    /// The user's start pin when the rows begin somewhere else (where the
+    /// underlay ended): it still decides which way one-way rows run.
+    pub pin: Option<Point>,
 }
 
 /// Tatami rows in a pattern: stitch lengths used in turn along each row, and
@@ -552,7 +555,7 @@ pub fn tatami_ramp(
     // so does an end point nearer the top, so it ends there. A start that is
     // only where the previous object ended keeps the rows going down.
     let mut down = if a.cos().abs() > 1e-6 { a.cos() > 0.0 } else { a.sin() > 0.0 };
-    if one_way && (start.is_some() || end.is_some()) {
+    if one_way && (start.is_some() || end.is_some() || o.pin.is_some()) {
         let ys = remaining.iter().flat_map(|&i| grating.sections[i].rows.iter().map(|r| r.0));
         let (lo, hi) = ys.fold((f64::INFINITY, f64::NEG_INFINITY), |(l, h), y| (l.min(y), h.max(y)));
         let (first, last) = if down { (lo, hi) } else { (hi, lo) };
@@ -561,7 +564,7 @@ pub fn tatami_ramp(
             ((y - first).abs(), (y - last).abs())
         };
         // a start pin clearly nearer one end decides (halfway: the end point does)
-        let by_start = start.filter(|_| START_PINNED.with(|c| c.get())).map(span).and_then(|(f, l)| {
+        let by_start = o.pin.or(start.filter(|_| START_PINNED.with(|c| c.get()))).map(span).and_then(|(f, l)| {
             if l + spacing < f {
                 Some(true)
             } else if f + spacing < l {
@@ -2190,6 +2193,8 @@ fn fill_part(
         no_underpath: !p.underpath,
         gap_rows: if tatami_rows { p.gap_fill_rows.div_ceil(2) * 2 } else { 0 },
         pattern: if tatami_rows { RowPattern::new(&p.length_pattern, &p.row_offsets, p.max_stitch_length) } else { None },
+        // after an underlay the rows begin where it ended: the user's pin still sets their direction
+        pin: if tatami_rows && !runs.is_empty() { start.filter(|_| START_PINNED.with(|c| c.get())) } else { None },
     };
     let random = if method == FillMethod::Meander || method == FillMethod::Cross { 0.0 } else { p.random_length };
     // where a maze, stipple or sunburst begins: only a start point set by the
@@ -3008,6 +3013,26 @@ mod travel_tests {
         let xs: Vec<f64> = ul.iter().flatten().filter(|x| x.1 & flags::UNDERLAY != 0 && x.1 & flags::TRAVEL == 0).map(|x| x.0.x).collect();
         let (fwd, back) = (xs.windows(2).filter(|w| w[1] > w[0] + 1.0).count(), xs.windows(2).filter(|w| w[1] < w[0] - 1.0).count());
         assert!(fwd == 0 || back == 0, "underlay one way: {fwd} {back}");
+    }
+
+    #[test]
+    fn a_start_pin_turns_one_way_rows_after_an_underlay() {
+        // the underlay ends wherever it ends; the user's pin at the bottom still sends the rows upwards
+        let sq = SubPath::polyline(&[pt(0.0, 0.0), pt(30.0, 0.0), pt(30.0, 40.0), pt(0.0, 40.0)], true);
+        let top_rows = |knit: bool, pin: Option<Point>| -> (Point, Point) {
+            // knit forces an underlay (cotton without one)
+            let p = FillParams { underlay: knit, row_spacing: 0.4, ..Default::default() };
+            let fabric = if knit { crate::model::Fabric::Knit } else { crate::model::Fabric::Cotton };
+            let runs = fill_on(std::slice::from_ref(&sq), &p, &fabric.profile(), pin, None);
+            let top: Vec<Point> = runs.iter().flatten().filter(|x| x.1 == 0).map(|x| x.0).collect();
+            (top[0], top[top.len() - 1])
+        };
+        for knit in [false, true] {
+            let (first, last) = top_rows(knit, Some(pt(15.0, 39.0)));
+            assert!(first.y > 30.0 && last.y < 10.0, "knit {knit}: pinned at the bottom, sewn upwards ({first:?} → {last:?})");
+            let (first, last) = top_rows(knit, Some(pt(15.0, 1.0)));
+            assert!(first.y < 10.0 && last.y > 30.0, "knit {knit}: pinned at the top, sewn downwards ({first:?} → {last:?})");
+        }
     }
 
     #[test]
