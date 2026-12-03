@@ -490,54 +490,45 @@ export function offsetPolyline(pts: Vec2[], d: number): Vec2[] {
   });
 }
 
-/** Outline polygon of a satin (for vector preview + hit testing). */
-export function satinOutline(o: DesignObject): Path2D | null {
+/** Outline rings of a satin column (for vector preview, hit testing and pins); null for other stitches. */
+export function satinOutlineRings(o: DesignObject): Vec2[][] | null {
   if (o.stitch.type !== "satin") return null;
-  const path = new Path2D();
+  const rings: Vec2[][] = [];
   if (o.paths.length === 1 || o.stitch.multi) {
     // centre-line column(s): open ones as a band, closed ones as a ring
     for (const sp of o.paths) {
       const c = flatten(sp, 24);
       if (c.length < 2) continue;
       if (sp.closed) {
-        for (const d of [-o.stitch.width / 2, o.stitch.width / 2]) {
-          const r = offsetPolyline([c[c.length - 1], ...c, c[0]], d).slice(1, -1);
-          path.moveTo(r[0][0], r[0][1]);
-          for (const p of r.slice(1)) path.lineTo(p[0], p[1]);
-          path.closePath();
-        }
+        for (const d of [-o.stitch.width / 2, o.stitch.width / 2]) rings.push(offsetPolyline([c[c.length - 1], ...c, c[0]], d).slice(1, -1));
         continue;
       }
-      const a = offsetPolyline(c, -o.stitch.width / 2);
-      const b = offsetPolyline(c, o.stitch.width / 2).reverse();
-      const ring = a.concat(b);
-      path.moveTo(ring[0][0], ring[0][1]);
-      for (const p of ring.slice(1)) path.lineTo(p[0], p[1]);
-      path.closePath();
+      rings.push(offsetPolyline(c, -o.stitch.width / 2).concat(offsetPolyline(c, o.stitch.width / 2).reverse()));
     }
-    return path;
+    return rings;
   }
   const ri = satinRailIndices(o.paths);
   const rails = ri ? [o.paths[ri[0]], o.paths[ri[1]]] : [];
   const [r0, r1] = rails.map((r) => flatten(r, 24));
   if (!r0 || !r1) return null;
+  // ring between two closed rails: both, even-odd
+  if (rails[0].closed && rails[1].closed) return [r0, r1];
   const same = dist(r0[0], r1[0]) + dist(r0[r0.length - 1], r1[r1.length - 1]);
   const rev = dist(r0[0], r1[r1.length - 1]) + dist(r0[r0.length - 1], r1[0]);
-  const b = same <= rev ? r1.slice().reverse() : r1.slice();
-  const closedRails = rails[0].closed && rails[1].closed;
-  if (closedRails) {
-    // ring between two closed rails: draw both with even-odd
-    for (const r of [r0, r1]) {
-      path.moveTo(r[0][0], r[0][1]);
-      for (const p of r.slice(1)) path.lineTo(p[0], p[1]);
-      path.closePath();
-    }
-    return path;
+  return [r0.concat(same <= rev ? r1.slice().reverse() : r1.slice())];
+}
+
+/** Outline polygon of a satin (for vector preview + hit testing). */
+export function satinOutline(o: DesignObject): Path2D | null {
+  const rings = satinOutlineRings(o);
+  if (!rings) return null;
+  const path = new Path2D();
+  for (const r of rings) {
+    if (!r.length) continue;
+    path.moveTo(r[0][0], r[0][1]);
+    for (const p of r.slice(1)) path.lineTo(p[0], p[1]);
+    path.closePath();
   }
-  const ring = r0.concat(b);
-  path.moveTo(ring[0][0], ring[0][1]);
-  for (const p of ring.slice(1)) path.lineTo(p[0], p[1]);
-  path.closePath();
   return path;
 }
 

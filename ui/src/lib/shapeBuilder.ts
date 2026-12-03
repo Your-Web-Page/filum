@@ -6,6 +6,7 @@ import { useStore } from "../store";
 import type { DesignObject } from "../types";
 import { layeredRefusal } from "./fillLayers";
 import { uid } from "./geometry";
+import { keepPins } from "./pins";
 
 /** The selected objects the Shape Builder works on: visible closed fills. */
 export function builderTargets(): DesignObject[] {
@@ -35,9 +36,17 @@ export async function divideSelection() {
     const style = s.doc.objects.find((o) => o.id === part.owner);
     if (!style) continue;
     const list = byOwner.get(part.owner) ?? [];
-    list.push({ ...style, id: uid(), name: `${style.name} ${list.length + 1}`, paths: part.paths, start: undefined, end: undefined });
+    list.push({ ...style, id: uid(), name: `${style.name} ${list.length + 1}`, paths: part.paths });
     byOwner.set(part.owner, list);
   }
+  for (const [owner, list] of byOwner)
+    byOwner.set(
+      owner,
+      keepPins(
+        s.doc.objects.find((o) => o.id === owner)!,
+        list,
+      ),
+    );
   const made = [...byOwner.values()].flat();
   s.commit((d) => ({ ...d, objects: d.objects.flatMap((o) => (ids.includes(o.id) ? (byOwner.get(o.id) ?? []) : [o])) }));
   s.select(made.map((o) => o.id));

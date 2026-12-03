@@ -6,6 +6,7 @@ import type { DesignObject, NodeRef, StitchDocument, SubPath } from "../types";
 import { vdist } from "./bezier";
 import { isRailSatin, joinNodes } from "./nodeOps";
 import { pruneGroups } from "./layerRows";
+import { keepPins } from "./pins";
 import { uid } from "./geometry";
 
 type End = { ref: NodeRef; p: [number, number] };
@@ -109,11 +110,14 @@ export function releaseCompound(doc: StitchDocument, ids: string[]): { doc: Stit
       return [o];
     }
     changed = true;
-    return o.paths.map((sp, k) => {
-      const id = k === 0 ? o.id : uid();
-      out.push(id);
-      return { ...o, id, name: k === 0 ? o.name : `${o.name} ${k + 1}`, paths: [sp], start: k === 0 ? o.start : undefined, end: undefined };
-    });
+    return keepPins(
+      o,
+      o.paths.map((sp, k) => {
+        const id = k === 0 ? o.id : uid();
+        out.push(id);
+        return { ...o, id, name: k === 0 ? o.name : `${o.name} ${k + 1}`, paths: [sp] };
+      }),
+    );
   });
   if (!changed) return { doc, ids, error: "Nothing to release — select an object made of several paths" };
   return { doc: { ...doc, objects }, ids: out };

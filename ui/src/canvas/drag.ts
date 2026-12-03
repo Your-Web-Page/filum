@@ -61,5 +61,13 @@ export const HANDLE_HINTS: Record<string, string> = {
   "text-spacing": "Drag to change the letter spacing · double-click to reset",
 };
 
+/** The hint over a handle: another object's pin says whose it is and where it comes in the sewing order. */
+export function handleHint(h: Handle, doc: StitchDocument): string {
+  if (!h.overview) return HANDLE_HINTS[h.kind];
+  const name = doc.objects.find((o) => o.id === h.objId)?.name ?? "";
+  const what = h.kind === "start" ? "start" : "end";
+  return `${h.n != null ? `${h.n} · ` : ""}${name} — click to select it, drag to move its ${what}`;
+}
+
 /** What the pen and node tools keep between gestures: the style new rounded corners get (Alt-click a corner widget cycles it). */
 export const penState: { cornerStyle: CornerStyle } = { cornerStyle: "round" };

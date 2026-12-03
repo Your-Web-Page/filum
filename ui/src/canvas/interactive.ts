@@ -8,7 +8,7 @@ import { objectOutline, objectPath, shade } from "../lib/geometry";
 import type { Connection, DensityField, DesignObject, PathNode, PlanData, Vec2 } from "../types";
 import { FLAG } from "../types";
 import { cubicAt, type Cubic } from "../lib/bezier";
-import { rowDir, type Handle } from "./handles";
+import { PIN_R_PX, pinAngle, pinHead, pinSize, rowDir, type Handle } from "./handles";
 import type { PenHover } from "./penTool";
 import { orientationLines } from "../lib/satinSides";
 
@@ -92,6 +92,8 @@ interface Ctx {
   ox: number;
   oy: number;
   select: string;
+  success: string;
+  danger: string;
   dark: boolean;
 }
 
@@ -218,25 +220,52 @@ export function paintUnderlays(
   }
 }
 
-function pin(ctx: CanvasRenderingContext2D, p: Vec2, scale: number, color: string, letter: string, faded: boolean) {
-  const r = 8 / scale;
+/** A start (S) or end (E) pin: a teardrop with its tip on the point, faded
+ *  when automatic; in the overview smaller, with its object's sewing number
+ *  beside the head (haloed so it reads on any thread and either theme). */
+function pin(c: Ctx, h: Handle) {
+  const { ctx, scale } = c;
+  const k = pinSize(h);
+  const r = (PIN_R_PX * k) / scale;
+  const color = h.kind === "start" ? c.success : c.danger;
+  const head = pinHead(h, scale);
   ctx.save();
-  ctx.globalAlpha = faded ? 0.75 : 1;
+  ctx.globalAlpha = h.auto ? (h.overview ? 0.6 : 0.75) : 1;
   ctx.fillStyle = color;
   ctx.strokeStyle = "#fff";
-  ctx.lineWidth = 1.5 / scale;
-  // teardrop pin with its tip on the point
+  ctx.lineWidth = (1.5 * k) / scale;
+  ctx.save();
+  ctx.translate(h.p[0], h.p[1]);
+  ctx.rotate(pinAngle(h));
   ctx.beginPath();
-  ctx.moveTo(p[0], p[1]);
-  ctx.bezierCurveTo(p[0] - r * 1.1, p[1] - r * 0.9, p[0] - r * 0.9, p[1] - r * 2.4, p[0], p[1] - r * 2.4);
-  ctx.bezierCurveTo(p[0] + r * 0.9, p[1] - r * 2.4, p[0] + r * 1.1, p[1] - r * 0.9, p[0], p[1]);
+  ctx.moveTo(0, 0);
+  ctx.bezierCurveTo(-r * 1.1, -r * 0.9, -r * 0.9, -r * 2.4, 0, -r * 2.4);
+  ctx.bezierCurveTo(r * 0.9, -r * 2.4, r * 1.1, -r * 0.9, 0, 0);
   ctx.fill();
   ctx.stroke();
+  ctx.restore();
   ctx.fillStyle = "#fff";
-  ctx.font = `700 ${10 / scale}px Inter, system-ui, sans-serif`;
+  ctx.font = `700 ${(10 * k) / scale}px Inter, system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(letter, p[0], p[1] - r * 1.55);
+  ctx.fillText(h.kind === "start" ? "S" : "E", head[0], head[1]);
+  if (h.n != null) {
+    // a tag in the pin's colour beside its head (the start's on its left when the pins lean apart)
+    const left = h.lean === -1;
+    const label = String(h.n);
+    ctx.font = `600 ${9 / scale}px Inter, system-ui, sans-serif`;
+    const w = ctx.measureText(label).width + 6 / scale;
+    const th = 12 / scale;
+    const x = left ? head[0] - r * 0.95 - w : head[0] + r * 0.95;
+    ctx.beginPath();
+    ctx.roundRect(x, head[1] - th / 2, w, th, th / 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 1 / scale;
+    ctx.stroke();
+    ctx.fillStyle = "#fff";
+    ctx.fillText(label, x + w / 2, head[1] + 0.5 / scale);
+  }
   ctx.restore();
 }
 
@@ -470,10 +499,8 @@ export function paintInteractive(c: Ctx, o: { selected: DesignObject[]; overlay:
         break;
       }
       case "start":
-        pin(ctx, h.p, scale, "#1f9d55", "S", !!h.auto);
-        break;
       case "end":
-        pin(ctx, h.p, scale, "#d64545", "E", !!h.auto);
+        pin(c, h);
         break;
     }
     ctx.restore();

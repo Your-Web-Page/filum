@@ -68,6 +68,9 @@ export interface Theme {
   rulerLine: string;
   hoop: string;
   select: string;
+  /** Start and end pins. */
+  success: string;
+  danger: string;
   dark: boolean;
 }
 
@@ -84,6 +87,8 @@ export function readTheme(el: HTMLElement): Theme {
     rulerLine: v("--ruler-line"),
     hoop: v("--hoop"),
     select: v("--select"),
+    success: v("--success"),
+    danger: v("--danger"),
     dark: v("--is-dark") === "1",
   };
 }
@@ -1104,7 +1109,7 @@ export class Renderer {
     }
 
     const sel = doc.objects.filter((o) => r.selection.includes(o.id));
-    const ictx = { ctx, scale, dpr, ox, oy, select: theme.select, dark: theme.dark };
+    const ictx = { ctx, scale, dpr, ox, oy, select: theme.select, success: theme.success, danger: theme.danger, dark: theme.dark };
     const interactive = r.interactive ?? {};
     paintUnderlays(ictx, {
       plan,

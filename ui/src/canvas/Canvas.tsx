@@ -21,7 +21,7 @@ import { engine, type ShapeRegion } from "../engine/client";
 import { handlePoints, readTheme, Renderer, rotateHandle, type Overlay, type Theme } from "./render";
 import { StitchGL } from "./gl";
 import { threadWidth } from "../lib/materials";
-import { computeHandles, computeTextHandles, handleAt, type Handle } from "./handles";
+import { allPins, computeHandles, computeTextHandles, handleAt, type Handle } from "./handles";
 import { createTextAt, selectedTextGroup, textSpec } from "../lib/textOps";
 import { members } from "../lib/text";
 import type { InteractiveOverlay } from "./interactive";
@@ -52,7 +52,9 @@ import { ROTATE_CURSOR, SKEW_CURSOR, rotateZone, unitIds } from "./transform";
 import { finishedPlan } from "../lib/cuts";
 import { commit2D, meshInsert, meshLineHit, meshLocate, meshValid, nodeHit, removeNodes, selectedGradient, stopsOf, weightsAt } from "../lib/gradient";
 import { pxPerMm } from "../lib/screen";
-import { nearestOnPaths } from "../lib/cut";
+import { nearestOnPaths } from "../lib/bezier";
+import { insideRings } from "../lib/regions";
+import { keepPinsOn } from "../lib/pins";
 import { computeIssues } from "../lib/issues";
 import { issuesShown } from "../lib/panelActions";
 import { displayPlan } from "../lib/threads";
@@ -63,7 +65,7 @@ import { freshCopies } from "../lib/copies";
 import { replaceObject } from "../lib/docEdit";
 import { fitView, zoomAt } from "../lib/view";
 import { transformBox, hitObject, isPathObject, nextName } from "./hit";
-import { Drag, HANDLE_HINTS } from "./drag";
+import { Drag, handleHint } from "./drag";
 import { splitOverlay, liveFrame } from "./overlays";
 import { AutoFit, keepInView, layers, captureFrame } from "./viewport";
 import { downSelect, moveTransform, upTransform } from "./gestures/transform";
@@ -133,12 +135,16 @@ export function Canvas() {
       const selIndex = s.selection.length === 1 && s.tool === "select" && s.anim.index == null ? s.doc.objects.findIndex((o) => o.id === s.selection[0]) : -1;
       const tg = s.tool === "select" && s.anim.index == null && !s.editingText ? selectedTextGroup() : null;
       const tspec = tg ? textSpec(tg) : null;
-      handlesRef.current =
-        tg && tspec
+      // every object's pins under the selection's own handles (View ▸ Show ▸ Start and end points)
+      const pins = s.showPins && !s.editingText ? allPins(s.doc.objects, s.plan, s.view.scale, s.doc.objects[selIndex]?.id) : [];
+      handlesRef.current = [
+        ...pins,
+        ...(tg && tspec
           ? computeTextHandles(members(s.doc.objects, tg), tspec.rotation, s.view.scale)
           : selIndex >= 0
-            ? computeHandles(s.doc.objects[selIndex], selIndex, s.plan, s.view.scale)
-            : [];
+            ? computeHandles(s.doc.objects[selIndex], selIndex, s.plan, s.view.scale, s.showPins)
+            : []),
+      ];
       const threadColor = s.doc.threads.find((t) => t.id === (activeThreadOf(s) ?? s.doc.threads[0]?.id))?.color ?? "#b3203a";
       const pd = (s.tool === "pen" || s.tool === "satin" || s.tool === "curve") && penRef.current?.nodes.length ? penRef.current : null;
       // the shortcut hints follow the drawing state
@@ -552,15 +558,7 @@ export function Canvas() {
     // smallest face containing p (even-odd over its rings)
     let best: number | null = null;
     regions.forEach((f, i) => {
-      let inside = false;
-      for (const ring of f.rings) {
-        for (let a = 0, b = ring.length - 1; a < ring.length; b = a++) {
-          const [xa, ya] = ring[a];
-          const [xb, yb] = ring[b];
-          if (ya > p[1] !== yb > p[1] && p[0] < ((xb - xa) * (p[1] - ya)) / (yb - ya) + xa) inside = !inside;
-        }
-      }
-      if (inside && best == null) best = i;
+      if (best == null && insideRings(f.rings, p)) best = i;
     });
     return best;
   };
@@ -590,7 +588,7 @@ export function Canvas() {
       const style = s.doc.objects.find((o) => o.id === first.owners[first.owners.length - 1]);
       const upd = new Map(r.updates.map((u) => [u.id, u.paths]));
       const merged: DesignObject | null =
-        r.merged && style ? { ...style, id: uid(), name: nextName(s.doc.objects, "Merged"), paths: r.merged, start: undefined, end: undefined } : null;
+        r.merged && style ? keepPinsOn(style, { ...style, id: uid(), name: nextName(s.doc.objects, "Merged"), paths: r.merged }) : null;
       // the merged shape sits where its topmost source sat
       const top = Math.max(...first.owners.map((id) => s.doc.objects.findIndex((o) => o.id === id)));
       s.commit((d) => {
@@ -1206,7 +1204,7 @@ export function Canvas() {
       }
       if (s.tool === "cut") {
         const hit = pick(p);
-        const np = hit && isPathObject(hit) ? nearestOnPaths(hit, p) : null;
+        const np = hit && isPathObject(hit) ? nearestOnPaths(hit.paths, p) : null;
         iRef.current.cutPoint = np && np.d < 10 / s.view.scale ? np.p : null;
         iRef.current.tooltip = { p, text: iRef.current.cutPoint ? "Click to cut here" : "Click a line to split it · drag across a fill to cut it" };
         draw();
@@ -1216,7 +1214,7 @@ export function Canvas() {
         const hh = handleAt(handlesRef.current, p, s.view.scale);
         const changed = hh?.kind !== iRef.current.hoverHandle?.kind || hh?.objId !== iRef.current.hoverHandle?.objId;
         iRef.current.hoverHandle = hh;
-        iRef.current.tooltip = hh ? { p: hh.p, text: HANDLE_HINTS[hh.kind] } : null;
+        iRef.current.tooltip = hh ? { p: hh.p, text: handleHint(hh, s.doc) } : null;
         if (canvasRef.current) canvasRef.current.style.cursor = hh ? (hh.kind === "reverse" ? "pointer" : "grab") : "";
         if (changed) draw();
         if (hh) return;

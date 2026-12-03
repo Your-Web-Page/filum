@@ -94,6 +94,22 @@ export function nearestOnSubPath(sp: SubPath, q: Vec2): Nearest | null {
   return best;
 }
 
+/** The point at `t` of segment `seg`: straight segments linear in t, as
+ *  nearestOnSubPath measures it and the splitters cut it. */
+export function segmentPoint(sp: SubPath, seg: number, t: number): Vec2 {
+  return isCurved(sp, seg) ? cubicAt(segmentOf(sp, seg), t) : lerp(sp.nodes[seg].p, sp.nodes[(seg + 1) % sp.nodes.length].p, t);
+}
+
+/** Closest point of several sub-paths to q, with the sub-path it lies on. */
+export function nearestOnPaths(paths: SubPath[], q: Vec2): (Nearest & { sp: number }) | null {
+  let best: (Nearest & { sp: number }) | null = null;
+  paths.forEach((sp, i) => {
+    const h = nearestOnSubPath(sp, q);
+    if (h && (!best || h.d < best.d)) best = { ...h, sp: i };
+  });
+  return best;
+}
+
 const clone = (n: PathNode): PathNode => ({ p: n.p, ...(n.i ? { i: n.i } : {}), ...(n.o ? { o: n.o } : {}) });
 
 /** Insert a node on segment `seg` at `t` without changing the shape. */

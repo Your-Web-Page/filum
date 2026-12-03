@@ -34,7 +34,20 @@ export interface PictureOptions {
 /** Ink/Stitch's defaults. */
 export const PICTURE_DEFAULTS = { dpi: 300, lineWidth: 0.3 };
 
-const THEME: Theme = { canvas: "", grid: "", gridStrong: "", axis: "", ruler: "", rulerText: "", rulerLine: "", hoop: "", select: "", dark: false };
+const THEME: Theme = {
+  canvas: "",
+  grid: "",
+  gridStrong: "",
+  axis: "",
+  ruler: "",
+  rulerText: "",
+  rulerLine: "",
+  hoop: "",
+  select: "",
+  success: "",
+  danger: "",
+  dark: false,
+};
 
 export { planBounds };
 

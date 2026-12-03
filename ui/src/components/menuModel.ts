@@ -1038,6 +1038,13 @@ export function buildMenus(): Record<string, MenuItem[]> {
             undefined,
             "Show dashed lines where the needle travels between objects, and where the machine cuts — click a jump to choose Trim, Jump or Sew",
           ),
+          toggle(
+            "Start and end points",
+            s.showPins,
+            () => s.set({ showPins: !s.showPins }),
+            undefined,
+            "Show where every object starts and ends, numbered in sewing order — click a pin to select its object, drag it to move the start or end",
+          ),
           toggle("Underlay", s.showUnderlay, () => s.set({ showUnderlay: !s.showUnderlay }), undefined, "Show foundation underlay stitches in Stitch view"),
           toggle("Grid", s.showGrid, () => s.set({ showGrid: !s.showGrid }), undefined, "Show a millimetre measurement grid over the hoop"),
           toggle(

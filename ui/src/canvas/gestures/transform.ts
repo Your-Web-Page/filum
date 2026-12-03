@@ -214,6 +214,8 @@ export function downSelect(c: CanvasCtx, tool: "select", s: StoreState, e: RPoin
       }
       if (hh) {
         const o = s.doc.objects.find((x) => x.id === hh.objId)!;
+        // another object's pin: it is selected, and the pin drags as its own
+        if (hh.overview && (s.selection.length !== 1 || s.selection[0] !== o.id)) s.select([o.id]);
         if (hh.kind === "reverse") {
           s.commit((d) => mapObjects(d, o.id, (x) => reverseObject(x, hh)));
           return;
