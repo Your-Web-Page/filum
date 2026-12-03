@@ -9,7 +9,7 @@ import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
 import { checkDoc } from "./docCheck";
 import { projectBytes } from "./projectFile";
-import { optimizeSteps } from "./prefs";
+import { optimizeSteps, optimizesNothing } from "./prefs";
 import { fit } from "./zoom";
 
 // every embroidery format the engine reads (crates/formats), extension aliases included
@@ -225,8 +225,7 @@ export async function optimizeOrder() {
   if (!s.doc.objects.length) return;
   const steps = optimizeSteps(s.prefs, s.doc.fabric);
   const only = steps.selectionOnly && s.selection.length ? s.selection : undefined;
-  if (!steps.colors && !steps.travel && !steps.centerOut && !steps.foamLast && !steps.ends && !steps.links)
-    return s.toast("Nothing to optimise — every step is switched off in the menu beside the button", "info");
+  if (optimizesNothing(steps)) return s.toast("Nothing to optimise — every step is switched off in the menu beside the button", "info");
   const r = await engine.optimize(s.doc, {
     colors: steps.colors,
     travel: steps.travel,
@@ -235,6 +234,7 @@ export async function optimizeOrder() {
     links: steps.links,
     locked: steps.locked,
     centerOut: steps.centerOut,
+    outlines: steps.outlines,
     selection: only,
   });
   // applied to the design as it is now: edits made meanwhile stay, new objects go last

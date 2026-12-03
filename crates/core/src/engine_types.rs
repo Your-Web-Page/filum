@@ -81,6 +81,8 @@ fn generated() -> String {
         decl::<crate::quality::ObjectQuality>(&cfg),
         decl::<crate::quality::HotSpot>(&cfg),
         decl::<crate::quality::NarrowFill>(&cfg),
+        decl::<crate::quality::FacingFills>(&cfg),
+        decl::<crate::quality::OutlineApart>(&cfg),
         decl::<crate::quality::StitchQuality>(&cfg),
         decl::<crate::density::ThreadSpec>(&cfg),
         decl::<crate::model::FabricLimits>(&cfg),

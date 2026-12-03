@@ -1,6 +1,8 @@
 //! Stitch quality, read from the plan (not in Ink/Stitch): short stitches,
 //! needle drops on a hole the same object made before, and spots where the
-//! needle goes down more often than the fabric takes.
+//! needle goes down more often than the fabric takes. On fabrics that
+//! stretch also fills sewn towards each other and outlines sewn apart from
+//! their shape (after the NOVAstitch Designer fork, effepol/NOVAstitch-designer).
 //!
 //! The settings can look right while the stitches are not: a fill's travel
 //! runs through a narrow part of its shape again and again, on the same
@@ -13,8 +15,10 @@ use std::collections::HashMap;
 
 use serde::Serialize;
 
+use crate::geom::Point;
 use crate::model::{Document, StitchParams};
 use crate::plan::{flags, StitchPlan};
+use crate::region::{covers_overlap, object_cover, Outlines};
 
 /// A stitch shorter than this is short (mm): about where two holes read as one.
 pub const SHORT_STITCH: f64 = 0.5;
@@ -105,6 +109,31 @@ pub struct NarrowFill {
     pub width: f64,
 }
 
+/// On a stretchy fabric: two fills that touch, whose rows are sewn towards
+/// each other.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct FacingFills {
+    /// The one sewn first and the one sewn after it (indices).
+    pub first: usize,
+    pub second: usize,
+    /// The middle of where they meet.
+    pub at: [f64; 2],
+}
+
+/// On a stretchy fabric: an outline sewn apart from the fill it traces,
+/// that could be sewn right after it (nothing sewn in between lies under it).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[cfg_attr(test, derive(ts_rs::TS))]
+#[serde(rename_all = "camelCase")]
+pub struct OutlineApart {
+    pub shape: usize,
+    pub line: usize,
+    /// Objects sewn between them.
+    pub between: usize,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
 #[cfg_attr(test, derive(ts_rs::TS))]
 #[serde(rename_all = "camelCase")]
@@ -122,6 +151,113 @@ pub struct StitchQuality {
     pub hot_spots: Vec<HotSpot>,
     /// Visible fills narrower than [`EDGE_RUN_FILL`], with their width.
     pub narrow_fills: Vec<NarrowFill>,
+    /// Stretchy fabrics only: touching fills sewn towards each other.
+    pub facing_fills: Vec<FacingFills>,
+    /// Stretchy fabrics only: outlines sewn apart from their shape.
+    pub outlines_apart: Vec<OutlineApart>,
+}
+
+/// Fills this close (mm) touch (the NOVAstitch Designer fork's tolerance).
+const TOUCH: f64 = 1.0;
+
+/// How far an object's top stitches advance from its first to its last one:
+/// the least-squares line through their positions against their order (the
+/// rows' back and forth cancels out; the travel at either end hardly counts).
+#[derive(Default, Clone, Copy)]
+struct Advance {
+    n: f64,
+    t: f64,
+    tt: f64,
+    x: f64,
+    y: f64,
+    tx: f64,
+    ty: f64,
+}
+
+impl Advance {
+    fn add(&mut self, x: f64, y: f64) {
+        let t = self.n;
+        self.n += 1.0;
+        self.t += t;
+        self.tt += t * t;
+        self.x += x;
+        self.y += y;
+        self.tx += t * x;
+        self.ty += t * y;
+    }
+    fn vector(&self) -> Point {
+        let d = self.n * self.tt - self.t * self.t;
+        if self.n < 6.0 || d <= 0.0 {
+            return Point::ZERO;
+        }
+        let k = (self.n - 1.0) / d;
+        Point { x: (self.n * self.tx - self.t * self.x) * k, y: (self.n * self.ty - self.t * self.y) * k }
+    }
+}
+
+/// Does a fill advancing by `v` push the fabric towards `dir` (a unit
+/// vector)? At least a millimetre, and mostly that way (within 60°).
+fn pushes(v: Point, dir: Point) -> bool {
+    let along = v.dot(dir);
+    along >= TOUCH && along >= 0.5 * v.length()
+}
+
+/// Touching fills whose rows are sewn towards each other: each pushes the
+/// fabric into the edge they share, where it puckers on a stretchy fabric
+/// and the fills can part (the NOVAstitch Designer fork's warning, from the
+/// Punch textbook's push and pull). Fills stacked on each other are left out.
+fn facing_fills(doc: &Document, shapes: &mut Outlines, advance: &[Advance]) -> Vec<FacingFills> {
+    let fills: Vec<usize> = (0..doc.objects.len()).filter(|&i| doc.objects[i].visible && advance[i].n > 0.0 && !shapes.bounds(i).is_empty()).collect();
+    let mut out = Vec::new();
+    for (k, &a) in fills.iter().enumerate() {
+        for &b in &fills[k + 1..] {
+            let (ba, bb) = (shapes.bounds(a), shapes.bounds(b));
+            if !ba.grow(TOUCH).intersects(&bb) {
+                continue;
+            }
+            let (ca, cb) = (ba.center(), bb.center());
+            if shapes.inside(b, ca) || shapes.inside(a, cb) {
+                continue;
+            }
+            let dir = (cb - ca).unit();
+            if !pushes(advance[a].vector(), dir) || !pushes(advance[b].vector(), -dir) {
+                continue;
+            }
+            let touch: Vec<Point> = shapes.points(a).into_iter().filter(|p| shapes.dist(b, *p) <= TOUCH).collect();
+            if touch.is_empty() {
+                continue;
+            }
+            let at = touch.iter().fold(Point::ZERO, |s, p| s + *p) * (1.0 / touch.len() as f64);
+            out.push(FacingFills { first: a, second: b, at: at.arr() });
+        }
+    }
+    out
+}
+
+/// Outlines sewn apart from the fill they trace, that could follow it
+/// straight away: on a stretchy fabric the fabric shifts meanwhile and the
+/// outline lands beside the shape's edge (the NOVAstitch Designer fork's
+/// warning, from the Punch textbook). Not when something sewn in between
+/// lies under the outline: moving it would bury the outline.
+fn outlines_apart(doc: &Document, sewn: &[bool]) -> Vec<OutlineApart> {
+    let mut out = Vec::new();
+    let mut covers: Vec<Option<Vec<crate::region::Cover>>> = vec![None; doc.objects.len()];
+    for (line, shape) in crate::region::traced_outlines(&doc.objects).into_iter().enumerate() {
+        let Some(shape) = shape.filter(|_| sewn[line]) else { continue };
+        let between: Vec<usize> = (shape + 1..line).filter(|&k| sewn[k]).collect();
+        if between.is_empty() {
+            continue;
+        }
+        for &k in between.iter().chain([line].iter()) {
+            covers[k].get_or_insert_with(|| object_cover(&doc.objects[k]));
+        }
+        let mine = covers[line].as_deref().unwrap_or_default();
+        if between.iter().any(|&k| covers_overlap(covers[k].as_deref().unwrap_or_default(), mine)) {
+            continue;
+        }
+        out.push(OutlineApart { shape, line, between: between.len() });
+    }
+    out
 }
 
 /// The fills narrower than [`EDGE_RUN_FILL`]. Twice the area over the
@@ -186,10 +322,16 @@ pub fn stitch_quality(doc: &Document, plan: &StitchPlan) -> StitchQuality {
     let drops: Vec<(f64, f64, usize, Kind)> =
         plan.stitches.iter().filter(|s| s.is_stitch() && (s.object as usize) < n).map(|s| (s.x, s.y, s.object as usize, kind(s.flags))).collect();
     let mut per: Vec<ObjectQuality> = (0..n).map(|index| ObjectQuality { index, ..Default::default() }).collect();
+    // on stretchy fabrics: which way each fill's rows advance
+    let stretch = doc.fabric.profile().stretch;
+    let mut advance = vec![Advance::default(); if stretch { n } else { 0 }];
     let mut holes = Grid::new(SAME_HOLE);
     let mut prev: Option<(f64, f64, usize, Kind)> = None;
     for (i, &(x, y, o, k)) in drops.iter().enumerate() {
         per[o].drops += 1;
+        if stretch && k == Kind::Top && matches!(doc.objects[o].stitch, StitchParams::Fill(_)) {
+            advance[o].add(x, y);
+        }
         if !bean[o] && k != Kind::Tie {
             if let Some((px, py, po, pk)) = prev {
                 let d = (x - px).hypot(y - py);
@@ -252,6 +394,12 @@ pub fn stitch_quality(doc: &Document, plan: &StitchPlan) -> StitchQuality {
         }
     }
 
+    let (facing, apart) = if stretch {
+        let sewn: Vec<bool> = per.iter().map(|o| o.drops > 0).collect();
+        (facing_fills(doc, &mut Outlines::new(&doc.objects), &advance), outlines_apart(doc, &sewn))
+    } else {
+        (vec![], vec![])
+    };
     StitchQuality {
         drops: drops.len(),
         short: per.iter().map(|o| o.short).sum(),
@@ -261,6 +409,8 @@ pub fn stitch_quality(doc: &Document, plan: &StitchPlan) -> StitchQuality {
         objects: per.into_iter().filter(|o| o.under_1mm > 0 || o.rehits > 0).collect(),
         hot_spots,
         narrow_fills: narrow_fills(doc),
+        facing_fills: facing,
+        outlines_apart: apart,
     }
 }
 
@@ -354,5 +504,58 @@ mod tests {
         let found: Vec<usize> = q.narrow_fills.iter().map(|n| n.index).collect();
         assert_eq!(found, vec![0, 1], "{:?}", q.narrow_fills);
         assert!((q.narrow_fills[0].width - 1.2).abs() < 0.2, "{:?}", q.narrow_fills[0]);
+    }
+
+    /// Two 10 mm squares side by side (0 left of 1) and the rows each sews:
+    /// left to right (+1) or right to left (-1), as a plan.
+    fn side_by_side(fabric: Fabric, dirs: [f64; 2]) -> (Document, StitchPlan) {
+        let fill = || StitchParams::Fill(FillParams::default());
+        let mut d = doc(vec![fill(), fill()]);
+        d.fabric = fabric;
+        let rect = |x: f64| vec![SubPath::polyline(&[pt(x, 0.0), pt(x + 10.0, 0.0), pt(x + 10.0, 10.0), pt(x, 10.0)], true)];
+        d.objects[0].paths = rect(0.0);
+        d.objects[1].paths = rect(10.0);
+        let mut pts = Vec::new();
+        for (o, dir) in dirs.iter().enumerate() {
+            // vertical rows 0.5 mm apart, advancing across the square
+            for k in 0..20 {
+                let x = o as f64 * 10.0 + if *dir > 0.0 { 0.25 + k as f64 * 0.5 } else { 9.75 - k as f64 * 0.5 };
+                let (y0, y1) = if k % 2 == 0 { (0.5, 9.5) } else { (9.5, 0.5) };
+                pts.push((x, y0, 0, o as u32));
+                pts.push((x, y1, 0, o as u32));
+            }
+        }
+        (d, plan(&pts))
+    }
+
+    #[test]
+    fn fills_sewn_towards_each_other_on_a_stretchy_fabric() {
+        // left one rightwards, right one leftwards: both push into the middle
+        let (d, p) = side_by_side(Fabric::Knit, [1.0, -1.0]);
+        let q = stitch_quality(&d, &p);
+        assert_eq!(q.facing_fills.len(), 1, "{:?}", q.facing_fills);
+        let f = &q.facing_fills[0];
+        assert!((f.first, f.second) == (0, 1) && (f.at[0] - 10.0).abs() < 0.5 && (f.at[1] - 5.0).abs() < 1.0, "{f:?}");
+        // the same way: fine; on cotton nobody asks
+        assert!(stitch_quality(&d, &side_by_side(Fabric::Knit, [1.0, 1.0]).1).facing_fills.is_empty());
+        assert!(stitch_quality(&side_by_side(Fabric::Cotton, [1.0, -1.0]).0, &p).facing_fills.is_empty());
+    }
+
+    #[test]
+    fn an_outline_sewn_apart_from_its_shape_on_a_stretchy_fabric() {
+        let fill = || StitchParams::Fill(FillParams::default());
+        let run = || StitchParams::Running(RunningParams::default());
+        let mut d = doc(vec![fill(), fill(), run()]);
+        d.fabric = Fabric::Knit;
+        let rect = |x: f64| vec![SubPath::polyline(&[pt(x, 0.0), pt(x + 10.0, 0.0), pt(x + 10.0, 10.0), pt(x, 10.0)], true)];
+        d.objects[0].paths = rect(0.0);
+        d.objects[1].paths = rect(30.0);
+        d.objects[2].paths = rect(0.0);
+        let p = plan(&[(1.0, 1.0, 0, 0), (9.0, 9.0, 0, 0), (31.0, 1.0, 0, 1), (39.0, 9.0, 0, 1), (0.0, 0.0, 0, 2), (10.0, 0.0, 0, 2)]);
+        let q = stitch_quality(&d, &p);
+        assert_eq!(q.outlines_apart, vec![OutlineApart { shape: 0, line: 2, between: 1 }]);
+        // what is sewn between lies under the outline: it stays
+        d.objects[1].paths = rect(5.0);
+        assert!(stitch_quality(&d, &p).outlines_apart.is_empty());
     }
 }

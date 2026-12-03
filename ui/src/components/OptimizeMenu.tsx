@@ -6,7 +6,7 @@ import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SewOrder } from "../icons/stitch";
 import { optimizeOrder } from "../lib/actions";
-import { optimizeSteps } from "../lib/prefs";
+import { optimizeSteps, optimizesNothing } from "../lib/prefs";
 import { useStore } from "../store";
 import type { OptimizeSteps } from "../types";
 import { placeNear, useDismiss } from "./ui";
@@ -29,6 +29,11 @@ const ORDER_STEPS: Step[] = [
     id: "centerOut",
     label: "Centre out",
     hint: "Sew from the middle outwards (bottom up on caps) so the fabric is pushed to the edges instead of bunching — on by default for caps and stretchy fabrics",
+  },
+  {
+    id: "outlines",
+    label: "Outlines with their shape",
+    hint: "Sew each outline right after the shape it borders, before the fabric can shift, so it lands on the edge — costs colour changes; on by default for stretchy fabrics",
   },
   {
     id: "foamLast",
@@ -115,7 +120,7 @@ function OptimizeMenu({ anchor, onClose }: { anchor: DOMRect; onClose: (focus?: 
     ref.current?.querySelector<HTMLButtonElement>(".menu-item:not(:disabled)")?.focus({ preventScroll: true });
   }, []);
   const toggle = (id: keyof OptimizeSteps) => useStore.getState().setPrefs({ optimize: { ...prefs.optimize, [id]: !steps[id] } });
-  const none = !steps.colors && !steps.travel && !steps.centerOut && !steps.foamLast && !steps.ends && !steps.links;
+  const none = optimizesNothing(steps);
   const item = (st: Step, disabled = false) => (
     <button
       key={st.id}
