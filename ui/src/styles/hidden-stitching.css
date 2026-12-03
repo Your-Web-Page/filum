@@ -65,9 +65,11 @@
 }
 .hs-show {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: var(--sp-1);
   margin-left: auto;
+  white-space: nowrap;
   height: 22px;
   padding: 0 var(--sp-2);
   border: 1px solid var(--border);

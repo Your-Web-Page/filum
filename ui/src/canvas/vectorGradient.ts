@@ -7,6 +7,7 @@
 import { weightsAt } from "../lib/gradient";
 import { objectBoundsCached, type Box } from "../lib/geometry";
 import type { DesignObject, Vec2 } from "../types";
+import { segmentT } from "../lib/vec";
 
 type Rgb = [number, number, number];
 
@@ -87,11 +88,8 @@ export function groupPicture(layers: DesignObject[], color: (o: DesignObject) =>
     const b = layers.find((o) => o.stitch.type === "fill" && !!o.stitch.ramp?.reverse) ?? first;
     const ca = rgb(color(a));
     const cb = rgb(color(b));
-    const dx = r.to[0] - r.from[0];
-    const dy = r.to[1] - r.from[1];
-    const len2 = dx * dx + dy * dy || 1;
     const image = picture(key, box, (p) => {
-      const t = Math.min(1, Math.max(0, ((p[0] - r.from[0]) * dx + (p[1] - r.from[1]) * dy) / len2));
+      const t = segmentT(p, r.from, r.to);
       return mixOf([ca, cb], [1 - t, t]);
     });
     return image ? { image, box } : null;

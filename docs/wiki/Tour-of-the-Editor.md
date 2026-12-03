@@ -7,7 +7,7 @@ From top to bottom, the window has:
 1. **Menu bar**: File, Edit, Object, Path, Stitch, Threads, View, Tools and Help. On the right are save, undo and redo buttons and a magnifier that opens the command palette.
 2. **Title bar**: the design's name and whether it's saved, the **Fabric** and **Hoop** pickers, **Optimise** and **Export**.
 3. **Context bar**: options for the current tool or selection. Examples are the stitch type, the satin width or the font of a lettering object.
-4. **Tool rail** (left edge): the drawing and editing tools. At the bottom are Import, Digitize a picture and Thread colours.
+4. **Tool rail** (left edge): the drawing and editing tools. At the bottom are Import, Auto-digitize and Thread colours.
 5. **Layers / Issues** (left panel): every object in the design, in sew order.
 6. **Canvas**: the hoop and your design, with rulers. The buttons in its top-right corner switch the view.
 7. **Selection / Design** (right panel): the settings for what you've selected, or for the whole design.
@@ -22,13 +22,13 @@ From top to bottom, the window has:
 | <kbd>2</kbd> | **Stitch** | Checking stitch direction, density and underlay |
 | <kbd>3</kbd> | **Realistic** | Seeing how it will look sewn, with thread sheen and fabric |
 
-<kbd>4</kbd> (the scissors in the same switcher, or **View → Finished piece**) shows the stitch or realistic view as the finished piece: without the jump threads you snip by hand (the ones your machine doesn't cut, see [What your machine cuts](Production-Tools#what-your-machine-cuts)) and without the basting you pull out after sewing.
+<kbd>4</kbd> (the scissors in the same switcher, or **View ▸ Finished piece**) shows the stitch or realistic view as the finished piece: without the jump threads you snip by hand (the ones your machine doesn't cut, see [What your machine cuts](Production-Tools#what-your-machine-cuts)) and without the basting you pull out after sewing.
 
 ![Vector, stitch and realistic views](images/views.webp)
 
 Zoom with the mouse wheel (it zooms at the cursor) or <kbd>+</kbd> / <kbd>−</kbd> (around the middle of the canvas). Pan with <kbd>Space</kbd>+drag or the middle mouse button. <kbd>0</kbd> fits the hoop and <kbd>Shift</kbd>+<kbd>0</kbd> fits the design.
 
-The zoom button in the bottom bar shows the zoom as a share of the size the design will be sewn: **100%** is actual size. Click it for the same commands as the **View** menu: zoom in or out, fit the hoop or the design, **Actual size (100%)** and the steps **50%**, **200%**, **400%** and **600%**, and **Calibrate the screen…**. Browsers assume 96 dots per inch, which few screens are, so until you calibrate, 100% is only roughly the sewn size; the zoom menu says so. **View → Calibrate the screen…** shows a ruler: hold a real ruler (or a bank card) against the screen and stretch the one on screen until they match. The calibration is kept for this computer, and it still holds when you zoom the interface. It comes from the [NOVAstitch Designer](https://github.com/effepol/NOVAstitch-designer) fork.
+The zoom button in the bottom bar shows the zoom as a share of the size the design will be sewn: **100%** is actual size. Click it for the same commands as the **View** menu: zoom in or out, fit the hoop or the design, **Actual size (100%)** and the steps **50%**, **200%**, **400%** and **600%**, and **Calibrate the screen…**. Browsers assume 96 dots per inch, which few screens are, so until you calibrate, 100% is only roughly the sewn size; the zoom menu says so. **View ▸ Calibrate the screen…** shows a ruler: hold a real ruler (or a bank card) against the screen and stretch the one on screen until they match. The calibration is kept for this computer, and it still holds when you zoom the interface. It comes from the [NOVAstitch Designer](https://github.com/effepol/NOVAstitch-designer) fork.
 
 ![A close-up of the realistic view](images/realistic-closeup.webp)
 
@@ -46,7 +46,7 @@ Groups nest. Select a group and another object (or another group) and press <kbd
 
 To find your way in a big design, type in the search box at the top of the Layers tab: it finds objects by name or thread, and groups by name (the groups open around what matches). The list next to it shows one stitch type only (fills, satins, lines or lettering). <kbd>Shift</kbd>-click selects every row between the one you clicked last and this one; <kbd>Ctrl</kbd>-click adds or removes one. <kbd>Alt</kbd>-click an eye to show only that row, and again to show everything. Right-click a row for its commands: group, ungroup, **Move to group** (or out of every group), select the same colour or stitch type, show only this, lock and delete. The **Organise** button groups the loose objects by thread or by stitch type without changing the stitch order, ungroups everything, folds or unfolds every group, and shows or unlocks everything.
 
-The **Sewing details** button at the top of the panel gives every object a second line with what a digitizer checks before sewing: how many stitches it sews, its lock stitches at the start and at the end, what follows it (red scissors for a trim, a blue hop for a jump without a trim, a green link for a connection sewn through, or a colour change), and a stop after it. An object that objects sewn on top cover completely says **Hidden under others** instead of a count: hidden stitching (**Design → Hidden stitching**) leaves all its stitches out, and **Keep its stitches** in **Selection → Hidden stitching** sews it anyway. **No stitches** means the shape sews nothing for another reason, such as being too small; **Issues** says more. The mark of what follows is faint while Filum decides and in full colour when you chose it by hand; click it for the **Trim / Jump / Sew / Automatic** menu. Click a lock or the stop to turn it on or off, one undo step each. A warning sign marks a connection sewn through that nothing sewn later covers; click it to see the issue in **Issues**. The button remembers its setting; off, the list keeps one line per object.
+The **Sewing details** button at the top of the panel gives every object a second line with what a digitizer checks before sewing: how many stitches it sews, its lock stitches at the start and at the end, what follows it (red scissors for a trim, a blue hop for a jump without a trim, a green link for a connection sewn through, or a colour change), and a stop after it. An object that objects sewn on top cover completely says **Hidden under others** instead of a count: hidden stitching (**Design ▸ Hidden stitching**) leaves all its stitches out, and **Keep its stitches** in **Selection ▸ Hidden stitching** sews it anyway. **No stitches** means the shape sews nothing for another reason, such as being too small; **Issues** says more. The mark of what follows is faint while Filum decides and in full colour when you chose it by hand; click it for the **Trim / Jump / Sew / Automatic** menu. Click a lock or the stop to turn it on or off, one undo step each. A warning sign marks a connection sewn through that nothing sewn later covers; click it to see the issue in **Issues**. The button remembers its setting; off, the list keeps one line per object.
 
 **Issues** checks the design while you work. It flags things like shapes outside the hoop, borders that cross themselves, satins that are too wide or too narrow, lettering too small for the thread, and long stitches that may snag. Click an issue to jump to it. The issues of the objects you select are highlighted, and the first comes into view. Many issues have a fix button, and **Clean up** removes tiny leftover objects.
 
@@ -74,7 +74,7 @@ If you don't know where something is, press <kbd>Ctrl</kbd>+<kbd>K</kbd> and typ
 
 ## Making it yours
 
-**Edit → Preferences** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) has these sections:
+**Edit ▸ Preferences** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) has these sections:
 - **Appearance**: light or dark theme, plus a highlight colour (Filum violet, Crimson, Orange, Teal, Green, Blue, Raspberry, Graphite or your own).
 - **Editing**: snapping, and how far the arrow keys nudge.
 - **Export**: the default format, PES version, machine and hoop for new designs.
@@ -84,7 +84,7 @@ If you don't know where something is, press <kbd>Ctrl</kbd>+<kbd>K</kbd> and typ
 - **Files & data**: autosave.
 - **Keyboard**: shortcut hints.
 
-You can rearrange the panels too: **View → Panels** puts the layers on the left or above the properties, hides the panels (<kbd>Ctrl</kbd>+<kbd>\\</kbd>), or resets the layout.
+You can rearrange the panels too: **View ▸ Panels** puts the layers on the left or above the properties, hides the panels (<kbd>Ctrl</kbd>+<kbd>\\</kbd>), or resets the layout.
 
 ![Preferences](images/preferences.webp)
 

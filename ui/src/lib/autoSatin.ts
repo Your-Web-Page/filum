@@ -14,7 +14,7 @@ import type { DesignObject, PathNode, SubPath, Vec2 } from "../types";
 import { cubicAt, flattenSubPath, isCurved, segmentOf, splitCubic } from "./bezier";
 import { satinRailIndices, uid } from "./geometry";
 import { cumulative, pointAt as at } from "./polyline";
-import { dist, lerp } from "./vec";
+import { dist, lerp, segmentDist } from "./vec";
 
 export interface AutoSatinOptions {
   /** Keep the order of the objects (only split them and add underpaths). */
@@ -342,12 +342,7 @@ function pointAt(s: SatinShape, f: number): Vec2 {
 /** Does point `q` lie on the satin (within its width)? */
 function onSatin(s: SatinShape, q: Vec2): boolean {
   for (let i = 1; i < s.center.length; i++) {
-    const a = s.center[i - 1];
-    const b = s.center[i];
-    const ab: Vec2 = [b[0] - a[0], b[1] - a[1]];
-    const l2 = ab[0] ** 2 + ab[1] ** 2 || 1e-12;
-    const t = Math.max(0, Math.min(1, ((q[0] - a[0]) * ab[0] + (q[1] - a[1]) * ab[1]) / l2));
-    if (dist(q, lerp(a, b, t)) <= s.half + 1e-6) return true;
+    if (segmentDist(q, s.center[i - 1], s.center[i]) <= s.half + 1e-6) return true;
   }
   return false;
 }

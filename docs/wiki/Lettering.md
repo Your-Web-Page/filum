@@ -16,13 +16,13 @@ Click the font name in the context bar (**Choose font**) to open the **Fonts** d
 
 **Import TTF / OTF…** adds your own font file. **Import Ink/Stitch font…** adds a font folder in Ink/Stitch's format (a `font.json` plus its SVG files). **Letters to font…** builds a font from a folder of embroidery files with one letter each, named like `Font_A.pes`, `Font_B.pes` and so on.
 
-> **Licences:** most embroidery fonts use the SIL Open Font License, and some use Creative Commons licences. **Help → Licences** lists every font with its licence.
+> **Licences:** most embroidery fonts use the SIL Open Font License, and some use Creative Commons licences. **Help ▸ Licences** lists every font with its licence.
 
 ### Non-commercial fonts: an optional download
 
-Eight fonts (Flowery Crosses, Flowery Crosses Multicolor, Handkerchief, Ladie's present, Magic Crosses, Nautical, Priscilla and Very crossy) are licensed for **non-commercial use only** (CC BY-NC-SA 4.0), so Filum doesn't include them. They appear in the font picker as **Optional download**. Click one, or open **Preferences → Downloads** (also **Help → Optional downloads…**), read the licence and click **Accept & download**. Filum fetches them from the Ink/Stitch font repository (about 15 MB) and keeps them on your device. They then work like every other font. Designs that use one keep their stitches either way; to change their text, download the font.
+Eight fonts (Flowery Crosses, Flowery Crosses Multicolor, Handkerchief, Ladie's present, Magic Crosses, Nautical, Priscilla and Very crossy) are licensed for **non-commercial use only** (CC BY-NC-SA 4.0), so Filum doesn't include them. They appear in the font picker as **Optional download**. Click one, or open **Preferences ▸ Downloads** (also **Help ▸ Optional downloads…**), read the licence and click **Accept & download**. Filum fetches them from the Ink/Stitch font repository (about 15 MB) and keeps them on your device. They then work like every other font. Designs that use one keep their stitches either way; to change their text, download the font.
 
-![Preferences → Downloads](images/downloads.webp)
+![Preferences ▸ Downloads](images/downloads.webp)
 
 ## Shaping the text
 
@@ -49,5 +49,5 @@ The **Stitches** section sets whether the machine sews **back and forth** along 
 
 ## Tips
 
-- For text smaller than about 5 mm cap height, use a pre-digitized embroidery font made for small sizes, and a fine thread (No. 60 or 75). **Design → Fabric & thread** shows the smallest recommended text for your fabric and thread.
+- For text smaller than about 5 mm cap height, use a pre-digitized embroidery font made for small sizes, and a fine thread (No. 60 or 75). **Design ▸ Fabric & thread** shows the smallest recommended text for your fabric and thread.
 - Satin letters on towels and fleece sink into the pile. Add **Knockdown** stitches underneath (see [Production tools](Production-Tools.md)).

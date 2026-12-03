@@ -56,7 +56,7 @@ The repository stores text files with LF line endings (`.gitattributes`), and `.
 Pull requests are welcome. A few house rules:
 
 - **Describe behaviour in Filum's own words.** Code comments, UI text and docs say what a feature does ("a light net sewn first under the design"), not which other program has something similar. The wording check in `npm test` flags names of other editors and digitizing programs. Machine and thread brands (for formats, hoops and charts), the projects Filum builds on (Ink/Stitch, pystitch …) and research papers are fine.
-- **Keep attributions.** Ported code keeps its attribution headers, and new dependencies show up under Help → Licences (`npm run licenses`).
+- **Keep attributions.** Ported code keeps its attribution headers, and new dependencies show up under Help ▸ Licences (`npm run licenses`).
 - **Only bundle what everyone may share.** Content under non-commercial or unknown licences goes into an optional download (`ui/public/downloads/`), not into the app.
 
 ## Project layout

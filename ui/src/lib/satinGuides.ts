@@ -8,7 +8,7 @@
 import { useStore } from "../store";
 import type { DesignObject, SatinParams, StitchDocument, SubPath, Vec2 } from "../types";
 import { flattenSubPath } from "./bezier";
-import { add, len, mul, norm, sub } from "./vec";
+import { add, len, mul, norm, segmentDist, sub } from "./vec";
 
 export type Guide = [Vec2, Vec2];
 
@@ -44,9 +44,7 @@ export function guideHit(guides: Guide[], p: Vec2, tol: number): { index: number
   }
   for (let i = guides.length - 1; i >= 0; i--) {
     const [a, b] = guides[i];
-    const ab = sub(b, a);
-    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * ab[0] + (p[1] - a[1]) * ab[1]) / Math.max(1e-12, ab[0] * ab[0] + ab[1] * ab[1])));
-    if (len(sub(add(a, mul(ab, t)), p)) < tol) return { index: i, end: null };
+    if (segmentDist(p, a, b) < tol) return { index: i, end: null };
   }
   return null;
 }

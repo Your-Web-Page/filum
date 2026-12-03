@@ -40,11 +40,11 @@ The extras in the Export dialog can also lay out **repeats**: copies side by sid
 
 ## Work with Inkscape
 
-**File → Export Ink/Stitch SVG** writes an SVG with Ink/Stitch's own attributes, so you can keep working on the design in Inkscape with the Ink/Stitch extension. Ink/Stitch SVGs open in Filum too, with their stitch settings.
+**File ▸ Export Ink/Stitch SVG** writes an SVG with Ink/Stitch's own attributes, so you can keep working on the design in Inkscape with the Ink/Stitch extension. Ink/Stitch SVGs open in Filum too, with their stitch settings.
 
 ## Print a job sheet
 
-**File → Print / PDF…** (<kbd>Ctrl</kbd>+<kbd>P</kbd>) makes sheets for the people who'll see the design:
+**File ▸ Print / PDF…** (<kbd>Ctrl</kbd>+<kbd>P</kbd>) makes sheets for the people who'll see the design:
 
 - **Client overview** and **Client detailed view**: a nice picture of the design to send for approval
 - **Operator overview** and **Operator detailed view**: what the machine operator needs, like the colour sequence, the stops, the size and the time

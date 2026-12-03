@@ -22,7 +22,7 @@ import { gradientLayers, gradientRefusal, plainGroupOf, removeGradientDoc } from
 import { defaultFill, normAngle, objectBounds, uid, unionBoxes, type Box } from "./geometry";
 import { withParent } from "./groups";
 import { pruneGroups } from "./layerRows";
-import { cross } from "./vec";
+import { cross, segmentDist } from "./vec";
 
 export { gradientLayers, gradientRefusal, repairGradients, reverseStops } from "./fillLayers";
 
@@ -863,11 +863,7 @@ export function nodeHit(g: GradientParams, p: Vec2, tol: number): number | null 
 
 /** Is `p` on a mesh line? "row" for a line along a row, "col" for a column line. */
 export function meshLineHit(m: GradientMesh, p: Vec2, tol: number): "row" | "col" | null {
-  const segDist = (a: Vec2, b: Vec2) => {
-    const d = [b[0] - a[0], b[1] - a[1]];
-    const t = Math.min(1, Math.max(0, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / Math.max(1e-12, d[0] * d[0] + d[1] * d[1])));
-    return Math.hypot(a[0] + d[0] * t - p[0], a[1] + d[1] * t - p[1]);
-  };
+  const segDist = (a: Vec2, b: Vec2) => segmentDist(p, a, b);
   for (let r = 0; r < m.rows; r++) for (let c = 0; c < m.cols - 1; c++) if (segDist(nodeAt(m, r, c).p, nodeAt(m, r, c + 1).p) < tol) return "row";
   for (let c = 0; c < m.cols; c++) for (let r = 0; r < m.rows - 1; r++) if (segDist(nodeAt(m, r, c).p, nodeAt(m, r + 1, c).p) < tol) return "col";
   return null;

@@ -2,6 +2,7 @@
 // shape, its ends, colour stops, mesh nodes and spread.
 
 import { dist } from "../../lib/geometry";
+import { segmentT } from "../../lib/vec";
 import type { Vec2 } from "../../types";
 import { applyRamp, updateRamp } from "../../lib/ramp";
 import { constrainAngle } from "../../lib/bezier";
@@ -82,9 +83,7 @@ export function moveGradient(
     }
     case "gradstop": {
       const g = d.g;
-      const dv = [g.to[0] - g.from[0], g.to[1] - g.from[1]];
-      const l2 = dv[0] * dv[0] + dv[1] * dv[1] || 1;
-      const t = Math.min(1, Math.max(0, ((p[0] - g.from[0]) * dv[0] + (p[1] - g.from[1]) * dv[1]) / l2));
+      const t = segmentT(p, g.from, g.to);
       setStops(
         d.group,
         d.stops.map((st, i) => (i === d.index ? { ...st, pos: t } : st)),

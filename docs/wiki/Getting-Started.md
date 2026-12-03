@@ -6,7 +6,7 @@ This page gets Filum running and walks you through your first design.
 
 Filum is the same app everywhere: in a web browser, or as a desktop app for Windows, macOS and Linux.
 
-**On Windows**, download the installer from the [latest release](https://github.com/benkl/filum/releases/latest) and run it. The installer isn't code-signed yet, so if Windows shows "Windows protected your PC", choose *More info → Run anyway*.
+**On Windows**, download the installer from the [latest release](https://github.com/benkl/filum/releases/latest) and run it. The installer isn't code-signed yet, so if Windows shows "Windows protected your PC", choose *More info ▸ Run anyway*.
 
 **On macOS, Linux or in the browser**, build it once from the source code. It takes a few minutes.
 
@@ -35,11 +35,11 @@ Try this:
 
 ![The Selection panel with the stitch types of a fill](images/stitch-settings.webp)
 
-Made a mess? <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it, and **File → Load sample design** brings the badge back.
+Made a mess? <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it, and **File ▸ Load sample design** brings the badge back.
 
 ## 3. Start your own design
 
-Choose **File → New design** (<kbd>Ctrl</kbd>+<kbd>N</kbd>). An empty hoop offers four ways to begin:
+Choose **File ▸ New design** (<kbd>Ctrl</kbd>+<kbd>N</kbd>). An empty hoop offers four ways to begin:
 
 ![Start a design](images/start.webp)
 
@@ -52,9 +52,9 @@ You can also just start drawing with the tools on the left: <kbd>P</kbd> for a r
 
 ## 4. Set up the fabric and hoop
 
-The bar under the menus has a **Fabric** picker (Cotton, Denim, Knit / Jersey, Towel / Terry, Cap / Structured and more) and a **Hoop** picker. The fabric preset adjusts density and underlay for the whole design; pull compensation stays off until you calibrate the fabric or choose a preset with it. It also suggests a backing, a topping and a needle under **Design → Fabric & thread**.
+The bar under the menus has a **Fabric** picker (Cotton, Denim, Knit / Jersey, Towel / Terry, Cap / Structured and more) and a **Hoop** picker. The fabric preset adjusts density and underlay for the whole design; pull compensation stays off until you calibrate the fabric or choose a preset with it. It also suggests a backing, a topping and a needle under **Design ▸ Fabric & thread**.
 
-The Hoop picker lists frames by brand, including large industrial frames (400 × 400 up to 1200 × 400 mm). For any other frame, type its width and height under **Design → Hoop**, or choose **Fit to the design** to put a custom hoop round the whole design. A file larger than the hoop says so when it opens. **Fabric inside** (also **View → Show → Fabric in the hoop**) turns the fabric colour inside the hoop off, leaving only its outline in the vector and stitch views.
+The Hoop picker lists frames by brand, including large industrial frames (400 × 400 up to 1200 × 400 mm). For any other frame, type its width and height under **Design ▸ Hoop**, or choose **Fit to the design** to put a custom hoop round the whole design. A file larger than the hoop says so when it opens. **Fabric inside** (also **View ▸ Show ▸ Fabric in the hoop**) turns the fabric colour inside the hoop off, leaving only its outline in the vector and stitch views.
 
 ## 5. Check and export
 

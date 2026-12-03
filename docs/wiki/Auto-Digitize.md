@@ -8,7 +8,7 @@ Auto-digitizing turns a picture into stitches. It works best on **logos, clip ar
 
 You can do any of these:
 
-- **File → Digitize a picture…**, or the digitize button at the bottom of the tool rail
+- **File ▸ Auto-digitize picture…**, or the Auto-digitize button at the bottom of the tool rail
 - the **Auto-digitize** card on an empty design
 - open, drop or paste a picture (PNG, JPG, WEBP, BMP or GIF). Filum asks whether to use it as a reference to trace, or to digitize it.
 
@@ -55,11 +55,11 @@ The result is ordinary Filum objects, one per region, so you can change any stit
 
 ## Cross stitch from a picture
 
-Choose **File → Cross stitch from a picture…**, or switch the output to **Cross stitch**. The picture becomes a grid of crosses, every colour setting still applies, and the summary shows the number of crosses and the grid size.
+Choose **File ▸ Cross stitch from a picture…**, or switch the output to **Cross stitch**. The picture becomes a grid of crosses, every colour setting still applies, and the summary shows the number of crosses and the grid size.
 
 ![Cross stitch from a picture](images/cross-stitch.webp)
 
-To turn shapes you've already drawn into cross stitch, select them and choose **Stitch → Cross stitch shapes…**. You can pick the cell size and the kind of cross: *Both diagonals*, *Half cross*, *Upright cross*, *Double cross* or *Smyrna cross*.
+To turn shapes you've already drawn into cross stitch, select them and choose **Stitch ▸ Cross stitch shapes…**. You can pick the cell size and the kind of cross: *Both diagonals*, *Half cross*, *Upright cross*, *Double cross* or *Smyrna cross*.
 
 ## On-device AI
 
@@ -70,7 +70,7 @@ The **AI** tab can use small machine-learning models that are bundled with Filum
 - **Informative Drawings** makes a clean line drawing from photos and illustrations.
 - **Tesseract** finds text in the picture so it can become real lettering.
 
-They load only when you use them. **Preferences → Digitizer** lists them and can reset the digitizer's settings.
+They load only when you use them. **Preferences ▸ Digitizer** lists them and can reset the digitizer's settings.
 
 ## Tips for good results
 

@@ -15,7 +15,7 @@
 // the digitizer can route with it too.
 
 import type { Vec2 } from "../types";
-import { d2, dist } from "./vec";
+import { d2, dist, lerp, segmentT } from "./vec";
 
 /** Where two segments cross (parameters on both), if they do. */
 function cross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): [number, number] | null {
@@ -94,9 +94,8 @@ export function routeRunning(lines: Vec2[][], opts: RouteOptions = {}): Vec2[][]
       const k = keyOf(end[0], end[1]);
       for (const si of grid.get(k) ?? []) {
         const sg = segs[si];
-        const ab: Vec2 = [sg.b[0] - sg.a[0], sg.b[1] - sg.a[1]];
-        const t = Math.max(0, Math.min(1, ((end[0] - sg.a[0]) * ab[0] + (end[1] - sg.a[1]) * ab[1]) / Math.max(1e-12, ab[0] ** 2 + ab[1] ** 2)));
-        const q: Vec2 = [sg.a[0] + ab[0] * t, sg.a[1] + ab[1] * t];
+        const t = segmentT(end, sg.a, sg.b);
+        const q = lerp(sg.a, sg.b, t);
         if (dist(q, end) < snap && t > 1e-6 && t < 1 - 1e-6) cuts[sg.li].push(sg.k + t);
       }
     }

@@ -192,11 +192,11 @@ function PresetSuggestion({ onDone }: { onDone: () => void }) {
         {kept ? ` — ${handValues(kept)} stay as they are.` : "."}
       </span>
       <button className="btn sm primary" title={kept ? `Keeps the ${handValues(kept)}` : undefined} onClick={() => apply(false)}>
-        Update them
+        {kept ? "Update, keep mine" : "Update them"}
       </button>
       {kept > 0 && (
         <button className="btn sm ghost" title={`Also puts the new values on the ${handValues(kept)} (Undo restores them)`} onClick={() => apply(true)}>
-          Update all
+          Update mine too
         </button>
       )}
     </div>

@@ -12,6 +12,7 @@
 
 import type { DesignObject, SatinParams, StitchDocument, SubPath, Vec2 } from "../types";
 import { cubicAt, fitPath, flattenSubPath, vdist } from "./bezier";
+import { lerp, segmentT } from "./vec";
 import { satinRailIndices } from "./geometry";
 import { isRailSatin, railMap } from "./nodeOps";
 import { buildSatin, satinOutlineOf } from "./satinDraw";
@@ -265,11 +266,8 @@ function sameSpot(rail: Rail, c: Crossing, sameNodes: boolean): Vec2 {
   }
   let best = rail.pts[0];
   for (let i = 1; i < rail.pts.length; i++) {
-    const p = rail.pts[i - 1];
-    const e: Vec2 = [rail.pts[i][0] - p[0], rail.pts[i][1] - p[1]];
-    const l2 = e[0] * e[0] + e[1] * e[1];
-    const u = l2 > 1e-18 ? Math.max(0, Math.min(1, ((c.p[0] - p[0]) * e[0] + (c.p[1] - p[1]) * e[1]) / l2)) : 0;
-    const q: Vec2 = [p[0] + e[0] * u, p[1] + e[1] * u];
+    const [p, r] = [rail.pts[i - 1], rail.pts[i]];
+    const q = lerp(p, r, segmentT(c.p, p, r));
     if (vdist(q, c.p) < vdist(best, c.p)) best = q;
   }
   return best;

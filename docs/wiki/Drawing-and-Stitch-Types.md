@@ -38,15 +38,15 @@ For letters and shapes you'd rather sew as satin columns than fill: pick the **S
 
 Neighbouring parts reach 0.1 mm over each cut, so no gap opens when the fabric pulls. With the NOVAstitch fabric preset, they use the preset's overlap instead. Each satin is two rails with as many points on each, so you can reshape it with the node tool like any two-sided satin.
 
-**Path → Convert → Fill to satin** still works the Ink/Stitch way, with rung lines drawn across the shape as objects of their own. The idea and the cutting come from the [NOVAstitch Designer](https://github.com/effepol/NOVAstitch-designer) fork.
+**Path ▸ Convert ▸ Fill to satin** still works the Ink/Stitch way, with rung lines drawn across the shape as objects of their own. The idea and the cutting come from the [NOVAstitch Designer](https://github.com/effepol/NOVAstitch-designer) fork.
 
 ### Path commands
 
 Under **Path**:
 - **Join** (<kbd>Ctrl</kbd>+<kbd>J</kbd>): one open path closes; several open paths become one, joined each time at their two nearest ends.
-- **Compound path → Make** (<kbd>Ctrl</kbd>+<kbd>8</kbd>): the paths of the selected shapes become one object with the style of the one sewn first. In a fill, the inner paths are holes. **Release** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>8</kbd>) makes every path an object of its own again.
-- **Nodes → Average points** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>J</kbd>, node tool): the selected points meet at their average point.
-- **Nodes → Simplify for stitching**: for traced, scanned and imported paths that step pixel by pixel. Every sharp turn of a path is a needle drop, so a jagged outline sews in rows of tiny stitches. This finds the real corners (measured over 1.5 mm of the path, so a pixel step doesn't count) and keeps them where they are, smooths out the steps between them, and fits curves that stay within 0.25 mm of the path. A clean path is left as it is. The **Many short stitches** issue offers the same as its fix. **Effects → Simplify** is the general tool: it keeps every turn sharper than its corner angle, pixel steps included.
+- **Compound path ▸ Make** (<kbd>Ctrl</kbd>+<kbd>8</kbd>): the paths of the selected shapes become one object with the style of the one sewn first. In a fill, the inner paths are holes. **Release** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>8</kbd>) makes every path an object of its own again.
+- **Nodes ▸ Average points** (<kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>J</kbd>, node tool): the selected points meet at their average point.
+- **Nodes ▸ Simplify for stitching**: for traced, scanned and imported paths that step pixel by pixel. Every sharp turn of a path is a needle drop, so a jagged outline sews in rows of tiny stitches. This finds the real corners (measured over 1.5 mm of the path, so a pixel step doesn't count) and keeps them where they are, smooths out the steps between them, and fits curves that stay within 0.25 mm of the path. A clean path is left as it is. The **Many short stitches** issue offers the same as its fix. **Effects ▸ Simplify** is the general tool: it keeps every turn sharper than its corner angle, pixel steps included.
 - **Outlines & offsets**, **Effects**, **Combine shapes** (unite, minus front, intersect, exclude, divide) and the **Shape builder** work on the selected shapes as before.
 
 ## Line stitches
@@ -73,7 +73,7 @@ For borders, columns and lettering:
 | **S-stitch** | Short slanted stitches in an S rhythm, for a corded edge |
 | **Blanket** | E-stitch / blanket stitch, for appliqué edges |
 
-Satins have underlay (centre walk, contour, zig-zag), pull compensation and a width you set per point. **Path → Convert** turns fills into satins, satins into centre lines and back again.
+Satins have underlay (centre walk, contour, zig-zag), pull compensation and a width you set per point. **Path ▸ Convert** turns fills into satins, satins into centre lines and back again.
 
 **3D satins.** The **3D** section of a satin's stitch options raises it off the fabric, in one of two ways from the Punch digitizing book:
 
@@ -98,7 +98,7 @@ A closed outline or a closed satin begins right at the point nearest the pin. Wi
 
 Pins stay put when you edit the object: they move with it, a pin on a line follows the line when you change its points, and when you cut, split, release or rebuild an object, each pin goes to the piece it is on (or one within 2 mm).
 
-A drawing imported as many short strokes can be tidied with **Path → Convert → Connect lines…**: select the pieces and they become as few continuous lines as possible. Ends that meet are joined, loose ends a little apart are bridged by a short straight line (*Bridge gaps up to*), the line carries straight on where strokes cross, and pieces lying on top of another are left out. Each piece is still sewn once, so a branching network needs one line per pair of loose ends. The preview shows how many lines you get before you apply it.
+A drawing imported as many short strokes can be tidied with **Path ▸ Convert ▸ Connect lines…**: select the pieces and they become as few continuous lines as possible. Ends that meet are joined, loose ends a little apart are bridged by a short straight line (*Bridge gaps up to*), the line carries straight on where strokes cross, and pieces lying on top of another are left out. Each piece is still sewn once, so a branching network needs one line per pair of loose ends. The preview shows how many lines you get before you apply it.
 
 ## Fills
 
@@ -132,10 +132,10 @@ A tatami is sewn **one way**: every part from its top row down to its bottom row
 
 - **Change the fill angle** of the selection with <kbd>[</kbd> and <kbd>]</kbd> (5° per press). On a satin, the same keys change the width.
 - **Copy stitch settings** from one object to others with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>.
-- **Select everything of the same colour or stitch type** with **Edit → Select same**.
-- **Combine shapes** with **Object → Combine shapes**: Unite, Minus front, Intersect, Exclude, or Divide into regions.
-- **Shape effects** live under **Path → Effects**: round corners, pucker & bloat, zig-zag, roughen, twist, warp, simplify, smooth.
+- **Select everything of the same colour or stitch type** with **Edit ▸ Select same**.
+- **Combine shapes** with **Object ▸ Combine shapes**: Unite, Minus front, Intersect, Exclude, or Divide into regions.
+- **Shape effects** live under **Path ▸ Effects**: round corners, pucker & bloat, zig-zag, roughen, twist, warp, simplify, smooth.
 - **Outlines & offsets** (**Path** menu) draws a border, patch backing or appliqué around any selection.
-- **Repeat** in a wreath, kaleidoscope, mirror or grid with **Object → Repeat**. A grid sews many patches in one hoop; see [Production tools](Production-Tools.md#many-patches-in-one-hoop).
-- **Auto-route** joins several running lines into one continuous path with fewer jumps (**Path → Route**).
+- **Repeat** in a wreath, kaleidoscope, mirror or grid with **Object ▸ Repeat**. A grid sews many patches in one hoop; see [Production tools](Production-Tools.md#many-patches-in-one-hoop).
+- **Auto-route** joins several running lines into one continuous path with fewer jumps (**Path ▸ Route**).
 - **Trace a picture**: drop or paste it on the canvas and choose *reference*. It stays behind your design and is never stitched. Double-click it to change its opacity or size, or to lock it.

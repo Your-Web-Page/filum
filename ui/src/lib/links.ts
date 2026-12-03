@@ -6,6 +6,7 @@
 // it does. After the NOVAstitch Designer fork (effepol/NOVAstitch-designer).
 
 import type { Connection, DesignObject, PlanData, StitchDocument, Vec2 } from "../types";
+import { segmentDist } from "./vec";
 
 export type LinkChoice = "auto" | "trim" | "jump" | "sew";
 
@@ -89,19 +90,11 @@ export function connectionAt(plan: PlanData | null | undefined, p: Vec2, tol: nu
   let bd = tol;
   for (const c of plan?.links ?? []) {
     if (c.kind === "colorChange" || gap(c) < 0.5) continue;
-    const d = segDist(p, c.start, c.end);
+    const d = segmentDist(p, c.start, c.end);
     if (d <= bd) {
       bd = d;
       best = c;
     }
   }
   return best;
-}
-
-function segDist(p: Vec2, a: Vec2, b: Vec2): number {
-  const dx = b[0] - a[0];
-  const dy = b[1] - a[1];
-  const l2 = dx * dx + dy * dy;
-  const t = l2 < 1e-12 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l2));
-  return Math.hypot(a[0] + dx * t - p[0], a[1] + dy * t - p[1]);
 }
