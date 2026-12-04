@@ -10,8 +10,9 @@
 # up Filum, or drop a design into designs/ and open it from the editor. Nothing
 # else in the container outlives a rebuild, so keep this folder.
 #
-# On Dokploy, deploy docker-compose.dokploy.yml instead: it joins dokploy-network
-# so Traefik routes a domain to it, and publishes no port on the server.
+# On Dokploy, run the image as a Docker Image service instead — ghcr.io/
+# your-web-page/filum:latest, container port 80, a volume for the folder and
+# DATA_DIR=/data — so this file is only for this computer.
 # `docker compose` itself reads this file, the way it does any docker-compose.yml.
 services:
   filum:

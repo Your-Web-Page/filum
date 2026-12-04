@@ -3,9 +3,9 @@
 # image — pushes the image to GitHub Container Registry and asks Dokploy to
 # deploy it. Nothing waits for a tag.
 #
-# The image is ghcr.io/<owner>/filum:latest (and :main, and :sha-<short>); Dokploy
-# pulls it, so `docker-compose.dokploy.yml` follows `latest` unless FILUM_TAG
-# picks one of those tags.
+# The image is ghcr.io/<owner>/filum:latest (and :main, and :sha-<short>), and
+# Dokploy runs it as a Docker Image service: that image, container port 80, a
+# volume for the folder and DATA_DIR=/data. A :sha-<short> tag pins one commit.
 #
 # The installers and the browser build are on the run (Actions ▸ Deploy ▸ the
 # run ▸ Artifacts). Run it by hand (Actions ▸ Deploy ▸ Run workflow) to build
