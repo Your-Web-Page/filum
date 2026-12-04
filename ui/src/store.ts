@@ -63,6 +63,7 @@ export type DialogName =
   | "settings"
   | "threadlist"
   | "rebuild"
+  | "files"
   | null;
 
 export interface SplitDraft {

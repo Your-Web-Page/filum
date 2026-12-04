@@ -1,10 +1,11 @@
-# Filum in a container: the browser version, served as static files.
+# Filum in a container: the browser version, served with the folder that keeps
+# your designs and settings (server/main.mjs).
 #
 #   docker build -t filum .
-#   docker run --rm -p 8080:80 filum      → http://localhost:8080
+#   docker run --rm -p 8080:80 -v "$PWD/data:/data" filum   → http://localhost:8080
 #
-# The image is published to GitHub Container Registry by
-# .github/workflows/release.yml (ghcr.io/<owner>/filum).
+# compose.yml runs it with that folder mounted; the image is published to GitHub
+# Container Registry by .github/workflows/release.yml (ghcr.io/<owner>/filum).
 
 # The stitch engine is compiled to WebAssembly before the editor can be built,
 # so this stage needs Rust and wasm-bindgen as well as Node.
@@ -35,10 +36,20 @@ COPY . .
 # charts, and the on-device AI models, which are downloaded here) → ui/dist
 RUN npm run build:web
 
-# A plain web server: the app is static files and needs no backend.
-FROM nginx:1.27-alpine
+# One Node process serves the editor and the folder: no database, no other service.
+FROM node:22-alpine
 
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/ui/dist /usr/share/nginx/html
+WORKDIR /app
+COPY --from=build /app/ui/dist ./ui/dist
+COPY server ./server
 
+ENV NODE_ENV=production \
+    PORT=80 \
+    DATA_DIR=/data
+
+# mount a volume or a folder here (compose.yml does): everything in it outlives
+# this image, and nothing else does
+VOLUME ["/data"]
 EXPOSE 80
+
+CMD ["node", "server/main.mjs"]

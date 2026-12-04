@@ -21,6 +21,7 @@ import { ExportDialog } from "./ExportDialog";
 import { SettingsDialog } from "./SettingsDialog";
 import { ThreadManager } from "./ThreadManager";
 import { ShapeEffectsDialog } from "./ShapeEffects";
+import { FilesDialog } from "./FilesDialog";
 
 const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
 const fmtKeys = (s: string) =>
@@ -268,6 +269,8 @@ export function Dialogs() {
       return <ThreadListDialog onClose={close} />;
     case "rebuild":
       return <RebuildShapesDialog onClose={close} />;
+    case "files":
+      return <FilesDialog />;
     case "shortcuts":
       return <ShortcutsDialog onClose={close} />;
     case "about":

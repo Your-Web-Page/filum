@@ -201,7 +201,9 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
   }
   if (!path) return false;
   // saved is what was written: edits made while the file was written stay unsaved
-  s.set({ saved: useStore.getState().doc === doc, filePath: path.includes("/") || path.includes("\\") ? path : s.filePath });
+  // (what path is: a file on the desktop, or in the container's folder — lib/platform
+  // saves straight back to it, and a plain browser asks again either way)
+  s.set({ saved: useStore.getState().doc === doc, filePath: path });
   s.toast("Saved", "success");
   return true;
 }

@@ -118,3 +118,49 @@ textarea.input {
   resize: vertical;
   font-size: var(--fs-xl);
 }
+/* the container's folder: what is saved in it (components/FilesDialog) */
+.files-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 340px;
+  overflow-y: auto;
+  margin: var(--sp-2) 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.files-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1-5) var(--sp-2);
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.files-row svg {
+  flex: none;
+  color: var(--muted);
+}
+.files-row .nm {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.files-row:hover:not(:disabled),
+.files-row.on {
+  background: var(--bg-2);
+}
+.files-row.on {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.files-row:disabled {
+  opacity: 0.5;
+}

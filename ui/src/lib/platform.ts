@@ -1,5 +1,9 @@
 // Abstracts file access: native dialogs + filesystem in Tauri (desktop/mobile),
-// <input type=file> / downloads (or the File System Access API) in browsers.
+// the container's folder when the page is served by one (server/main.mjs), and
+// <input type=file> / downloads (or the File System Access API) in a plain browser.
+
+import { askFiles } from "./filesDialog";
+import { serverAvailable, writeStored } from "./serverFiles";
 
 export const isTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
@@ -22,19 +26,14 @@ export interface FileFilter {
   extensions: string[];
 }
 
-export async function openFile(filters: FileFilter[]): Promise<OpenedFile | null> {
-  if (isTauri) {
-    const { open } = await import("@tauri-apps/plugin-dialog");
-    const { readFile } = await import("@tauri-apps/plugin-fs");
-    const path = await open({ multiple: false, directory: false, filters });
-    if (!path || Array.isArray(path)) return null;
-    const bytes = await readFile(path);
-    return { name: path.split(/[\\/]/).pop() ?? path, path, bytes };
-  }
+const accept = (filters: FileFilter[]) => filters.flatMap((f) => f.extensions.map((e) => (e === "*" ? "*" : `.${e}`))).join(",");
+
+/** The browser's own picker: a file from this computer. */
+export function pickLocalFile(filters: FileFilter[]): Promise<OpenedFile | null> {
   return new Promise((resolve) => {
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = filters.flatMap((f) => f.extensions.map((e) => (e === "*" ? "*" : `.${e}`))).join(",");
+    input.accept = accept(filters);
     input.onchange = async () => {
       const f = input.files?.[0];
       if (!f) return resolve(null);
@@ -45,18 +44,26 @@ export async function openFile(filters: FileFilter[]): Promise<OpenedFile | null
   });
 }
 
-/** Save bytes. Returns the chosen path (Tauri) or file name (browser), or null if cancelled. */
-export async function saveFile(suggestedName: string, bytes: Uint8Array, filters: FileFilter[], existingPath?: string | null): Promise<string | null> {
+export async function openFile(filters: FileFilter[]): Promise<OpenedFile | null> {
   if (isTauri) {
-    const { save } = await import("@tauri-apps/plugin-dialog");
-    const { invoke } = await import("@tauri-apps/api/core");
-    const path = existingPath ?? (await save({ defaultPath: suggestedName, filters }));
-    if (!path) return null;
-    // written next to the file first and then put in its place (src-tauri/src/safe_write.rs):
-    // a save cut off by a crash or a full disk leaves the old file whole
-    await invoke("save_file", bytes, { headers: { path: encodeURIComponent(path) } });
-    return path;
+    const { open } = await import("@tauri-apps/plugin-dialog");
+    const { readFile } = await import("@tauri-apps/plugin-fs");
+    const path = await open({ multiple: false, directory: false, filters });
+    if (!path || Array.isArray(path)) return null;
+    const bytes = await readFile(path);
+    return { name: path.split(/[\\/]/).pop() ?? path, path, bytes };
   }
+  if (await serverAvailable()) {
+    const a = await askFiles({ mode: "open", name: "", filters });
+    if (!a?.bytes) return null;
+    // the dialog read the folder's file; one from this computer comes with its bytes
+    return { name: a.name, path: a.kind === "stored" ? a.name : null, bytes: a.bytes };
+  }
+  return pickLocalFile(filters);
+}
+
+/** Save bytes as a file on this computer: the save picker (Chromium) or a download. */
+async function saveLocalFile(suggestedName: string, bytes: Uint8Array, filters: FileFilter[]): Promise<string | null> {
   const w = window as unknown as {
     showSaveFilePicker?: (o: unknown) => Promise<{ createWritable: () => Promise<{ write: (b: Uint8Array) => Promise<void>; close: () => Promise<void> }> }>;
   };
@@ -81,6 +88,36 @@ export async function saveFile(suggestedName: string, bytes: Uint8Array, filters
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   return suggestedName;
+}
+
+/**
+ * Save bytes. Returns what to save back to next time — a path on the desktop,
+ * a name in the container's folder — or null when the save was cancelled.
+ */
+export async function saveFile(suggestedName: string, bytes: Uint8Array, filters: FileFilter[], existingPath?: string | null): Promise<string | null> {
+  if (isTauri) {
+    const { save } = await import("@tauri-apps/plugin-dialog");
+    const { invoke } = await import("@tauri-apps/api/core");
+    const path = existingPath ?? (await save({ defaultPath: suggestedName, filters }));
+    if (!path) return null;
+    // written next to the file first and then put in its place (src-tauri/src/safe_write.rs):
+    // a save cut off by a crash or a full disk leaves the old file whole
+    await invoke("save_file", bytes, { headers: { path: encodeURIComponent(path) } });
+    return path;
+  }
+  if (await serverAvailable()) {
+    // a design opened from the folder saves back into it, without a dialog (Ctrl+S)
+    if (existingPath && !/[\\/]/.test(existingPath)) {
+      await writeStored(existingPath, bytes);
+      return existingPath;
+    }
+    const a = await askFiles({ mode: "save", name: suggestedName, filters });
+    if (!a) return null;
+    if (a.kind === "local") return saveLocalFile(suggestedName, bytes, filters);
+    await writeStored(a.name, bytes);
+    return a.name;
+  }
+  return saveLocalFile(suggestedName, bytes, filters);
 }
 
 export const enc = new TextEncoder();

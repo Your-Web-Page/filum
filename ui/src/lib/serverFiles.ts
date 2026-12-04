@@ -1,0 +1,81 @@
+// The container's folder of saved files (server/main.mjs): designs, machine
+// files, pictures and thread lists that stay when the image is updated, and the
+// editor's settings beside them (lib/serverSettings). A build served by anything
+// else has no /api, and files go through the browser's own pickers (lib/platform).
+
+export interface StoredFile {
+  name: string;
+  size: number;
+  modified: number;
+}
+
+/** Where the API is, relative to the page, so a subpath works too. */
+const base = () => new URL("api/", document.baseURI);
+
+let probe: Promise<boolean> | null = null;
+
+/** Whether this page is served with Filum's folder. Asked once; false when the API does not answer. */
+export function serverAvailable(): Promise<boolean> {
+  probe ??= (async () => {
+    // a host that neither answers nor refuses (a proxy holding the request)
+    // must not keep the editor from starting
+    const stop = new AbortController();
+    const timer = setTimeout(() => stop.abort(), 2000);
+    try {
+      const r = await fetch(new URL("health", base()), { headers: { Accept: "application/json" }, signal: stop.signal });
+      const body = r.ok ? await r.json() : null;
+      return body?.filum === true;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+  return probe;
+}
+
+async function ok(r: Response): Promise<Response> {
+  if (r.ok) return r;
+  const body = (await r.json().catch(() => null)) as { error?: string } | null;
+  throw new Error(body?.error ?? `${r.status} ${r.statusText}`);
+}
+
+/** The files in the folder, newest first. */
+export async function storedFiles(): Promise<StoredFile[]> {
+  const r = await ok(await fetch(new URL("files", base()), { headers: { Accept: "application/json" } }));
+  const body = (await r.json()) as { files?: StoredFile[] };
+  return Array.isArray(body.files) ? body.files : [];
+}
+
+export async function readStored(name: string): Promise<Uint8Array> {
+  const r = await ok(await fetch(new URL(`files/${encodeURIComponent(name)}`, base())));
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+export async function writeStored(name: string, bytes: Uint8Array): Promise<void> {
+  await ok(
+    await fetch(new URL(`files/${encodeURIComponent(name)}`, base()), {
+      method: "PUT",
+      body: bytes as BodyInit,
+      headers: { "Content-Type": "application/octet-stream" },
+    }),
+  );
+}
+
+/** The settings saved in the folder (lib/serverSettings keeps them in step), or null when there are none yet. */
+export async function readStoredSettings(): Promise<Record<string, string> | null> {
+  const r = await fetch(new URL("settings", base()), { headers: { Accept: "application/json" } });
+  if (!r.ok) return null;
+  const body = (await r.json()) as { settings?: Record<string, string> | null };
+  return body.settings && typeof body.settings === "object" ? body.settings : null;
+}
+
+export async function writeStoredSettings(settings: Record<string, string>): Promise<void> {
+  await ok(
+    await fetch(new URL("settings", base()), {
+      method: "PUT",
+      body: JSON.stringify(settings),
+      headers: { "Content-Type": "application/json" },
+    }),
+  );
+}

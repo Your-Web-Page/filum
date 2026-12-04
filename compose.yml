@@ -1,0 +1,41 @@
+# Filum in a container, with your work kept outside it: updating or rebuilding
+# the image leaves every design and setting as it is.
+#
+#   docker compose up -d        → http://localhost:8080
+#   docker compose logs -f      the server's log
+#   docker compose pull         a newer image (then `up -d` again)
+#
+# ./data is yours: designs/ holds what File ▸ Save and File ▸ Open use, settings.json
+# holds your preferences, tool options and panel layout. Copy that folder to back
+# up Filum, or drop a design into designs/ and open it from the editor. Nothing
+# else in the container outlives a rebuild, so keep this folder.
+services:
+  filum:
+    image: ghcr.io/your-web-page/filum:latest
+    # to build the image here from the source instead of pulling it, uncomment:
+    # build: .
+    restart: unless-stopped
+    ports:
+      # the editor is on port 80 in the container; change the number before the
+      # colon to put it somewhere else on this computer
+      - "8080:80"
+    environment:
+      PORT: 80
+      DATA_DIR: /data
+      # the folder the designs and settings are in; keep it in step with the volume below
+    volumes:
+      - ./data:/data
+      # a volume Docker keeps for you (not a folder you can browse) instead:
+      # - filum-data:/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

@@ -1,5 +1,9 @@
 // Local storage that never throws: a full quota (big reference pictures in
 // the autosave) or a blocked storage must not break the edit that wrote.
+// In a container the editor's own settings go into its folder too
+// (lib/serverSettings), so they outlive the image.
+
+import { mirrorSetting } from "./serverSettings";
 
 let warned = false;
 
@@ -7,6 +11,7 @@ let warned = false;
 export function safeSetItem(key: string, value: string): boolean {
   try {
     localStorage.setItem(key, value);
+    mirrorSetting(key);
     return true;
   } catch {
     if (!warned) {
