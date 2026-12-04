@@ -36,6 +36,31 @@ npm run desktop:build                    # release build and installers
 
 > **npm and install scripts:** recent npm versions block install scripts unless you allow them. Filum builds fine without them. npm will mention esbuild, protobufjs and tesseract.js, but their scripts are optional.
 
+## Signed Windows portable build (CI)
+
+The **Portable (signed)** workflow builds the portable Windows app and refuses to publish it unsigned:
+
+- **Actions ▸ Portable (signed) ▸ Run workflow** builds `Filum.exe`, signs it with your code-signing certificate, verifies the signature with `signtool verify /pa`, checks the copy inside the packed ZIP, and uploads `Filum-<version>-windows-x64-portable.zip` with `SHA256SUMS.txt` to the run.
+- A tag such as `v0.3.4` does the same and attaches both files to that GitHub Release. The tag must match the version in `src-tauri/tauri.conf.json`.
+- A short preflight job checks the tag and the certificate before anything is built; the build job has no secrets, and the signing job uses the `release` environment (add required reviewers there to approve each signing; private repositories need a plan that supports that rule). The unsigned executable is handed between jobs as an internal artifact and is never published as the portable.
+
+Add these repository secrets under **Settings ▸ Secrets and variables ▸ Actions**:
+
+| Secret | What it is |
+|---|---|
+| `WINDOWS_CERT_PFX_BASE64` | Your Authenticode code-signing certificate (PFX), base64-encoded |
+| `WINDOWS_CERT_PASSWORD` | The PFX password |
+
+Optionally set the repository variable `WINDOWS_CERT_SUBJECT` to text that must appear in the certificate's subject (your company name); a different certificate then fails the run instead of publishing under the wrong name. Set `PORTABLE_ON_DEPLOY` to `true` to build the signed portable with every push to `main` (the Deploy workflow skips it otherwise).
+
+To make the base64 value in PowerShell:
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("filum.pfx")) | Set-Clipboard
+```
+
+A missing or unusable certificate fails the preflight before anything is built, and a failed signature stops the run before the ZIP is written. Use an exportable PFX: certificates held on a hardware token cannot be read by the workflow. The ZIP needs Windows 10 or 11 with the WebView2 runtime (Windows 11 includes it). A standard code-signing certificate may still show a SmartScreen warning until the download has reputation; an EV certificate is recognised immediately.
+
 ## Tests
 
 ```bash

@@ -88,6 +88,8 @@ npm run desktop:dev       # the desktop app (Tauri 2)
 npm run desktop:build     # installers for your OS (.deb, .rpm and AppImage on Linux)
 ```
 
+The signed Windows portable ZIP is built by the [Portable (signed)](.github/workflows/portable.yml) workflow, which refuses to publish an unsigned app. The [Building from source](docs/wiki/Building-from-Source.md#signed-windows-portable-build-ci) page lists the certificate secrets it needs.
+
 The [Building from source](docs/wiki/Building-from-Source.md) page covers the details: Linux libraries, the command-line tool, tests, and how to refresh the bundled fonts, the logo and these screenshots.
 
 ## Licence
