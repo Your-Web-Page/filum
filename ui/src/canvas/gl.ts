@@ -40,7 +40,7 @@ import { hoopRadius, threadSheen, threadWidth } from "../lib/materials";
 import type { Fabric, PlanData, ThreadWeight } from "../types";
 import { FLAG, NO_OBJECT } from "../types";
 import type { View } from "../store";
-import { getChunks, type Theme } from "./render";
+import { canvasFabric, getChunks, type Theme } from "./render";
 
 const STITCH_VS = `#version 300 es
 layout(location = 0) in vec2 a_corner;
@@ -788,7 +788,7 @@ export class StitchGL {
       gl.uniform1f(this.uf.u_scale, scale);
       gl.uniform1f(this.uf.u_kind, kind);
       gl.uniform1f(this.uf.u_pitch, pitch);
-      const fc = rgb(f.fabricColor);
+      const fc = rgb(canvasFabric(f.fabricColor, f.theme));
       gl.uniform3f(this.uf.u_color, fc[0], fc[1], fc[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }

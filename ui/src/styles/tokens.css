@@ -14,6 +14,9 @@
   --bg-3: #fbfbf9;
   --panel: #ececea;
   --canvas: #efefec;
+  /* the hoop's fabric as the canvas draws it in the dark theme; the light theme
+     shows the design's own fabric colour instead (canvas/render.ts) */
+  --fabric-canvas: #f4f1ea;
   --border: #d2d2cc;
   --border-strong: #bdbdb6;
   /* text: primary, secondary (AA 4.5:1 on every surface), tertiary (3:1, units and indices) */
@@ -72,6 +75,8 @@
   --bg-3: #353535;
   --panel: #262626;
   --canvas: #1c1c1c;
+  /* pale grey, not black: the stitch colours stay readable on it */
+  --fabric-canvas: #d6d6d0;
   --border: #383838;
   --border-strong: #4a4a4a;
   --text: #dddddd;

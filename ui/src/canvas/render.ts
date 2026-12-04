@@ -71,6 +71,8 @@ export interface Theme {
   /** Start and end pins. */
   success: string;
   danger: string;
+  /** The fabric the canvas draws in the dark theme (--fabric-canvas). */
+  fabric: string;
   dark: boolean;
 }
 
@@ -89,8 +91,20 @@ export function readTheme(el: HTMLElement): Theme {
     select: v("--select"),
     success: v("--success"),
     danger: v("--danger"),
+    fabric: v("--fabric-canvas"),
     dark: v("--is-dark") === "1",
   };
+}
+
+/**
+ * The hoop's fabric as the canvas draws it: the theme's pale grey in the dark
+ * theme, so the design sits on quiet cloth instead of a light page, and the
+ * design's own fabric colour in the light theme. The design is untouched —
+ * thread matching and every exported picture still use its fabric colour
+ * (lib/planImage.ts draws with a light theme).
+ */
+export function canvasFabric(fabric: string, theme: Theme): string {
+  return theme.dark ? theme.fabric : fabric;
 }
 
 export interface RenderInput {
@@ -683,16 +697,17 @@ function paintBackground(ctx: CanvasRenderingContext2D, r: RenderInput, area: Mm
       else ctx.roundRect(ox, oy, hw * scale, hh * scale, radius);
     };
     // a soft shadow lifts the fabric off the canvas
+    const fabricColor = canvasFabric(r.fabricColor, theme);
     ctx.save();
     ctx.shadowColor = theme.dark ? "rgba(0,0,0,0.5)" : "rgba(40,30,20,0.22)";
     ctx.shadowBlur = 14;
     ctx.shadowOffsetY = 3;
-    ctx.fillStyle = r.fabricColor;
+    ctx.fillStyle = fabricColor;
     fabricPath();
     ctx.fill();
     ctx.restore();
     if (realistic && (opts.fabric !== false || hasBehind(r))) {
-      ctx.fillStyle = anchoredFabric(ctx, r.fabricColor, ox, oy);
+      ctx.fillStyle = anchoredFabric(ctx, fabricColor, ox, oy);
       fabricPath();
       ctx.fill();
     }
@@ -1253,7 +1268,7 @@ export function renderPlanPreview(
   const view = { scale, ox: (width - (x1 - x0) * scale) / 2 - x0 * scale, oy: (height - (y1 - y0) * scale) / 2 - y0 * scale };
   if (opts.mode === "realistic") {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = anchoredFabric(ctx, opts.fabricColor, 0, 0);
+    ctx.fillStyle = anchoredFabric(ctx, canvasFabric(opts.fabricColor, opts.theme), 0, 0);
     ctx.fillRect(0, 0, width, height);
   }
   const r = {

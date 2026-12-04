@@ -46,6 +46,8 @@ const THEME: Theme = {
   select: "",
   success: "",
   danger: "",
+  fabric: "",
+  // exported pictures keep the design's own fabric colour
   dark: false,
 };
 
