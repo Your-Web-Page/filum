@@ -2,6 +2,7 @@ import { FontPickerDialog } from "./Lettering";
 import { HoopManagerDialog } from "./HoopManager";
 import { RouteDialog } from "./RouteDialog";
 import { KnockdownDialog } from "./KnockdownDialog";
+import { HoopSplitDialog } from "./HoopSplitDialog";
 import { CrossStitchDialog } from "./CrossStitchAssistant";
 import { ScreenDialog } from "./ScreenDialog";
 import { CalibrateDialog } from "./CalibrateDialog";
@@ -250,6 +251,8 @@ export function Dialogs() {
       return <RouteDialog onClose={close} />;
     case "knockdown":
       return <KnockdownDialog onClose={close} />;
+    case "hoopsplit":
+      return <HoopSplitDialog onClose={close} />;
     case "palette":
       return <CommandPalette onClose={close} />;
     case "export":

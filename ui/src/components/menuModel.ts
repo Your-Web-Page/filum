@@ -143,6 +143,7 @@ import { useStore } from "../store";
 import type { Tool, ViewMode } from "../types";
 import { CONVERSIONS, openConvert } from "./ConvertTools";
 import { openKnockdown } from "./KnockdownDialog";
+import { openHoopSplit } from "./HoopSplitDialog";
 import { openRoute } from "./RouteDialog";
 import { runCutwork } from "./CutworkPanel";
 import { EFFECTS, lineAsFillGuide, openEffect, pathCommand, simplifySelectionForStitching } from "./ShapeEffects";
@@ -513,6 +514,14 @@ export function buildMenus(): Record<string, MenuItem[]> {
         ],
       },
       { label: "Centre in hoop", icon: Hoop, run: centerInHoop, hint: "Centre the selected objects (or the whole design if nothing is selected) in the hoop" },
+      {
+        label: "Divide for hoops…",
+        icon: Grid2x2Check,
+        run: openHoopSplit,
+        disabled: !s.doc.objects.some((o) => o.visible),
+        hint: "Cut a design bigger than the frame into hoop-sized sections — one group per hoop, with registration crosses at the seams",
+        disabledHint: "Draw or open a design first",
+      },
       {
         label: "Stitch order",
         icon: ArrowDownUp,
