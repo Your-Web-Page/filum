@@ -1,7 +1,9 @@
 // Fitting a design in the hoop (npm run test:match fitHoop): the factor, the
 // rounded and oval fields, and never growing a design.
 
-import { fitScale } from "./fitHoop";
+import type { DesignObject } from "../types";
+import { objectBounds } from "./geometry";
+import { fitObjects, fitScale } from "./fitHoop";
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -55,5 +57,56 @@ check(near(inOval.scale, 0.6, 0.002), `300 × 100 in a 200 × 100 oval scales to
 
 // nothing to scale
 check(fitScale({ w: 0, h: 0 }, rect).scale === 1, "an empty box has nothing to scale");
+
+// the fit moves real objects: the widths a stitch adds round its paths shrink
+// with them, so even appliqué and zigzag designs come out inside the frame
+const block = (stitch: DesignObject["stitch"], extra: Partial<DesignObject> = {}): DesignObject =>
+  ({
+    id: "o1",
+    name: "Patch",
+    thread: "t0",
+    visible: true,
+    locked: false,
+    trimAfter: false,
+    stopAfter: false,
+    paths: [{ closed: true, nodes: [{ p: [0, 0] }, { p: [100, 0] }, { p: [100, 100] }, { p: [0, 100] }] }],
+    stitch,
+    ...extra,
+  }) as DesignObject;
+
+const tiny = { width: 20, height: 20 };
+const stitches: [string, DesignObject["stitch"]][] = [
+  ["appliqué", { type: "applique", cover: "satin", coverWidth: 4, coverOffset: 0.5, pullComp: 0.2 } as DesignObject["stitch"]],
+  ["zigzag", { type: "running", zigzag: { width: 5, spacing: 0.4, pullComp: 0.3, angle: 0 } } as DesignObject["stitch"]],
+  ["satin", { type: "satin", width: 6, density: 0.4, angle: 0 } as unknown as DesignObject["stitch"]],
+];
+for (const [name, stitch] of stitches) {
+  const fitted = fitObjects([block(stitch)], tiny, 0.5);
+  const box = objectBounds(fitted.objects[0]);
+  check(fitted.scale > 0 && fitted.scale < 1, `${name}: a 100 mm block in a 20 mm hoop is scaled down (${fitted.scale})`);
+  check(!!box && box.w <= 19.02 && box.h <= 19.02, `${name}: the stitched extent fits with the margin (${box?.w.toFixed(2)} × ${box?.h.toFixed(2)})`);
+  check(!!box && near(box.x + box.w / 2, 10, 0.01) && near(box.y + box.h / 2, 10, 0.01), `${name}: and is centred in the hoop`);
+}
+
+// a design that fits is centred, not scaled
+const offCentre = block({ type: "fill" } as DesignObject["stitch"], {
+  paths: [{ closed: true, nodes: [{ p: [30, 30] }, { p: [40, 30] }, { p: [40, 40] }, { p: [30, 40] }] }],
+});
+const centred = fitObjects([offCentre], { width: 30, height: 30 }, 0.5);
+const cbox = objectBounds(centred.objects[0]);
+check(centred.scale === 1 && centred.moved, "a design that fits is moved, not scaled");
+check(!!cbox && near(cbox.x + cbox.w / 2, 15, 0.01) && near(cbox.y + cbox.h / 2, 15, 0.01), "and it lands in the middle");
+
+// a locked object is a promise: it is neither measured nor moved
+const locked = block({ type: "fill" } as DesignObject["stitch"], { locked: true });
+const kept = fitObjects([locked], tiny, 0.5);
+check(kept.objects[0] === locked && kept.scale === 1 && !kept.moved, "a locked object stays as it is");
+
+// a hidden one is not sewn, so it does not shrink the design
+const hidden = block({ type: "fill" } as DesignObject["stitch"], { visible: false });
+const shown = block({ type: "fill" } as DesignObject["stitch"], { id: "o2" });
+const mixed = fitObjects([hidden, shown], tiny, 0.5);
+check(mixed.objects[0] === hidden, "a hidden object stays as it is");
+check(mixed.scale < 1 && mixed.objects[1] !== shown, "the visible object is fitted");
 
 console.log(failed ? `\n${failed} failed` : "fitHoop: all passed");

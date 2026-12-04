@@ -15,6 +15,7 @@ Press <kbd>?</kbd> in Filum to see this list in the app, with a filter box. On a
 | Ctrl+I / Ctrl+E / Ctrl+P | Import / export embroidery / print |
 | Ctrl+, | Preferences |
 | ? | Keyboard shortcuts |
+| F1 | The guide (Help ▸ Docs) |
 
 ## Tools
 

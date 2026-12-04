@@ -3,7 +3,7 @@
 // available as Redo and can be picked from here too.
 
 import { useMemo } from "react";
-import { changesBetween, describeChange } from "../lib/history";
+import { changesBetween, describeChange, HISTORY_LIMIT } from "../lib/history";
 import { useStore } from "../store";
 import { Dialog } from "./ui";
 
@@ -15,29 +15,30 @@ interface Row {
   undone: boolean;
 }
 
-/** The store keeps the last 100 versions before the design. */
-const KEPT = 100;
-
 export function HistoryDialog({ onClose }: { onClose: () => void }) {
   const past = useStore((s) => s.past);
   const future = useStore((s) => s.future);
   const doc = useStore((s) => s.doc);
+  const trimmed = useStore((s) => s.historyTrimmed);
   const rows = useMemo<Row[]>(() => {
     const versions = [...past, doc, ...future];
     return versions.map((d, i) => ({
       at: i,
-      label: i ? describeChange(changesBetween(versions[i - 1], d)) : past.length >= KEPT ? "The oldest change kept" : "The design as it opened",
+      label: i ? describeChange(changesBetween(versions[i - 1], d)) : trimmed ? "The oldest change kept" : "The design as it opened",
       now: i === past.length,
       undone: i > past.length,
     }));
-  }, [past, future, doc]);
-  const capped = past.length >= KEPT;
+  }, [past, future, doc, trimmed]);
   const changes = past.length;
   return (
     <Dialog wide title="History" onClose={onClose}>
       <p className="hint" style={{ marginTop: 0 }}>
-        {changes ? (capped ? `The last ${changes} changes` : `${changes} change${changes === 1 ? "" : "s"} since the design opened`) : "No changes yet"} · click
-        a step to go to it; the steps after it stay available as Redo.
+        {changes
+          ? trimmed
+            ? `The history holds the last ${HISTORY_LIMIT} steps`
+            : `${changes} change${changes === 1 ? "" : "s"} since the design opened`
+          : "No changes yet"}{" "}
+        · click a step to go to it; the steps after it stay available as Redo.
       </p>
       <ol className="hl">
         {rows.map((r) => (

@@ -2,7 +2,7 @@
 // numbered from the first — for hoop sections, badges and batch lettering.
 
 import { useMemo, useState } from "react";
-import { selectedUnits } from "../lib/groups";
+import { groupsOf, selectedUnits } from "../lib/groups";
 import { renamePlan, renamePreview, startingBase, type RenameUnit } from "../lib/rename";
 import { useStore } from "../store";
 import { Dialog, Row, Toggle } from "./ui";
@@ -12,10 +12,17 @@ export function RenameDialog({ onClose }: { onClose: () => void }) {
   const selection = useStore((s) => s.selection);
   const units = useMemo<RenameUnit[]>(() => {
     const { groups, objects } = selectedUnits(doc, new Set(selection));
-    return [
+    // the number follows the sewing order: a group stands where its first object does
+    const at = new Map<string, number>();
+    doc.objects.forEach((o, i) => {
+      at.set(o.id, i);
+      for (const g of groupsOf(doc, o)) if (!at.has(g)) at.set(g, i);
+    });
+    const all: RenameUnit[] = [
       ...objects.map((o) => ({ kind: "object" as const, id: o.id, name: o.name })),
       ...groups.map((g) => ({ kind: "group" as const, id: g, name: doc.groupNames?.[g] ?? "Group" })),
     ];
+    return all.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
   }, [doc, selection]);
   const [base, setBase] = useState(() => startingBase(units));
   const [number, setNumber] = useState(units.length > 1);

@@ -20,6 +20,9 @@ export interface Change {
   name: boolean;
 }
 
+/** The versions the undo history keeps before the design (the oldest drop off). */
+export const HISTORY_LIMIT = 100;
+
 const byId = (objects: readonly DesignObject[]) => new Map(objects.map((o) => [o.id, o]));
 
 /** What one version of the design did to the one before it. */

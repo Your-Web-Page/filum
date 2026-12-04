@@ -8,6 +8,7 @@ import { FileArchive } from "lucide-react";
 import { engine } from "../engine/client";
 import { exportSections, isMachineFormat } from "../lib/exportFiles";
 import { designSections, sectionFileBase } from "../lib/sections";
+import { uniqueNames } from "../lib/zip";
 import { safeSetItem } from "../lib/storage";
 import { useStore } from "../store";
 import type { FormatInfo } from "../types";
@@ -27,17 +28,9 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
   }, [machine, fmt]);
   const pesVersion = localStorage.getItem("filum.pesVersion") === "6" ? 6 : 1;
   const name = doc.name || "design";
-  // the ZIP gives a repeated name a " (2)" of its own: the preview does too
-  const files = useMemo(() => {
-    const seen = new Map<string, number>();
-    return sections.map((s) => {
-      const base = sectionFileBase(name, s);
-      const n = (seen.get(base) ?? 0) + 1;
-      seen.set(base, n);
-      return `${base}${n > 1 ? ` (${n})` : ""}.${fmt}`;
-    });
-  }, [sections, name, fmt]);
-  const few = sections.length < 2;
+  // the ZIP's own naming, so the list shows exactly the files it writes
+  const files = useMemo(() => uniqueNames(sections.map((s) => sectionFileBase(name, s))).map((base) => `${base}.${fmt}`), [sections, name, fmt]);
+  const none = !sections.length;
   const doExport = () => {
     safeSetItem("filum.format", fmt);
     onClose();
@@ -54,13 +47,13 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
           <button className="btn" onClick={onClose}>
             Cancel
           </button>
-          <button className="btn primary" disabled={few || !machine.length} onClick={doExport} title={few ? "The design has no groups to split" : undefined}>
-            <FileArchive size={14} /> Export {few ? "" : `${sections.length} files`}
+          <button className="btn primary" disabled={none || !machine.length} onClick={doExport} title={none ? "The design has no groups to split" : undefined}>
+            <FileArchive size={14} /> Export {none ? "" : `${sections.length} file${sections.length === 1 ? "" : "s"}`}
           </button>
         </>
       }
     >
-      {few ? (
+      {none ? (
         <div>
           <p>
             This design has no groups to split. <b>Object ▸ Divide for hoops…</b> cuts a design that is bigger than the frame into hoop-sized sections and
@@ -80,8 +73,8 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <p style={{ marginTop: 0 }}>
-            <b>{sections.length} files</b> — one per group, each with that group's objects and thread colours. A shop sewing a big design hoop by hoop gets the
-            file for each hooping.
+            <b>{sections.length} files</b> — one per group, each with that group's objects and thread colours; objects no group holds go in an <b>Ungrouped</b>{" "}
+            file. A shop sewing a big design hoop by hoop gets the file for each hooping.
           </p>
           <div className="row" style={{ marginBottom: 10 }}>
             <label className="grow" htmlFor="ge-format">

@@ -152,9 +152,9 @@ To sew several copies of a patch or badge at once, select the whole design and c
 
 ## Bigger than the frame
 
-**Object ▸ Divide for hoops…** cuts a design that is bigger than the hoop into sections along a grid of seams, groups each section (*Hoop 1 · top left* …) and stitches a small registration cross at each seam corner. Sew the sections hoop by hoop, lining the next hoop up on the crosses the last one sewed. **File ▸ Export each group as ZIP…** gives you one stitch file per section for the machine.
+**Object ▸ Divide for hoops…** cuts a design that is bigger than the hoop into sections along a grid of seams, groups each section (*Hoop 1 · top left* …) and stitches a small registration cross at each seam corner. Sew the sections hoop by hoop, lining the next hoop up on the crosses the last one sewed. **File ▸ Export each group as ZIP…** gives you one stitch file per section for the machine (one group is enough; loose objects go in an `Ungrouped` file).
 
-If the design should fit one hooping instead, **Object ▸ Scale to fit hoop** shrinks it in proportion until it fits the frame and centres it; it never makes a design bigger.
+If the design should fit one hooping instead, **Object ▸ Scale to fit hoop** shrinks it in proportion until it fits the frame and centres it; it never makes a design bigger, and locked or hidden objects stay where they are.
 
 ## Cutwork
 

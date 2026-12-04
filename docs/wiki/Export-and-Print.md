@@ -42,11 +42,11 @@ The extras in the Export dialog can also lay out **repeats**: copies side by sid
 
 A design bigger than the frame is sewn in several hoopings. **Object ▸ Divide for hoops…** cuts it into sections and groups each one (*Hoop 1 · top left*, *Hoop 2 · top right* …). **File ▸ Export each group as ZIP…** then writes one stitch file per group — `design_Hoop-1-top-left.pes`, `design_Hoop-2-top-right.pes` … — in one ZIP, each with that section's objects and thread colours.
 
-Any groups work the same way: the dialog makes one file per group at the top of the Layers list, so grouping objects by part, by colourway or by customer does it too. Each file is a normal machine file, checked against the same hoop and format as any other export.
+Any groups work the same way: the dialog makes one file per group at the top of the Layers list, so grouping objects by part, by colourway or by customer does it too; a single group still exports, and objects no group holds go into an `Ungrouped` file so nothing is left out. Each file is a normal machine file, checked against the same hoop and format as any other export.
 
 ### If the design doesn't fit
 
-**Object ▸ Scale to fit hoop** shrinks the selection (or the whole design, when nothing is selected) in proportion until it fits the frame, centres it, and says the percentage it used. It never makes a design bigger. Undo puts it back.
+**Object ▸ Scale to fit hoop** shrinks the selection (or the whole design, when nothing is selected) in proportion until it fits the frame, centres it, and says the percentage it used. It never makes a design bigger: one that already fits is only centred. Locked and hidden objects stay where they are and out of the measurement. Undo puts it back.
 
 ## Work with Inkscape
 

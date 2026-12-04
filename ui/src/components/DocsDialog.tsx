@@ -7,30 +7,35 @@ import { DOC_PAGES, pageById } from "../docs/pages";
 import { Markdown } from "../docs/markdown";
 import { Dialog } from "./ui";
 
+/** A page's text without picture and link targets: what a search should match. */
+const readable = (body: string) => body.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
+
 export function DocsDialog({ onClose }: { onClose: () => void }) {
   const [id, setId] = useState("home");
   const [q, setQ] = useState("");
   const [back, setBack] = useState<string[]>([]);
   const body = useRef<HTMLDivElement>(null);
+  const query = q.trim().toLowerCase();
+  const words = query ? query.split(/\s+/) : [];
+  const pages = useMemo(
+    () => (words.length ? DOC_PAGES.filter((p) => words.every((w) => `${p.title} ${readable(p.body)}`.toLowerCase().includes(w))) : DOC_PAGES),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is what the words come from
+    [query],
+  );
+  const shown = pages.find((p) => p.id === id) ?? pages[0] ?? null;
+  // the page on screen is what Back returns to, also while a search narrows the list
+  const shownId = shown?.id ?? id;
   const open = useCallback(
     (next: string) => {
       if (!pageById(next)) return;
       // a page opened from a link or the list shows itself, not the search results
       setQ("");
-      setBack((b) => [...b.slice(-19), id]);
+      setBack((b) => [...b.slice(-19), shownId]);
       setId(next);
       body.current?.scrollTo({ top: 0 });
     },
-    [id],
+    [shownId],
   );
-  const query = q.trim().toLowerCase();
-  const words = query ? query.split(/\s+/) : [];
-  const pages = useMemo(
-    () => (words.length ? DOC_PAGES.filter((p) => words.every((w) => `${p.title} ${p.body}`.toLowerCase().includes(w))) : DOC_PAGES),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the query is what the words come from
-    [query],
-  );
-  const shown = pages.find((p) => p.id === id) ?? pages[0] ?? null;
   const backId = back[back.length - 1];
   const backLabel = backId ? pageById(backId)?.title : undefined;
   const goBack = () => {

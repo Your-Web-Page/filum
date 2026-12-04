@@ -3,8 +3,8 @@ import { machineById, presetById } from "./machines";
 import { conjugate, makeClone } from "./clones";
 import { emptyDoc, useStore } from "../store";
 import type { DesignObject, ExportOptions, StitchDocument } from "../types";
-import { objectBounds, scaleAbout, transformObject, translateMat, unionBoxes, uid } from "./geometry";
-import { fitScale } from "./fitHoop";
+import { objectBounds, transformObject, translateMat, unionBoxes, uid } from "./geometry";
+import { fitObjects } from "./fitHoop";
 import { dec, isTauri, openFile, saveFile } from "./platform";
 import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
@@ -328,26 +328,26 @@ export function centerInHoop() {
 
 /**
  * Scale the selection (or the whole design) down until it fits the hoop, and
- * centre it in the frame. A design that already fits is left alone.
+ * centre it in the frame. A design that already fits is centred, not scaled;
+ * locked and hidden objects stay where they are.
  */
 export function fitInHoop() {
   const s = useStore.getState();
-  const ids = new Set(s.selection.length ? s.selection : s.doc.objects.map((o) => o.id));
-  const box = unionBoxes(s.doc.objects.filter((o) => ids.has(o.id)).map(objectBounds));
-  if (!box) return;
-  const hoop = s.doc.hoop;
+  const chosen = s.selection.length ? s.doc.objects.filter((o) => s.selection.includes(o.id)) : s.doc.objects;
+  const size = `${s.doc.hoop.width} × ${s.doc.hoop.height} mm`;
+  if (!chosen.some((o) => o.visible && !o.locked)) {
+    if (!chosen.length) return s.toast("Nothing to fit — draw or select an object first", "info");
+    return s.toast(`Nothing to fit — the ${s.selection.length ? "selection is" : "design is"} hidden or locked`, "info");
+  }
   // half a millimetre to spare: the satin's width and pull compensation reach past the paths
-  const fitted = fitScale(box, hoop, 0.5);
-  const size = `${hoop.width} × ${hoop.height} mm`;
-  if (fitted.scale >= 0.9999) return s.toast(`It already fits the ${size} hoop — nothing to scale`);
-  const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
-  const scale = scaleAbout(fitted.scale, fitted.scale, cx, cy);
-  const centre = translateMat(hoop.width / 2 - cx, hoop.height / 2 - cy);
-  s.commit((d) => ({
-    ...d,
-    objects: d.objects.map((o) => (ids.has(o.id) ? transformObject(transformObject(o, scale), centre) : o)),
-  }));
-  s.toast(`Scaled to ${Math.round(fitted.scale * 100)} % and centred in the ${size} hoop`, "success");
+  const fitted = fitObjects(chosen, s.doc.hoop, 0.5);
+  const held = chosen.filter((o) => o.locked && o.visible).length;
+  const heldNote = held ? ` — ${held} locked object${held === 1 ? " stays" : "s stay"} where ${held === 1 ? "it is" : "they are"}` : "";
+  if (fitted.scale >= 0.9999 && !fitted.moved) return s.toast(`It already fits the ${size} hoop and is centred${heldNote}`);
+  const byId = new Map(fitted.objects.map((o) => [o.id, o]));
+  s.commit((d) => ({ ...d, objects: d.objects.map((o) => byId.get(o.id) ?? o) }));
+  const message = fitted.scale < 0.9999 ? `Scaled to ${Math.round(fitted.scale * 100)} % and centred in the ${size} hoop` : `Centred in the ${size} hoop`;
+  s.toast(`${message}${heldNote}`, "success");
 }
 
 /** Hand-off slots for dialogs opened by other parts of the UI. */

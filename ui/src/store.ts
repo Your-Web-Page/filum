@@ -12,6 +12,7 @@ import { settleTexts } from "./lib/textSettle";
 import { followGuides } from "./lib/satinSides";
 import { followPins } from "./lib/pins";
 import { repairLayers } from "./lib/fillLayers";
+import { HISTORY_LIMIT } from "./lib/history";
 import { loadJson, safeSetItem } from "./lib/storage";
 import { checkDoc, DOC_VERSION } from "./lib/docCheck";
 import { INKSTITCH_DEFAULTS } from "./lib/machines";
@@ -146,6 +147,8 @@ export interface State {
   planError: string | null;
   past: StitchDocument[];
   future: StitchDocument[];
+  /** A version dropped off the oldest end of the past: the design as it opened is gone. */
+  historyTrimmed: boolean;
   saved: boolean;
   filePath: string | null;
   /** The open designs in tab order: each keeps its own undo history and file. */
@@ -282,7 +285,12 @@ function settled(next: StitchDocument, prev: StitchDocument): StitchDocument {
 
 const THEME_KEY = "filum.theme";
 /** The last checkpoint, so a drag that changed nothing can take it back. */
-let pendingCheckpoint: { doc: StitchDocument; future: StitchDocument[]; saved: boolean } | null = null;
+let pendingCheckpoint: { doc: StitchDocument; future: StitchDocument[]; saved: boolean; historyTrimmed: boolean } | null = null;
+
+/** The past with a version added, keeping only the last HISTORY_LIMIT versions. */
+const pushPast = (past: StitchDocument[], doc: StitchDocument) => [...past, doc].slice(-HISTORY_LIMIT);
+/** Whether adding a version now drops the oldest one. */
+const trims = (past: StitchDocument[]) => past.length >= HISTORY_LIMIT;
 /** View toggles remembered between sessions. */
 const VIEW_KEY = "filum.view";
 const VIEW_FIELDS = [
@@ -325,6 +333,7 @@ interface TabMemory {
   doc: StitchDocument;
   past: StitchDocument[];
   future: StitchDocument[];
+  historyTrimmed: boolean;
   saved: boolean;
   filePath: string | null;
   selection: string[];
@@ -349,6 +358,7 @@ const tabSnapshot = (s: State): TabMemory => ({
   doc: s.doc,
   past: s.past,
   future: s.future,
+  historyTrimmed: s.historyTrimmed,
   saved: s.saved,
   filePath: s.filePath,
   selection: s.selection,
@@ -366,6 +376,7 @@ const shownTab = (m: TabMemory, anim: State["anim"]) => ({
   doc: m.doc,
   past: m.past,
   future: m.future,
+  historyTrimmed: m.historyTrimmed,
   saved: m.saved,
   filePath: m.filePath,
   selection: m.selection,
@@ -434,6 +445,7 @@ export const useStore = create<State>((set, get) => ({
   planError: null,
   past: [],
   future: [],
+  historyTrimmed: false,
   saved: true,
   filePath: null,
   tabs: [FIRST_TAB],
@@ -485,7 +497,8 @@ export const useStore = create<State>((set, get) => ({
     set({
       nodeSel: opts?.keepSelection ? s.nodeSel.filter((n) => doc.objects.find((o) => o.id === n.id)?.paths[n.sp]?.nodes[n.ni]) : [],
       doc,
-      past: opts?.history === false ? s.past : [...s.past.slice(-99), s.doc],
+      past: opts?.history === false ? s.past : pushPast(s.past, s.doc),
+      historyTrimmed: opts?.history === false ? s.historyTrimmed : s.historyTrimmed || trims(s.past),
       future: opts?.history === false ? s.future : [],
       selection: opts?.keepSelection ? s.selection.filter((id) => doc.objects.some((o) => o.id === id)) : [],
       saved: false,
@@ -506,6 +519,7 @@ export const useStore = create<State>((set, get) => ({
       doc: followGuides(settleTexts(syncClones(doc))),
       past: [],
       future: [],
+      historyTrimmed: false,
       saved: true,
       filePath,
       selection: [],
@@ -586,6 +600,7 @@ export const useStore = create<State>((set, get) => ({
         doc: d.doc,
         past: [],
         future: [],
+        historyTrimmed: false,
         saved: !d.dirty,
         filePath: null,
         selection: [],
@@ -600,14 +615,15 @@ export const useStore = create<State>((set, get) => ({
   },
   checkpoint: () => {
     const s = get();
-    pendingCheckpoint = { doc: s.doc, future: s.future, saved: s.saved };
-    set({ past: [...s.past.slice(-99), s.doc], future: [], saved: false });
+    pendingCheckpoint = { doc: s.doc, future: s.future, saved: s.saved, historyTrimmed: s.historyTrimmed };
+    set({ past: pushPast(s.past, s.doc), historyTrimmed: s.historyTrimmed || trims(s.past), future: [], saved: false });
   },
   dropCheckpoint: () => {
     const s = get();
     const cp = pendingCheckpoint;
     pendingCheckpoint = null;
-    if (cp && s.doc === cp.doc && s.past[s.past.length - 1] === cp.doc) set({ past: s.past.slice(0, -1), future: cp.future, saved: cp.saved });
+    if (cp && s.doc === cp.doc && s.past[s.past.length - 1] === cp.doc)
+      set({ past: s.past.slice(0, -1), future: cp.future, saved: cp.saved, historyTrimmed: cp.historyTrimmed });
   },
   // clones follow their originals; a lettering moved apart letter by letter becomes plain shapes
   liveUpdate: (fn) => set({ doc: settled(fn(get().doc), get().doc), saved: false }),
@@ -622,7 +638,15 @@ export const useStore = create<State>((set, get) => ({
       const ids = new Set(doc.objects.map((o) => o.id));
       if (!selection.every((id) => ids.has(id))) selection = selection.filter((id) => ids.has(id));
     }
-    set({ past: [...s.past.slice(-99), s.doc], future: [], doc, saved: false, live: null, ...(selection !== s.selection ? { selection } : {}) });
+    set({
+      past: pushPast(s.past, s.doc),
+      historyTrimmed: s.historyTrimmed || trims(s.past),
+      future: [],
+      doc,
+      saved: false,
+      live: null,
+      ...(selection !== s.selection ? { selection } : {}),
+    });
   },
   undo: () => {
     const s = get();

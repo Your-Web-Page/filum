@@ -31,23 +31,32 @@ function dosTime(d: Date): [number, number] {
   return [time, date];
 }
 
-/** A ZIP archive of the files (names in UTF-8, duplicates get " (2)", " (3)" …). */
-export function makeZip(entries: ZipEntry[], when = new Date()): Uint8Array {
-  const enc = new TextEncoder();
-  const [time, date] = dosTime(when);
+/**
+ * The names a ZIP would write: a repeated name gets " (2)", " (3)" … before
+ * its extension, in the order given. The export dialogs preview with this, so
+ * the list and the archive cannot disagree.
+ */
+export function uniqueNames(names: readonly string[]): string[] {
   const seen = new Map<string, number>();
-  const unique = (name: string) => {
+  return names.map((name) => {
     const n = (seen.get(name) ?? 0) + 1;
     seen.set(name, n);
     if (n === 1) return name;
     const dot = name.lastIndexOf(".");
     return dot > 0 ? `${name.slice(0, dot)} (${n})${name.slice(dot)}` : `${name} (${n})`;
-  };
+  });
+}
+
+/** A ZIP archive of the files (names in UTF-8, duplicates get " (2)", " (3)" …). */
+export function makeZip(entries: ZipEntry[], when = new Date()): Uint8Array {
+  const enc = new TextEncoder();
+  const [time, date] = dosTime(when);
+  const names = uniqueNames(entries.map((e) => e.name));
   const locals: Uint8Array[] = [];
   const centrals: Uint8Array[] = [];
   let offset = 0;
-  for (const e of entries) {
-    const name = enc.encode(unique(e.name));
+  for (const [index, e] of entries.entries()) {
+    const name = enc.encode(names[index]);
     const crc = crc32(e.bytes);
     const size = e.bytes.length;
     const local = new Uint8Array(30 + name.length);

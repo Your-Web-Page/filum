@@ -1,20 +1,7 @@
-// The guide that ships with the app (Help ▸ Docs): the wiki pages in
+// The guide that ships with the app (Help ▸ Docs): every wiki page in
 // docs/wiki, inlined as text by Vite, so it reads offline and in the desktop
-// app. Pictures are bundled as assets and only fetched when a page shows them.
-
-import home from "../../../docs/wiki/Home.md?raw";
-import gettingStarted from "../../../docs/wiki/Getting-Started.md?raw";
-import tour from "../../../docs/wiki/Tour-of-the-Editor.md?raw";
-import drawing from "../../../docs/wiki/Drawing-and-Stitch-Types.md?raw";
-import lettering from "../../../docs/wiki/Lettering.md?raw";
-import threads from "../../../docs/wiki/Threads-and-Colours.md?raw";
-import production from "../../../docs/wiki/Production-Tools.md?raw";
-import exporting from "../../../docs/wiki/Export-and-Print.md?raw";
-import digitize from "../../../docs/wiki/Auto-Digitize.md?raw";
-import shortcuts from "../../../docs/wiki/Keyboard-Shortcuts.md?raw";
-import faq from "../../../docs/wiki/FAQ.md?raw";
-import commandLine from "../../../docs/wiki/Command-Line.md?raw";
-import building from "../../../docs/wiki/Building-from-Source.md?raw";
+// app. A new page is picked up without touching this file; its title is its
+// first heading. Pictures are bundled as assets, fetched when a page shows them.
 
 export interface DocPage {
   /** The page's file name, lower case without `.md` ("getting-started"). */
@@ -23,22 +10,42 @@ export interface DocPage {
   body: string;
 }
 
-/** In reading order; Home links to all of them. */
-export const DOC_PAGES: DocPage[] = [
-  { id: "home", title: "The guide", body: home },
-  { id: "getting-started", title: "Getting started", body: gettingStarted },
-  { id: "tour-of-the-editor", title: "Tour of the editor", body: tour },
-  { id: "drawing-and-stitch-types", title: "Drawing and stitch types", body: drawing },
-  { id: "lettering", title: "Lettering", body: lettering },
-  { id: "threads-and-colours", title: "Threads and colours", body: threads },
-  { id: "production-tools", title: "Production tools", body: production },
-  { id: "export-and-print", title: "Export and print", body: exporting },
-  { id: "auto-digitize", title: "Auto-digitize", body: digitize },
-  { id: "keyboard-shortcuts", title: "Keyboard shortcuts", body: shortcuts },
-  { id: "faq", title: "FAQ", body: faq },
-  { id: "command-line", title: "Command line", body: commandLine },
-  { id: "building-from-source", title: "Building from source", body: building },
+/** The wiki pages, by file name without `.md`. */
+const RAW = import.meta.glob("../../../docs/wiki/*.md", { eager: true, query: "?raw", import: "default" }) as Record<string, string>;
+
+/** Reading order for the pages the guide has; a new page follows them, by name. */
+const ORDER = [
+  "Home",
+  "Getting-Started",
+  "Tour-of-the-Editor",
+  "Drawing-and-Stitch-Types",
+  "Lettering",
+  "Threads-and-Colours",
+  "Production-Tools",
+  "Export-and-Print",
+  "Auto-Digitize",
+  "Keyboard-Shortcuts",
+  "FAQ",
+  "Command-Line",
+  "Building-from-Source",
 ];
+
+// `_Sidebar.md` and `_Footer.md` are the wiki's own furniture, not pages
+const PAGES = new Map(
+  Object.entries(RAW)
+    .filter(([path]) => !path.split("/").pop()!.startsWith("_"))
+    .map(([path, body]) => [path.replace(/^.*\//, "").replace(/\.md$/, ""), body] as const),
+);
+
+const files = [...ORDER.filter((f) => PAGES.has(f)), ...[...PAGES.keys()].filter((f) => !ORDER.includes(f)).sort()];
+
+/** In reading order; Home links to all of them. */
+export const DOC_PAGES: DocPage[] = files.map((file) => {
+  const id = file.toLowerCase();
+  const body = PAGES.get(file)!;
+  const heading = body.match(/^#\s+(.+?)\s*$/m)?.[1] ?? file.replace(/-/g, " ");
+  return { id, title: id === "home" ? "The guide" : heading, body };
+});
 
 export const pageById = (id: string): DocPage | undefined => DOC_PAGES.find((p) => p.id === id);
 

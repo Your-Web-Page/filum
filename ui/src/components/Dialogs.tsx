@@ -58,6 +58,7 @@ function buildShortcuts(nudge: number, nudgeBig: number, nodeNudge: number, node
         ["Ctrl+I / Ctrl+E / Ctrl+P", "Import / export stitch file / print"],
         ["Ctrl+,", "Preferences"],
         ["?", "Keyboard shortcuts"],
+        ["F1", "The guide — what every tool does, in Help ▸ Docs"],
       ],
     },
     {

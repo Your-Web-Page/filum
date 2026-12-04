@@ -91,7 +91,7 @@ export async function exportTarget(t: string, opts: ExportOptions, pics: Picture
 export async function exportSections(format: string, opts: ExportOptions, name: string) {
   const s = useStore.getState();
   const sections = designSections(s.doc);
-  if (sections.length < 2) return s.toast("The design has no groups to split: group its objects, or use Object ▸ Divide for hoops first", "error");
+  if (!sections.length) return s.toast("The design has no groups to split: group its objects, or use Object ▸ Divide for hoops first", "error");
   s.toast(`Exporting ${sections.length} files…`);
   try {
     const entries = [];

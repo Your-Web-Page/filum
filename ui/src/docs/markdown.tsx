@@ -216,7 +216,7 @@ function listAt(lines: string[], start: number, indent: number, onPage: (id: str
   return [ordered ? <ol key="l">{rows}</ol> : <ul key="l">{rows}</ul>, i];
 }
 
-const INLINE = /(!\[[^\]]*\]\([^)]+\))|(\[([^\]]+)\]\(([^)]+)\))|(\*\*([^*]+)\*\*)|(\*([^*]+)\*)|(`([^`]+)`)|(<kbd>([\s\S]*?)<\/kbd>)/g;
+const INLINE = /(!\[[^\]]*\]\([^)]+\))|(\[([^\]]+)\]\(([^)]+)\))|(`([^`]+)`)|(<kbd>([\s\S]*?)<\/kbd>)/g;
 
 /** Emphasised text, code, keys, pictures and links inside a block. */
 function inline(text: string, onPage: (id: string) => void, key: string): ReactNode[] {
@@ -225,8 +225,8 @@ function inline(text: string, onPage: (id: string) => void, key: string): ReactN
   let n = 0;
   for (const m of text.matchAll(INLINE)) {
     const i = m.index ?? 0;
-    if (i > at) out.push(text.slice(at, i));
     const id = `${key}-${n++}`;
+    if (i > at) out.push(...emphasis(text.slice(at, i), onPage, `${id}-t`));
     if (m[1]) {
       const [, alt, src] = m[1].match(/!\[([^\]]*)\]\(([^)]+)\)/)!;
       const url = docImage(src);
@@ -287,12 +287,79 @@ function inline(text: string, onPage: (id: string) => void, key: string): ReactN
           </a>,
         );
       }
-    } else if (m[5]) out.push(<strong key={id}>{inline(m[6], onPage, `${id}-b`)}</strong>);
-    else if (m[7]) out.push(<em key={id}>{inline(m[8], onPage, `${id}-i`)}</em>);
-    else if (m[9]) out.push(<code key={id}>{m[10]}</code>);
-    else if (m[11]) out.push(<kbd key={id}>{m[12]}</kbd>);
+    } else if (m[5]) out.push(<code key={id}>{m[6]}</code>);
+    else if (m[7]) out.push(<kbd key={id}>{m[8]}</kbd>);
     at = i + m[0].length;
   }
-  if (at < text.length) out.push(text.slice(at));
+  if (at < text.length) out.push(...emphasis(text.slice(at), onPage, `${key}-t${n}`));
   return out;
+}
+
+/**
+ * Bold and italic, one inside the other too: `**a *b* c**` and `***both***`.
+ * A run of stars closes a bold span on its last two stars, so the stars that
+ * close an italic span inside it stay in the content.
+ */
+function emphasis(text: string, onPage: (id: string) => void, key: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  let at = 0;
+  let n = 0;
+  while (at < text.length) {
+    const star = text.indexOf("*", at);
+    if (star < 0) {
+      out.push(text.slice(at));
+      break;
+    }
+    let end = star;
+    while (text[end] === "*") end++;
+    if (end - star >= 2) {
+      const close = closingBold(text, end);
+      if (close) {
+        if (star > at) out.push(text.slice(at, star));
+        const id = `${key}-b${n++}`;
+        out.push(<strong key={id}>{inline(text.slice(star + 2, close.start), onPage, id)}</strong>);
+        at = close.end;
+        continue;
+      }
+    } else {
+      const close = closingItalic(text, star + 1);
+      if (close >= 0) {
+        if (star > at) out.push(text.slice(at, star));
+        const id = `${key}-i${n++}`;
+        out.push(<em key={id}>{inline(text.slice(star + 1, close), onPage, id)}</em>);
+        at = close + 1;
+        continue;
+      }
+    }
+    out.push(text.slice(at, end));
+    at = end;
+  }
+  return out;
+}
+
+/** Where a `**` closes: content ends before the run's last two stars. */
+function closingBold(text: string, from: number): { start: number; end: number } | null {
+  for (let i = from; i < text.length; i++) {
+    if (text[i] !== "*") continue;
+    let j = i;
+    while (text[j] === "*") j++;
+    if (j - i >= 2) return { start: j - 2, end: j };
+    i = j - 1;
+  }
+  return null;
+}
+
+/** The next single star after `from` (a run of two or more is bold, not italic). */
+function closingItalic(text: string, from: number): number {
+  for (let i = from; i < text.length;) {
+    if (text[i] !== "*") {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (text[j] === "*") j++;
+    if (j - i === 1) return i;
+    i = j;
+  }
+  return -1;
 }

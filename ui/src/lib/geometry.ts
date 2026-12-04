@@ -343,6 +343,15 @@ export function transformObject(o: DesignObject, m: Mat, rotationDeg = 0): Desig
     stitch = { ...stitch, guides: stitch.guides.map(([a, b]) => [applyMat(m, a), applyMat(m, b)] as [Vec2, Vec2]) };
   if (stitch.type === "satin" && (o.paths.length === 1 || stitch.multi) && Math.abs(scale - 1) > 1e-6)
     stitch = { ...stitch, width: Math.max(0.3, +(stitch.width * scale).toFixed(2)) };
+  // the widths a stitch adds round its paths shrink with them, as the satin's
+  // width does; the fit to a hoop depends on them being part of the size
+  if (stitch.type === "running" && stitch.zigzag && Math.abs(scale - 1) > 1e-6)
+    stitch = {
+      ...stitch,
+      zigzag: { ...stitch.zigzag, width: Math.max(0.2, +(stitch.zigzag.width * scale).toFixed(2)), pullComp: +(stitch.zigzag.pullComp * scale).toFixed(2) },
+    };
+  if (stitch.type === "applique" && Math.abs(scale - 1) > 1e-6)
+    stitch = { ...stitch, coverWidth: Math.max(0.5, +(stitch.coverWidth * scale).toFixed(2)), coverOffset: +(stitch.coverOffset * scale).toFixed(2) };
   const out: DesignObject = { ...o, paths: transformPaths(o.paths, m), stitch };
   if (o.patterns?.length) out.patterns = o.patterns.map((p) => ({ ...p, paths: transformPaths(p.paths, m) }));
   // a linked clone keeps following its original, through the new transform
