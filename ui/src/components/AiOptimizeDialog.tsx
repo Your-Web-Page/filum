@@ -20,14 +20,16 @@ export function AiOptimizeDialog({ onClose }: { onClose: () => void }) {
   const [changes, setChanges] = useState<AiChange[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
 
-  const load = useCallback(async () => {
+  // `refresh`: ask where the provider is again — a key added to the server's
+  // environment since the page loaded is found without a reload
+  const load = useCallback(async (refresh = false) => {
     setBusy(true);
     setError("");
     setSummary("");
     setChanges([]);
     setPicked(new Set());
     try {
-      setSetup(await aiSetup());
+      setSetup(await aiSetup(refresh));
       const text = await aiAsk({ system: AI_SYSTEM, user: userPrompt(designBrief(useStore.getState().doc)) });
       const reply = parseAiReply(text, useStore.getState().doc);
       setSummary(reply.summary);
@@ -88,7 +90,11 @@ export function AiOptimizeDialog({ onClose }: { onClose: () => void }) {
       ) : error ? (
         <>
           <p className="hint">{error}</p>
-          <button className="btn sm" onClick={() => void load()}>
+          <button
+            className="btn sm"
+            onClick={() => void load(true)}
+            title="Ask again, and look again for a key added to the server's environment since this page loaded"
+          >
             Try again
           </button>
         </>
