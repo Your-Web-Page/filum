@@ -461,3 +461,29 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
   cache.set(doc, { plan, issues: out });
   return out;
 }
+
+/** A check that threw, by the design it threw on (logged once per design). */
+const failure = new WeakMap<StitchDocument, string>();
+
+/**
+ * `computeIssues`, but a check that throws can't take the editor with it:
+ * the panel says what failed and everything else keeps working (a blank
+ * window loses the design, a broken check only loses the checks).
+ */
+export function issuesOrError(doc: StitchDocument, plan: PlanData | null): { issues: Issue[]; error: string | null } {
+  try {
+    return { issues: computeIssues(doc, plan), error: null };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    if (failure.get(doc) !== message) {
+      failure.set(doc, message);
+      console.error("Filum: the design check failed", err);
+    }
+    return { issues: [], error: message };
+  }
+}
+
+/** How many warnings and errors (the tab's badge); a failed check shows none. */
+export function issueCount(doc: StitchDocument, plan: PlanData | null): number {
+  return issuesOrError(doc, plan).issues.filter((i) => i.level !== "info").length;
+}

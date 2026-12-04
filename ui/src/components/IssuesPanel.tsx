@@ -4,11 +4,11 @@
 import { Info, OctagonAlert, Shapes, TriangleAlert, type LucideIcon, Type } from "lucide-react";
 import { DensityMap, Hoop, StitchFill, StitchRunning, StitchSatin } from "../icons/stitch";
 import { cleanupCandidates, cleanupDocument, DEFAULT_CLEANUP } from "../lib/shapeCheck";
-import { computeIssues, type Issue } from "../lib/issues";
+import { issueCount, issuesOrError, type Issue } from "../lib/issues";
 import { pruneGroups } from "../lib/layerRows";
 import { useStore } from "../store";
 import { focus } from "../lib/focus";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 /** How bad an issue is: a shape of its own per level (never colour alone). */
 const SEVERITY: Record<Issue["level"], LucideIcon> = { error: OctagonAlert, warning: TriangleAlert, info: Info };
@@ -42,11 +42,19 @@ export function IssuesPanel() {
   const doc = useStore((s) => s.doc);
   const plan = useStore((s) => s.plan);
   const selection = useStore((s) => s.selection);
-  const issues = computeIssues(doc, plan);
+  const { issues, error } = useMemo(() => issuesOrError(doc, plan), [doc, plan]);
   // the issues of the selected objects light up, the first comes into view (a warning clicked in Layers lands here)
   const list = useRef<HTMLDivElement>(null);
-  useEffect(() => list.current?.querySelector(".issue.sel")?.scrollIntoView({ block: "nearest" }), [selection]);
-  const tiny = cleanupCandidates(doc);
+  useEffect(() => {
+    list.current?.querySelector(".issue.sel")?.scrollIntoView({ block: "nearest" });
+  }, [selection]);
+  const tiny = useMemo(() => cleanupCandidates(doc), [doc]);
+  if (error)
+    return (
+      <div className="hint" role="alert" style={{ padding: 14 }}>
+        The design checks could not run on this file: {error}. Your design and the canvas keep working — undo the last change, or save and open it again.
+      </div>
+    );
   const cleanup = tiny.length ? (
     <div className="issue-cleanup">
       <span>
@@ -133,5 +141,5 @@ export function IssuesPanel() {
 
 /** Issues worth a badge on the tab (warnings and errors). */
 export function useIssueCount() {
-  return useStore((s) => computeIssues(s.doc, s.plan).filter((i) => i.level !== "info").length);
+  return useStore((s) => issueCount(s.doc, s.plan));
 }

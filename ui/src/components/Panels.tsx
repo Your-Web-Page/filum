@@ -48,6 +48,7 @@ import { clamp, DEFAULT_LAYOUT, LIMITS, type Layout } from "../lib/layout";
 import { useStore } from "../store";
 import { PropertiesPanel, ScenePanel } from "./Dock";
 import { IssuesPanel, useIssueCount } from "./IssuesPanel";
+import { PanelBoundary } from "./PanelBoundary";
 import { FoldAllGroups, LayersPanel, SewingDetailsToggle } from "./LayersPanel";
 import { ElementInfoSection } from "./ElementInfo";
 import { followPointer, openSection, SectionScope } from "./ui";
@@ -319,7 +320,11 @@ function OutlinePanel({ side, mainRef }: { side: "left" | "right"; mainRef: Main
           </>
         }
       />
-      <div className="panel-body">{tab === "layers" ? <LayersPanel /> : <IssuesPanel />}</div>
+      <div className="panel-body">
+        <PanelBoundary key={tab} label={tab === "layers" ? "Layers list" : "Issues list"}>
+          {tab === "layers" ? <LayersPanel /> : <IssuesPanel />}
+        </PanelBoundary>
+      </div>
       {side === "left" && <WidthSash prop="outlineW" edge="right" mainRef={mainRef} />}
     </section>
   );

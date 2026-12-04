@@ -55,7 +55,7 @@ import { pxPerMm } from "../lib/screen";
 import { nearestOnPaths } from "../lib/bezier";
 import { insideRings } from "../lib/regions";
 import { keepPinsOn } from "../lib/pins";
-import { computeIssues } from "../lib/issues";
+import { issuesOrError } from "../lib/issues";
 import { issuesShown } from "../lib/panelActions";
 import { displayPlan } from "../lib/threads";
 import { cornerWidgets } from "../lib/shapeOps";
@@ -249,7 +249,7 @@ export function Canvas() {
         satin: satinOv,
         pen: penOv,
         freehand: freehandOv,
-        issues: issuesShown(s) ? computeIssues(s.doc, s.plan) : undefined,
+        issues: issuesShown(s) ? issuesOrError(s.doc, s.plan).issues : undefined,
         split: s.tool === "split" ? splitOverlay(s.doc, s.splitDraft, splitLiveRef.current) : undefined,
       };
       const more = rendererRef.current.render(

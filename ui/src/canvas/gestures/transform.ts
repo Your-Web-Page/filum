@@ -18,7 +18,7 @@ import { rotateHandle } from "../render";
 import { handleAt, reverseObject } from "../handles";
 import { modernSpacing, textSpec, updateText } from "../../lib/textOps";
 import { rotateZone, unitIds } from "../transform";
-import { computeIssues } from "../../lib/issues";
+import { issuesOrError } from "../../lib/issues";
 import { issuesShown } from "../../lib/panelActions";
 import { transformable } from "../../lib/textSettle";
 import { loadFont } from "../../lib/fonts";
@@ -230,7 +230,7 @@ export function downSelect(c: CanvasCtx, tool: "select", s: StoreState, e: RPoin
         return;
       }
       if (issuesShown(s)) {
-        const iss = computeIssues(s.doc, s.plan).find((i) => i.objId && dist(i.at, p) < 9 / s.view.scale);
+        const iss = issuesOrError(s.doc, s.plan).issues.find((i) => i.objId && dist(i.at, p) < 9 / s.view.scale);
         if (iss) {
           s.select([iss.objId]);
           return;
