@@ -2,9 +2,10 @@
 // canvas and editing, the machine of this design, export defaults, threads,
 // the digitizer, optional downloads and files.
 
-import { Brush, Cpu, Download, FileDown, FolderCog, Keyboard, MousePointer2 } from "lucide-react";
+import { Brush, Cpu, Download, FileDown, FolderCog, Keyboard, MousePointer2, Sparkles } from "lucide-react";
 import { Digitize, Spool } from "../icons/stitch";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { aiLabel, aiSetup, type AiSetup } from "../lib/ai";
 import { machineById } from "../lib/machines";
 import { MachineOptions } from "./MachineOptions";
 import { DownloadsPanel } from "./DownloadsPanel";
@@ -351,7 +352,59 @@ function DigitizerPrefs() {
           </li>
         </ul>
       </Section>
+      <RemoteAi />
     </>
+  );
+}
+
+/** Preferences ▸ Digitizer: the optional AI that suggests stitch settings, and how to set one up. */
+function RemoteAi() {
+  const [setup, setSetup] = useState<AiSetup | null | undefined>(undefined);
+  useEffect(() => {
+    void aiSetup().then(setSetup);
+  }, []);
+  return (
+    <Section
+      title="AI optimise"
+      hint="Optional: a language model that suggests stitch settings for the design on screen. It runs only when you ask (Optimise ▸ AI optimise), and it is sent the design's settings — not the stitches or any picture."
+    >
+      {setup === undefined ? (
+        <p className="hint">Looking for a provider…</p>
+      ) : setup ? (
+        <p className="hint">
+          Ready: <b>{aiLabel(setup)}</b>
+          {setup.via === "server"
+            ? " — the key stays in the server's environment."
+            : " — from this build's own environment, so the key is built into the page. Use a local or trusted endpoint."}
+        </p>
+      ) : (
+        <>
+          <p className="hint">
+            Nothing is set up yet. Any OpenAI-compatible endpoint or Gemini will do, and the key goes in the environment, never in a dialog:
+          </p>
+          <ul className="st-list">
+            <li>
+              <code>AI_API_KEY</code> — with <code>AI_BASE_URL</code> (for example https://api.openai.com/v1) and <code>AI_MODEL</code> for an OpenAI-compatible
+              endpoint
+            </li>
+            <li>
+              <code>GEMINI_API_KEY</code> — with <code>GEMINI_MODEL</code> for Gemini; <code>AI_PROVIDER</code> chooses when both are set
+            </li>
+          </ul>
+          <p className="hint">
+            The server (server/main.mjs) reads those. A page built without it reads <code>VITE_OPENAI_KEY</code>, <code>VITE_OPENAI_URL</code>,{" "}
+            <code>VITE_OPENAI_MODEL</code>, <code>VITE_GEMINI_KEY</code> and <code>VITE_GEMINI_MODEL</code> instead (ui/.env.example lists them).
+          </p>
+        </>
+      )}
+      <button
+        className="btn sm"
+        onClick={() => useStore.getState().setDialog("ai")}
+        title="Ask the model which stitch settings this design would sew better with"
+      >
+        <Sparkles size={13} /> AI optimise…
+      </button>
+    </Section>
   );
 }
 

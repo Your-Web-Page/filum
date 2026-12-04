@@ -196,6 +196,77 @@ async function readSettings() {
   }
 }
 
+// The AI optimise option (ui/src/lib/ai.ts): a language model that suggests
+// stitch settings for a design. Any OpenAI-compatible endpoint answers, and
+// Gemini does too. The key stays here — the page asks /api/ai and never sees it.
+//
+//   AI_API_KEY      the key (OPENAI_API_KEY is read as well)
+//   AI_BASE_URL     the endpoint: https://api.openai.com/v1, or a local server's
+//                   http://127.0.0.1:11434/v1 (default: OpenAI's)
+//   AI_MODEL        the model's name (default: gpt-4o-mini)
+//   GEMINI_API_KEY  Gemini instead, with GEMINI_MODEL (default: gemini-2.0-flash)
+//   AI_PROVIDER     which one when both are set: openai | gemini
+const AI_LIMIT = 200 * 1024;
+
+/** The provider to ask, or null when no key is set: which, its key, endpoint and model. */
+function aiSetup() {
+  const env = process.env;
+  const openai = {
+    provider: "openai",
+    key: env.AI_API_KEY || env.OPENAI_API_KEY || "",
+    base: env.AI_BASE_URL || env.OPENAI_BASE_URL || "https://api.openai.com/v1",
+    model: env.AI_MODEL || env.OPENAI_MODEL || "gpt-4o-mini",
+  };
+  const gemini = { provider: "gemini", key: env.GEMINI_API_KEY || "", model: env.GEMINI_MODEL || "gemini-2.0-flash" };
+  const want = String(env.AI_PROVIDER || "").toLowerCase();
+  return (want === "gemini" ? [gemini, openai] : [openai, gemini]).find((p) => p.key) || null;
+}
+
+/** The provider's own error, word for word when it gives one. */
+const aiError = (body) => (typeof body?.error?.message === "string" ? body.error.message : typeof body?.error === "string" ? body.error : "");
+
+/** Ask the provider and give its answer as plain text. */
+async function askAi(setup, system, user) {
+  // a provider that never answers must not hold the request for ever
+  const signal = AbortSignal.timeout(90_000);
+  if (setup.provider === "gemini") {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(setup.model)}:generateContent?key=${encodeURIComponent(setup.key)}`;
+    const r = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: [{ role: "user", parts: [{ text: user }] }],
+        generationConfig: { temperature: 0.2 },
+      }),
+    });
+    const body = await r.json().catch(() => null);
+    if (!r.ok) throw new Error(aiError(body) || `the provider answered ${r.status}`);
+    const parts = body?.candidates?.[0]?.content?.parts ?? [];
+    return parts.map((p) => p?.text ?? "").join("");
+  }
+  const base = setup.base.replace(/\/+$/, "");
+  const url = /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${setup.key}` },
+    signal,
+    body: JSON.stringify({
+      model: setup.model,
+      temperature: 0.2,
+      messages: [
+        { role: "system", content: system },
+        { role: "user", content: user },
+      ],
+    }),
+  });
+  const body = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(aiError(body) || `the provider answered ${r.status}`);
+  const content = body?.choices?.[0]?.message?.content;
+  return typeof content === "string" ? content : Array.isArray(content) ? content.map((p) => p?.text ?? "").join("") : "";
+}
+
 async function api(req, res, url) {
   let parts;
   try {
@@ -253,6 +324,40 @@ async function api(req, res, url) {
       return json(res, 200, { ok: true, keys: Object.keys(out).length });
     }
     return json(res, 405, { error: "that is not something I can do with the settings" });
+  }
+
+  if (head === "ai") {
+    const setup = aiSetup();
+    if (req.method === "GET") return json(res, 200, setup ? { provider: setup.provider, model: setup.model } : { provider: null });
+    if (req.method !== "POST") return json(res, 405, { error: "that is not something to ask the AI" });
+    if (!setup) return json(res, 503, { error: "no AI is set up: give this server AI_API_KEY (any OpenAI-compatible endpoint) or GEMINI_API_KEY" });
+    // the page's own origin only: a key on this machine is not for other sites to spend
+    const origin = req.headers.origin;
+    if (origin) {
+      let from = "?";
+      try {
+        from = new URL(origin).host;
+      } catch {
+        from = "?";
+      }
+      if (from !== req.headers.host) return json(res, 403, { error: "that page may not use the AI" });
+    }
+    let ask;
+    try {
+      ask = JSON.parse((await body(req, AI_LIMIT)).toString("utf8"));
+    } catch {
+      return json(res, 400, { error: "the request has to be JSON" });
+    }
+    const system = typeof ask?.system === "string" ? ask.system.slice(0, 20000) : "";
+    const user = typeof ask?.user === "string" ? ask.user.slice(0, 100000) : "";
+    if (!user) return json(res, 400, { error: "the request has no design to look at" });
+    try {
+      const text = (await askAi(setup, system, user)).trim();
+      if (!text) return json(res, 502, { error: "the provider answered nothing" });
+      return json(res, 200, { text });
+    } catch (e) {
+      return json(res, 502, { error: String(e?.message ?? e) });
+    }
   }
 
   return json(res, 404, { error: "there is no such endpoint" });

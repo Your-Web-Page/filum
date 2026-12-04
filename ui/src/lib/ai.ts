@@ -1,0 +1,184 @@
+// The optional AI: a language model the editor may ask for advice. (The
+// digitizer's own helpers run on this device and are not this.)
+//
+// Two kinds of provider answer, and the key lives in one of two places:
+//
+// - The server's environment, when the page is served by Filum's own server
+//   (server/main.mjs, /api/ai). AI_API_KEY with AI_BASE_URL and AI_MODEL for
+//   any OpenAI-compatible endpoint, or GEMINI_API_KEY with GEMINI_MODEL. The
+//   key stays on the server; the page never sees it.
+// - This build's environment otherwise: VITE_OPENAI_KEY, VITE_OPENAI_URL,
+//   VITE_OPENAI_MODEL, VITE_GEMINI_KEY, VITE_GEMINI_MODEL and VITE_AI_PROVIDER.
+//   Vite bakes those into the page, so use them for a local or trusted
+//   endpoint only.
+//
+// Nothing runs until someone asks for it (Optimise ▸ AI optimise, which sends
+// the design's settings — no pictures, no stitches).
+
+import { serverAvailable } from "./serverFiles";
+
+export type AiProvider = "openai" | "gemini";
+
+export interface AiSetup {
+  provider: AiProvider;
+  model: string;
+  /** The server's env (nothing secret here) or this build's env (the page calls the provider itself). */
+  via: "server" | "env";
+  /** An OpenAI-compatible base URL, when the page calls the provider. */
+  baseUrl?: string;
+  /** The key, when the page calls the provider. */
+  key?: string;
+}
+
+export interface AiPrompt {
+  system: string;
+  user: string;
+}
+
+/** What to tell someone with no provider set up. */
+export const AI_NOT_SET_UP =
+  "No AI is set up. Put AI_API_KEY (with AI_BASE_URL and AI_MODEL) or GEMINI_API_KEY in the server's environment — Preferences ▸ Digitizer ▸ AI optimise shows how — and ask again.";
+
+const api = (path: string) => new URL(`api/${path}`, document.baseURI);
+
+/** A provider from this build's env, or null when it has no key. */
+function envSetup(): AiSetup | null {
+  const env = import.meta.env;
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : "");
+  const openai: AiSetup | null = str(env.VITE_OPENAI_KEY)
+    ? {
+        provider: "openai",
+        model: str(env.VITE_OPENAI_MODEL) || "gpt-4o-mini",
+        via: "env",
+        baseUrl: str(env.VITE_OPENAI_URL) || "https://api.openai.com/v1",
+        key: str(env.VITE_OPENAI_KEY),
+      }
+    : null;
+  const gemini: AiSetup | null = str(env.VITE_GEMINI_KEY)
+    ? { provider: "gemini", model: str(env.VITE_GEMINI_MODEL) || "gemini-2.0-flash", via: "env", key: str(env.VITE_GEMINI_KEY) }
+    : null;
+  const want = str(env.VITE_AI_PROVIDER).toLowerCase();
+  if (want === "gemini") return gemini ?? openai;
+  if (want === "openai") return openai ?? gemini;
+  return openai ?? gemini;
+}
+
+let found: Promise<AiSetup | null> | null = null;
+
+/** The provider this page may use, or null. Asked once (the server first, then the build's env). */
+export function aiSetup(refresh = false): Promise<AiSetup | null> {
+  if (refresh) found = null;
+  found ??= (async () => {
+    if (await serverAvailable()) {
+      try {
+        const r = await fetch(api("ai"), { headers: { Accept: "application/json" } });
+        const body = (await r.json().catch(() => null)) as { provider?: unknown; model?: unknown } | null;
+        if (body?.provider === "openai" || body?.provider === "gemini")
+          return { provider: body.provider, model: typeof body.model === "string" ? body.model : "", via: "server" };
+      } catch {
+        // the API could not answer: a key from this build's own env is all there is
+      }
+    }
+    return envSetup();
+  })();
+  return found;
+}
+
+/** What the provider is called in the interface: "OpenAI-compatible gpt-4o-mini", "Gemini gemini-2.0-flash". */
+export const aiLabel = (s: AiSetup) => [s.provider === "gemini" ? "Gemini" : "OpenAI-compatible", s.model].filter(Boolean).join(" ");
+
+/** The text in a provider's error answer, or "". */
+function providerError(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const e = (body as { error?: unknown }).error;
+  if (typeof e === "string") return e;
+  if (e && typeof e === "object") {
+    const m = (e as { message?: unknown }).message;
+    if (typeof m === "string") return m;
+  }
+  return "";
+}
+
+/** A message's content: a plain string, or the parts some providers answer with. */
+function textOf(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content.map((p) => (p && typeof p === "object" && typeof (p as { text?: unknown }).text === "string" ? (p as { text: string }).text : "")).join("");
+}
+
+async function askServer(p: AiPrompt, signal: AbortSignal): Promise<string> {
+  const r = await fetch(api("ai"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(p),
+    signal,
+  });
+  const body = (await r.json().catch(() => null)) as { text?: unknown; error?: unknown } | null;
+  if (!r.ok) throw new Error(typeof body?.error === "string" && body.error ? body.error : `${r.status} ${r.statusText}`);
+  return typeof body?.text === "string" ? body.text : "";
+}
+
+async function askGemini(s: AiSetup, p: AiPrompt, signal: AbortSignal): Promise<string> {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(s.model)}:generateContent?key=${encodeURIComponent(s.key ?? "")}`;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal,
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: p.system }] },
+      contents: [{ role: "user", parts: [{ text: p.user }] }],
+      generationConfig: { temperature: 0.2 },
+    }),
+  });
+  const body = (await r.json().catch(() => null)) as { candidates?: { content?: { parts?: unknown } }[] } | null;
+  if (!r.ok) throw new Error(providerError(body) || `${r.status} ${r.statusText}`);
+  const parts = body?.candidates?.[0]?.content?.parts;
+  return Array.isArray(parts)
+    ? parts.map((x) => (x && typeof x === "object" && typeof (x as { text?: unknown }).text === "string" ? (x as { text: string }).text : "")).join("")
+    : "";
+}
+
+async function askOpenAi(s: AiSetup, p: AiPrompt, signal: AbortSignal): Promise<string> {
+  const base = (s.baseUrl ?? "https://api.openai.com/v1").replace(/\/+$/, "");
+  const url = /\/chat\/completions$/.test(base) ? base : `${base}/chat/completions`;
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${s.key ?? ""}` },
+    signal,
+    body: JSON.stringify({
+      model: s.model,
+      temperature: 0.2,
+      messages: [
+        { role: "system", content: p.system },
+        { role: "user", content: p.user },
+      ],
+    }),
+  });
+  const body = (await r.json().catch(() => null)) as { choices?: { message?: { content?: unknown } }[] } | null;
+  if (!r.ok) throw new Error(providerError(body) || `${r.status} ${r.statusText}`);
+  return textOf(body?.choices?.[0]?.message?.content);
+}
+
+/** Ask the configured provider a question and return its answer. */
+export async function aiAsk(p: AiPrompt): Promise<string> {
+  const setup = await aiSetup();
+  if (!setup) throw new Error(AI_NOT_SET_UP);
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), 90_000);
+  try {
+    const text =
+      setup.via === "server"
+        ? await askServer(p, stop.signal)
+        : setup.provider === "gemini"
+          ? await askGemini(setup, p, stop.signal)
+          : await askOpenAi(setup, p, stop.signal);
+    const out = text.trim();
+    if (!out) throw new Error("the provider answered nothing");
+    return out;
+  } catch (e) {
+    const err = e as Error;
+    throw new Error(err.name === "AbortError" ? "the provider took too long to answer" : err.message);
+  } finally {
+    clearTimeout(timer);
+  }
+}

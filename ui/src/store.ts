@@ -40,6 +40,7 @@ export type { View } from "./lib/view";
 import type { View } from "./lib/view";
 
 export type DialogName =
+  | "ai"
   | "calibrate"
   | "screen"
   | "swatches"

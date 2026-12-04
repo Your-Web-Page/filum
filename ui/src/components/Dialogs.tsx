@@ -22,6 +22,7 @@ import { SettingsDialog } from "./SettingsDialog";
 import { ThreadManager } from "./ThreadManager";
 import { ShapeEffectsDialog } from "./ShapeEffects";
 import { FilesDialog } from "./FilesDialog";
+import { AiOptimizeDialog } from "./AiOptimizeDialog";
 
 const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
 const fmtKeys = (s: string) =>
@@ -255,6 +256,8 @@ export function Dialogs() {
       return <ExportDialog onClose={close} />;
     case "digitize":
       return <DigitizeDialog onClose={close} />;
+    case "ai":
+      return <AiOptimizeDialog onClose={close} />;
     case "fonts":
       return <FontPickerDialog onClose={close} />;
     case "hoops":

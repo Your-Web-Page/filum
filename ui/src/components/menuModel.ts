@@ -47,6 +47,7 @@ import {
   Ruler,
   Scissors,
   Settings,
+  Sparkles,
   Spline,
   Trash2,
   Undo2,
@@ -909,6 +910,12 @@ export function buildMenus(): Record<string, MenuItem[]> {
         icon: SewOrder,
         run: optimizeOrder,
         hint: "Reorder objects to reduce colour changes, jumps and trims — choose the steps from the arrow beside Optimise in the top bar",
+      },
+      {
+        label: "AI optimise…",
+        icon: Sparkles,
+        run: () => s.setDialog("ai"),
+        hint: "Ask the AI set up in your environment which stitch settings this design would sew better with — you see every change before it is applied",
       },
       "-",
       toggle(
