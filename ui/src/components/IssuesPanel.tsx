@@ -8,7 +8,7 @@ import { issueCount, issuesOrError, type Issue } from "../lib/issues";
 import { pruneGroups } from "../lib/layerRows";
 import { useStore } from "../store";
 import { focus } from "../lib/focus";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 /** How bad an issue is: a shape of its own per level (never colour alone). */
 const SEVERITY: Record<Issue["level"], LucideIcon> = { error: OctagonAlert, warning: TriangleAlert, info: Info };
@@ -45,9 +45,12 @@ export function IssuesPanel() {
   const { issues, error } = useMemo(() => issuesOrError(doc, plan), [doc, plan]);
   // the issues of the selected objects light up, the first comes into view (a warning clicked in Layers lands here)
   const list = useRef<HTMLDivElement>(null);
+  // the row clicked in the list itself: an object can have several issues, and
+  // only the one picked lights up (otherwise picking one lights up its twins)
+  const [picked, setPicked] = useState<{ id: string; for: string } | null>(null);
   useEffect(() => {
     list.current?.querySelector(".issue.sel")?.scrollIntoView({ block: "nearest" });
-  }, [selection]);
+  }, [selection, picked]);
   const tiny = useMemo(() => cleanupCandidates(doc), [doc]);
   if (error)
     return (
@@ -83,7 +86,14 @@ export function IssuesPanel() {
       )
     );
   const selected = new Set(selection);
-  const locate = (i: Issue) => focus({ ids: i.objId ? [i.objId] : undefined, at: i.at });
+  // the objects a click selects; while the selection is still those, only the
+  // row that was clicked stays lit
+  const rowSelected = (i: Issue) => (picked && picked.for === selection.join() ? picked.id === i.id : selected.has(i.objId));
+  const locate = (i: Issue) => {
+    const ids = i.objId ? [i.objId] : [];
+    setPicked({ id: i.id, for: ids.join() });
+    focus({ ids: ids.length ? ids : undefined, at: i.at });
+  };
   return (
     <div ref={list}>
       {cleanup}
@@ -92,7 +102,7 @@ export function IssuesPanel() {
         return (
           <div
             key={i.id}
-            className={`issue ${selected.has(i.objId) ? "sel" : ""}`}
+            className={`issue ${rowSelected(i) ? "sel" : ""}`}
             onClick={() => locate(i)}
             title={o ? "Click to select the object and centre this problem on the canvas" : "Click to centre this problem on the canvas"}
           >
