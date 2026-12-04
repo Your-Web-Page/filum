@@ -274,3 +274,26 @@ export function shapeLabel(h: { width: number; height: number; radius?: number; 
   if (r >= halfOf(h) - 0.01) return Math.abs(h.width - h.height) < 0.01 ? "round" : "round ends";
   return r > 0.01 ? "round rectangle" : "rectangle";
 }
+
+// ---- the three shapes the Hoop picker offers --------------------------------
+
+/** Square corners, a rounded square or an oval: the shapes a hoop is made in. */
+export type FieldShape = "square" | "rounded" | "oval";
+
+/** The corner radius (mm) a shape gives a hoop this size: 0, 8 % of the shorter side, or round ends. */
+export const fieldShapeRadius = (shape: FieldShape, width: number, height: number) =>
+  Math.round(shape === "oval" ? Math.min(width, height) / 2 : shape === "rounded" ? Math.min(width, height) * ROUNDED : 0);
+
+/** Which of the three shapes a hoop's field keeps its stitches inside. */
+export function fieldShape(h: { width: number; height: number; radius?: number; shape?: string }): FieldShape {
+  const r = fieldRadius(h);
+  return r <= 0.01 ? "square" : r >= halfOf(h) - 0.01 ? "oval" : "rounded";
+}
+
+/** "Square", "Rounded", "Round" or "Oval", for a hoop's shape. */
+export function fieldShapeLabel(h: { width: number; height: number; radius?: number; shape?: string }): string {
+  const s = fieldShape(h);
+  if (s === "square") return "Square";
+  if (s === "rounded") return "Rounded";
+  return Math.abs(h.width - h.height) < 0.01 ? "Round" : "Oval";
+}

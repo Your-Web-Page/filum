@@ -41,6 +41,13 @@
 .hm-item .hm-size {
   color: var(--faint);
 }
+.hm-item.editing {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.hm-shape {
+  height: var(--control-lg);
+}
 .hm-add {
   display: flex;
   flex-wrap: wrap;

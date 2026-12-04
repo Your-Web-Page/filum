@@ -168,8 +168,8 @@ export const hoopOf = (h: HoopPreset): Hoop => ({
 /**
  * What this device added to the hoop presets, and what it hid from them: kept
  * in local storage, so your own hoops and groups are in the picker in every
- * design. The bundled presets above are never edited — removing one hides it
- * here — and Reset to default empties all of this again.
+ * design. The bundled presets above are never edited — removing or changing one
+ * keeps your version here — and Reset to default empties all of this again.
  */
 export interface HoopLibrary {
   /** Groups you added, after the bundled ones. */
@@ -246,6 +246,21 @@ export function addHoop(h: HoopPreset) {
   const hiddenGroups = l.hiddenGroups.filter((g) => g !== h.brand);
   const groups = [...HOOP_GROUPS.filter((g) => !hiddenGroups.includes(g)), ...l.groups];
   write({ ...l, hiddenGroups, groups: groups.includes(h.brand) ? l.groups : [...l.groups, h.brand], hoops: [...l.hoops, h] });
+}
+
+/**
+ * Change a hoop in the picker: one of yours is edited in place, a bundled one
+ * is hidden and your version of it joins the list in its place.
+ */
+export function updateHoop(prev: string, h: HoopPreset) {
+  const l = stored();
+  const mine = l.hoops.some((x) => x.name === prev);
+  const hoops = mine ? l.hoops.map((x) => (x.name === prev ? h : x)) : [...l.hoops, h];
+  const hidden = mine ? l.hidden : [...new Set([...l.hidden, prev])];
+  // a bundled group that was removed comes back with the hoop
+  const hiddenGroups = l.hiddenGroups.filter((g) => g !== h.brand);
+  const groups = [...HOOP_GROUPS.filter((g) => !hiddenGroups.includes(g)), ...l.groups];
+  write({ ...l, hiddenGroups, hidden, hoops, groups: groups.includes(h.brand) ? l.groups : [...l.groups, h.brand] });
 }
 
 /** Remove a hoop from the picker: one of yours is deleted, a bundled one is hidden. */

@@ -2,7 +2,7 @@
 // materials and stitch default sets (npm run test:match).
 
 import { defaultFill, defaultRunning, defaultSatin } from "./geometry";
-import { addGroup, addHoop, HOOPS, hoopGroupNames, hoopIndex, hoopList, hoopOf, removeGroup, removeHoop, resetHoops } from "./hoops";
+import { addGroup, addHoop, HOOPS, hoopGroupNames, hoopIndex, hoopList, hoopOf, removeGroup, removeHoop, resetHoops, updateHoop } from "./hoops";
 import {
   areaFits,
   currentPreset,
@@ -16,7 +16,7 @@ import {
   presetById,
   profileValues,
 } from "./machines";
-import { FABRICS, inHoop, threadWeightInfo } from "./materials";
+import { FABRICS, fieldShape, fieldShapeRadius, inHoop, threadWeightInfo } from "./materials";
 import { holdsInkDefaults, inkChanges, inkDefaults } from "./stitchDefaults";
 import { fillMethodDefaults } from "./geometry";
 import type { PlanStats, StitchParams } from "../types";
@@ -40,6 +40,13 @@ const oval = HOOPS[hoopIndex({ name: "?", width: 145, height: 255, radius: 72.5 
 check(oval?.name === "Bernina Large oval 145 × 255 mm" && hoopOf(oval).radius === 72.5, "the round-ended preset keeps its corners");
 check(inHoop({ width: 100, height: 100, radius: 50 }, 50, 2) && !inHoop({ width: 100, height: 100, radius: 50 }, 5, 5), "points in a field with round ends");
 check(inHoop({ width: 100, height: 100 }, 0.5, 0.5) && !inHoop({ width: 100, height: 100 }, 101, 50), "a plain rectangle keeps its corners reachable");
+check(
+  fieldShape({ width: 100, height: 100 }) === "square" &&
+    fieldShape({ width: 100, height: 60, radius: 5 }) === "rounded" &&
+    fieldShape({ width: 100, height: 60, radius: 30 }) === "oval",
+  "hoop shapes: square, rounded square or oval from the field's corners",
+);
+check(fieldShapeRadius("rounded", 100, 60) === 5 && fieldShapeRadius("oval", 100, 60) === 30, "a shape's corner radius for the hoop's size");
 
 // the picker's own hoops and groups (kept on the device, the bundled presets stay as they are)
 const bundled = HOOPS.length;
@@ -55,6 +62,23 @@ removeGroup("Generic");
 check(!hoopList().some((h) => h.brand === "Generic"), "putting a group away takes its hoops with it");
 resetHoops();
 check(hoopList().length === bundled && hoopGroupNames().includes("Generic"), "reset to default brings the bundled hoops back");
+
+// editing a hoop: one of yours changes in place, a bundled one is replaced by your version
+addGroup("Edited");
+addHoop({ brand: "Edited", label: "100 × 100 mm", name: "Edited 100 × 100 mm", width: 100, height: 100 });
+updateHoop("Edited 100 × 100 mm", { brand: "Edited", label: "Round 100 mm", name: "Edited Round 100 mm", width: 100, height: 100, radius: 50 });
+check(
+  hoopList().some((h) => h.name === "Edited Round 100 mm") && !hoopList().some((h) => h.name === "Edited 100 × 100 mm"),
+  "a hoop of your own is edited in place",
+);
+updateHoop(HOOPS[1].name, { brand: HOOPS[1].brand, label: "Oval 130 × 180 mm", name: "Generic Oval 130 × 180 mm", width: 130, height: 180, radius: 65 });
+check(
+  !hoopList().some((h) => h.name === HOOPS[1].name) && hoopList().some((h) => h.name === "Generic Oval 130 × 180 mm"),
+  "a bundled hoop is changed to your version",
+);
+check(hoopList().length === bundled + 1, "changing a bundled hoop keeps the count");
+resetHoops();
+check(hoopList().length === bundled && hoopList().some((h) => h.name === HOOPS[1].name), "reset puts a changed bundled hoop back");
 
 // machine profiles and settings presets
 check(unique(MACHINES.map((m) => m.id)), "machine ids are unique");

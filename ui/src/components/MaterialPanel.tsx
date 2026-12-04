@@ -7,7 +7,7 @@ import { applyPresetToObjects, PRESET_SETS, presetSetOf, presetSummary, presetUp
 import { useMemo, useState } from "react";
 import { Fabric, Knockdown } from "../icons/stitch";
 import { defaultDesignOptions } from "../lib/geometry";
-import { FABRICS, fabricInfo, fieldRadius, THREAD_WEIGHTS, threadWeightInfo } from "../lib/materials";
+import { FABRICS, fabricInfo, fieldShape, fieldShapeRadius, THREAD_WEIGHTS, threadWeightInfo } from "../lib/materials";
 import { PILE } from "../lib/underlay";
 import { useStore } from "../store";
 import type { ThreadWeight } from "../types";
@@ -17,9 +17,7 @@ import { Row } from "./ui";
 export function HoopShapeRow() {
   const hoop = useStore((s) => s.doc.hoop);
   const commit = useStore((s) => s.commit);
-  const half = Math.min(hoop.width, hoop.height) / 2;
-  const r = fieldRadius(hoop);
-  const kind = r <= 0.01 ? "square" : r >= half - 0.01 ? "round" : "curved";
+  const kind = fieldShape(hoop);
   const round = Math.abs(hoop.width - hoop.height) < 0.01;
   // the field is a round rectangle: its corners are what the stitches stay inside
   const set = (radius: number) => commit((d) => ({ ...d, hoop: { ...d.hoop, radius, shape: undefined, name: "Custom" } }));
@@ -30,15 +28,15 @@ export function HoopShapeRow() {
           <Square size={12} /> Square
         </button>
         <button
-          className={kind === "curved" ? "on" : ""}
-          onClick={() => set(Math.min(hoop.width, hoop.height) * 0.08)}
-          title="Curved corners — the way a frame's field reads"
+          className={kind === "rounded" ? "on" : ""}
+          onClick={() => set(fieldShapeRadius("rounded", hoop.width, hoop.height))}
+          title="Rounded square — the corners of the field curve in, the way a frame's field reads"
         >
-          Curved
+          Rounded
         </button>
         <button
-          className={kind === "round" ? "on" : ""}
-          onClick={() => set(half)}
+          className={kind === "oval" ? "on" : ""}
+          onClick={() => set(fieldShapeRadius("oval", hoop.width, hoop.height))}
           title={`Round ends (${round ? "round" : "oval"} field) — stitches stay inside the rounded field`}
         >
           <Circle size={12} /> {round ? "Round" : "Oval"}
