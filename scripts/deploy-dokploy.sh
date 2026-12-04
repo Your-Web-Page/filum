@@ -29,7 +29,7 @@ case "$code" in
   echo "Dokploy is deploying"
   ;;
 *)
-  echo "::error::Dokploy did not start a deployment (HTTP ${code}). Check that the service's branch is main, that Auto Deploy is on, and that the webhook URL is the one its Deployments tab shows."
+  echo "::error::Dokploy did not start a deployment (HTTP ${code}); its answer above says why. A compose needs Auto Deploy turned on in its General tab, and its branch set to main — the webhook URL is the one its Deployments tab shows."
   exit 1
   ;;
 esac
