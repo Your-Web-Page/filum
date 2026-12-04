@@ -223,45 +223,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # Nothing needs to be set: without these secrets this says so and stops.
+      # One secret: the webhook URL from the service's Deployments tab, like
+      # https://<your-dokploy>/api/deploy/<token>. Without it this says so and stops.
       - name: Ask Dokploy to deploy
         env:
-          # the deploy webhook of the service's Deployments tab needs nothing else
           DOKPLOY_WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK }}
-          # or the panel and an API key (Profile ▸ API/CLI), with the service's id
-          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
-          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
-          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
         run: |
           set -euo pipefail
-          if [ -n "${DOKPLOY_WEBHOOK:-}" ]; then
-            curl -fsS -X POST "${DOKPLOY_WEBHOOK}" > /dev/null
-            echo "Dokploy is deploying (its webhook)"
+          if [ -z "${DOKPLOY_WEBHOOK:-}" ]; then
+            echo "::notice::Set the DOKPLOY_WEBHOOK secret to your Dokploy service's webhook URL (its Deployments tab). Nothing was deployed."
             exit 0
           fi
-          if [ -z "${DOKPLOY_URL:-}" ] || [ -z "${DOKPLOY_API_KEY:-}" ]; then
-            echo "::notice::No Dokploy secrets: set DOKPLOY_WEBHOOK, or DOKPLOY_URL with DOKPLOY_API_KEY and DOKPLOY_COMPOSE_ID (or DOKPLOY_APPLICATION_ID). Nothing was deployed."
-            exit 0
-          fi
-          # the compose service, or an application on the pushed image
-          if [ -n "${DOKPLOY_COMPOSE_ID:-}" ]; then
-            endpoint=compose.deploy
-            body="{\"composeId\":\"${DOKPLOY_COMPOSE_ID}\"}"
-          elif [ -n "${DOKPLOY_APPLICATION_ID:-}" ]; then
-            endpoint=application.deploy
-            body="{\"applicationId\":\"${DOKPLOY_APPLICATION_ID}\"}"
-          else
-            echo "::notice::DOKPLOY_URL and DOKPLOY_API_KEY need DOKPLOY_COMPOSE_ID or DOKPLOY_APPLICATION_ID. Nothing was deployed."
-            exit 0
-          fi
-          echo "Dokploy: ${endpoint}"
-          curl -fsS -X POST "${DOKPLOY_URL%/}/api/${endpoint}" \
-            -H "x-api-key: ${DOKPLOY_API_KEY}" \
+          # the webhook is the push it would have received from the branch it
+          # watches, so that branch is the one to set in Dokploy: main here
+          curl -fsS -X POST "${DOKPLOY_WEBHOOK}" \
             -H "Content-Type: application/json" \
-            -d "${body}"
+            -H "X-GitHub-Event: push" \
+            -d '{"ref":"refs/heads/main"}'
           echo
-          echo "Dokploy is deploying (${endpoint})"
+          echo "Dokploy is deploying"
 
   publish:
     name: Publish the release
