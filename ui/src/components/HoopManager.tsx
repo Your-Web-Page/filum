@@ -2,9 +2,10 @@
 // stay exactly as they are — removing one hides it on this device — and Reset
 // to default brings back everything that was hidden or added.
 
-import { Circle, Plus, RotateCcw, Square, Trash2, X } from "lucide-react";
+import { Plus, RotateCcw, Trash2, X } from "lucide-react";
 import { useState } from "react";
 import { addGroup, addHoop, hoopGroupNames, hoopTaken, removeGroup, removeHoop, resetHoops } from "../lib/hoops";
+import { hoopRadius } from "../lib/materials";
 import { useHoopGroups, useHoopList, useHoopsChanged } from "../lib/useHoops";
 import { useStore } from "../store";
 import { Dialog, Num } from "./ui";
@@ -20,7 +21,7 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState("");
   const [width, setWidth] = useState(100);
   const [height, setHeight] = useState(100);
-  const [shape, setShape] = useState<"rect" | "oval">("rect");
+  const [radius, setRadius] = useState(0);
   const [newGroup, setNewGroup] = useState("");
   const [error, setError] = useState<string | null>(null);
   const toast = useStore((s) => s.toast);
@@ -31,7 +32,9 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
     const label = name.trim() || `${w} × ${h} mm`;
     if (label.length > 60) return setError("That name is too long — keep it under 60 characters.");
     if (hoopTaken(label)) return setError(`There is already a hoop called “${label}” — give this one another name.`);
-    addHoop({ brand: group, label, name: group ? `${group} ${label}` : label, width: w, height: h, ...(shape === "oval" ? { shape } : {}) });
+    // the corners cannot be rounder than round ends (half the shorter side)
+    const r = Math.max(0, Math.min(Math.round(radius), Math.round(Math.min(w, h) / 2)));
+    addHoop({ brand: group, label, name: group ? `${group} ${label}` : label, width: w, height: h, ...(r ? { radius: r } : {}) });
     setName("");
     setError(null);
     toast(`${label} added to the Hoop picker`, "success");
@@ -108,7 +111,7 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
                   <span className="hm-item" key={h.name}>
                     <span>{labelOf(h.name, h.brand)}</span>
                     <span className="hm-size">
-                      {h.width} × {h.height} mm{h.shape === "oval" ? " · oval" : ""}
+                      {h.width} × {h.height} mm{hoopRadius(h) > 0.5 ? ` · corners ${Math.round(hoopRadius(h))} mm` : ""}
                     </span>
                     <button
                       className="icon-btn"
@@ -159,22 +162,10 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
           <span>Height</span>
           <Num value={height} unit="mm" step={5} min={20} max={2000} digits={0} onChange={setHeight} />
         </label>
-        <div className="seg" role="group" aria-label="Hoop shape">
-          <button
-            className={shape === "rect" ? "on" : ""}
-            onClick={() => setShape("rect")}
-            title="Rectangular hoop — stitches can fill the full width × height"
-          >
-            <Square size={12} /> Rectangle
-          </button>
-          <button
-            className={shape === "oval" ? "on" : ""}
-            onClick={() => setShape("oval")}
-            title="Oval hoop (round when width equals height) — stitches stay inside the inner ellipse"
-          >
-            <Circle size={12} /> Oval
-          </button>
-        </div>
+        <label className="hm-field">
+          <span>Corners</span>
+          <Num value={radius} unit="mm" step={1} min={0} max={Math.min(width, height) / 2} digits={0} onChange={setRadius} />
+        </label>
         <button className="btn primary" onClick={add} title="Add the hoop to the picker">
           <Plus size={13} /> Add hoop
         </button>
@@ -195,7 +186,14 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
           <Plus size={13} /> Add group
         </button>
       </div>
-      {error ? <p className="hint warn">{error}</p> : <p className="hint">Width × height is the sewing area, measured as the frame sits on the machine.</p>}
+      {error ? (
+        <p className="hint warn">{error}</p>
+      ) : (
+        <p className="hint">
+          Width × height is the sewing area as the frame sits on the machine; the corner radius rounds the field it can reach (0 is square corners, half the
+          shorter side is round ends).
+        </p>
+      )}
     </Dialog>
   );
 }

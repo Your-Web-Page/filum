@@ -964,7 +964,12 @@ knockdown: boolean, };
 
 export type HoopShape = "rect" | "oval";
 
-export type Hoop = { name: string, width: number, height: number, shape?: HoopShape, };
+export type Hoop = { name: string, width: number, height: number, 
+/**
+ * Corner radius of the field (mm): 0 is square corners, half the shorter
+ * side is round ends; absent, the stitches' limit is the width × height box.
+ */
+radius?: number | null, shape?: HoopShape, };
 
 export type Ties = "both" | "start" | "end" | "none";
 

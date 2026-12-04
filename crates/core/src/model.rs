@@ -1981,6 +1981,10 @@ pub struct Hoop {
     pub name: String,
     pub width: f64,
     pub height: f64,
+    /// Corner radius of the field (mm): 0 is square corners, half the shorter
+    /// side is round ends; absent, the stitches' limit is the width × height box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radius: Option<f64>,
     #[serde(default, skip_serializing_if = "is_rect")]
     pub shape: HoopShape,
 }
@@ -1991,7 +1995,7 @@ fn is_rect(s: &HoopShape) -> bool {
 
 impl Default for Hoop {
     fn default() -> Self {
-        Hoop { name: "100 × 100 mm".into(), width: 100.0, height: 100.0, shape: HoopShape::Rect }
+        Hoop { name: "100 × 100 mm".into(), width: 100.0, height: 100.0, radius: None, shape: HoopShape::Rect }
     }
 }
 

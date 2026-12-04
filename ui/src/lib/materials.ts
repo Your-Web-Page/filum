@@ -12,7 +12,7 @@
 //   small-lettering guide (0.20″ / 0.25″ on caps).
 // Where makers disagree or none publishes a value, the entry says so.
 
-import type { Fabric, Hoop, ThreadWeight } from "../types";
+import type { Fabric, ThreadWeight } from "../types";
 import { THREAD_TEX } from "../generated/engine";
 
 export type Confidence = "agreed" | "conflict" | "inferred";
@@ -224,15 +224,42 @@ export const threadWeightInfo = (w: ThreadWeight | undefined) => THREAD_WEIGHTS.
 
 // ---- hoop shapes ------------------------------------------------------------
 
-/** Is the point (mm, document coordinates) inside the hoop? */
-export function inHoop(hoop: Hoop, x: number, y: number, tol = 0.01): boolean {
-  if (hoop.shape !== "oval") return x >= -tol && y >= -tol && x <= hoop.width + tol && y <= hoop.height + tol;
-  const rx = hoop.width / 2 + tol;
-  const ry = hoop.height / 2 + tol;
-  const dx = (x - hoop.width / 2) / rx;
-  const dy = (y - hoop.height / 2) / ry;
-  return dx * dx + dy * dy <= 1;
+/** How rounded a stand-up frame's field reads (a share of its shorter side). */
+const ROUNDED = 0.08;
+
+/** The half of the shorter side: the roundest a field gets (round ends). */
+const halfOf = (h: { width: number; height: number }) => Math.min(h.width, h.height) / 2;
+
+/**
+ * The radius the stitches have to stay inside (mm): the hoop's own (0 is square
+ * corners, half the shorter side round ends), the old oval field's round ends,
+ * or 0 — a rectangular frame's field is the whole width × height.
+ */
+export function fieldRadius(h: { width: number; height: number; radius?: number; shape?: string }): number {
+  const half = halfOf(h);
+  return Math.max(0, Math.min(h.radius ?? (h.shape === "oval" ? half : 0), half));
 }
+
+/**
+ * The radius the field is drawn with (mm): the field's own, or a gentle corner
+ * — a real frame's field reads as a rectangle with curved corners on the
+ * canvas even where every stitch inside width × height is reachable.
+ */
+export function hoopRadius(h: { width: number; height: number; radius?: number; shape?: string }): number {
+  const half = halfOf(h);
+  return Math.max(0, Math.min(h.radius ?? (h.shape === "oval" ? half : Math.min(h.width, h.height) * ROUNDED), half));
+}
+
+/** How far the point is from the field (mm): ≤ 0 inside, > 0 outside. */
+export function hoopDistance(h: { width: number; height: number; radius?: number; shape?: string }, x: number, y: number): number {
+  const r = fieldRadius(h);
+  const qx = Math.abs(x - h.width / 2) - (h.width / 2 - r);
+  const qy = Math.abs(y - h.height / 2) - (h.height / 2 - r);
+  return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r;
+}
+
+/** Is the point (mm, document coordinates) inside the field the machine can reach? */
+export const inHoop = (h: { width: number; height: number; radius?: number; shape?: string }, x: number, y: number, tol = 0.01) => hoopDistance(h, x, y) <= tol;
 
 /** How far outside an ellipse a point is, as the ellipse's own measure (≤ 1 = inside). */
 export function ovalNorm(cx: number, cy: number, w: number, h: number, x: number, y: number): number {
@@ -241,6 +268,9 @@ export function ovalNorm(cx: number, cy: number, w: number, h: number, x: number
   return Math.sqrt(dx * dx + dy * dy);
 }
 
-/** "oval" or "round" for the UI. */
-export const shapeLabel = (h: { width: number; height: number; shape?: string }) =>
-  h.shape === "oval" ? (Math.abs(h.width - h.height) < 0.01 ? "round" : "oval") : "rectangle";
+/** "Round", "round ends", "round rectangle" or "rectangle", for the UI. */
+export function shapeLabel(h: { width: number; height: number; radius?: number; shape?: string }): string {
+  const r = hoopRadius(h);
+  if (r >= halfOf(h) - 0.01) return Math.abs(h.width - h.height) < 0.01 ? "round" : "round ends";
+  return r > 0.01 ? "round rectangle" : "rectangle";
+}

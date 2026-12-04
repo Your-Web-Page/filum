@@ -36,7 +36,7 @@
 // leather grain) in millimetres, so it scales with the zoom, inside the hoop
 // (rectangle or oval).
 
-import { threadSheen, threadWidth } from "../lib/materials";
+import { hoopRadius, threadSheen, threadWidth } from "../lib/materials";
 import type { Fabric, PlanData, ThreadWeight } from "../types";
 import { FLAG, NO_OBJECT } from "../types";
 import type { View } from "../store";
@@ -199,7 +199,6 @@ uniform float u_scale;  // css px per mm
 uniform vec3 u_color;
 uniform float u_kind;   // texture kind
 uniform float u_pitch;  // feature size (mm)
-uniform float u_oval;   // 1 = oval / round hoop
 uniform float u_minPx;  // the weave is drawn at least this coarse (device px; 0 = true size)
 out vec4 o_color;
 
@@ -229,14 +228,8 @@ void main() {
   vec2 css = vec2(gl_FragCoord.x, u_height - gl_FragCoord.y) / u_dpr;
   vec2 half_ = u_rect.zw * 0.5;
   vec2 rel = css - u_rect.xy - half_;
-  float sd;
-  if (u_oval > 0.5) {
-    float k = length(rel / half_);
-    sd = (k - 1.0) * min(half_.x, half_.y);
-  } else {
-    vec2 q = abs(rel) - half_ + u_radius;
-    sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius;
-  }
+  vec2 q = abs(rel) - half_ + u_radius;
+  float sd = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - u_radius;
   float cov = clamp(0.5 - sd * u_dpr, 0.0, 1.0);
   if (cov <= 0.0) discard;
 
@@ -520,7 +513,7 @@ export class StitchGL {
       "u_lm1",
     ])
       this.us[n] = gl.getUniformLocation(this.stitchProg, n);
-    for (const n of ["u_rect", "u_radius", "u_dpr", "u_height", "u_color", "u_scale", "u_kind", "u_pitch", "u_oval", "u_minPx"])
+    for (const n of ["u_rect", "u_radius", "u_dpr", "u_height", "u_color", "u_scale", "u_kind", "u_pitch", "u_minPx"])
       this.uf[n] = gl.getUniformLocation(this.fabricProg, n);
     this.quad = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
@@ -788,13 +781,13 @@ export class StitchGL {
       const fa = f.fabricArea;
       if (fa) gl.uniform4f(this.uf.u_rect, ox + fa.x * scale, oy + fa.y * scale, fa.w * scale, fa.h * scale);
       else gl.uniform4f(this.uf.u_rect, ox, oy, f.hoop.width * scale, f.hoop.height * scale);
-      gl.uniform1f(this.uf.u_radius, Math.min(12, 6 * scale));
+      // the field's corner radius (mm → css px), the same shape render.ts draws
+      gl.uniform1f(this.uf.u_radius, fa ? Math.min(12, 6 * scale) : Math.min(hoopRadius(f.hoop) * scale, (Math.min(f.hoop.width, f.hoop.height) * scale) / 2));
       gl.uniform1f(this.uf.u_dpr, f.dpr);
       gl.uniform1f(this.uf.u_height, ph);
       gl.uniform1f(this.uf.u_scale, scale);
       gl.uniform1f(this.uf.u_kind, kind);
       gl.uniform1f(this.uf.u_pitch, pitch);
-      gl.uniform1f(this.uf.u_oval, !f.fabricArea && f.hoop.shape === "oval" ? 1 : 0);
       const fc = rgb(f.fabricColor);
       gl.uniform3f(this.uf.u_color, fc[0], fc[1], fc[2]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

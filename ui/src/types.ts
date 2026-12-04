@@ -491,7 +491,14 @@ export interface Hoop {
   name: string;
   width: number;
   height: number;
-  /** Rectangle (default) or an ellipse in the width × height box (round when equal). */
+  /**
+   * Corner radius of the field (mm): 0 is square corners, half the shorter side
+   * is round ends. Absent, a frame's field reads with gently curved corners;
+   * the stitches' own limit stays the width × height box unless this is set.
+   */
+  radius?: number;
+  /** The old way of naming a round field (an ellipse): still read as round
+   *  ends, and no new hoop is made with it. */
   shape?: HoopShape;
 }
 

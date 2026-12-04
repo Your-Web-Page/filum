@@ -7,30 +7,41 @@ import { applyPresetToObjects, PRESET_SETS, presetSetOf, presetSummary, presetUp
 import { useMemo, useState } from "react";
 import { Fabric, Knockdown } from "../icons/stitch";
 import { defaultDesignOptions } from "../lib/geometry";
-import { FABRICS, fabricInfo, THREAD_WEIGHTS, threadWeightInfo } from "../lib/materials";
+import { FABRICS, fabricInfo, fieldRadius, THREAD_WEIGHTS, threadWeightInfo } from "../lib/materials";
 import { PILE } from "../lib/underlay";
 import { useStore } from "../store";
-import type { HoopShape, ThreadWeight } from "../types";
+import type { ThreadWeight } from "../types";
 import { Row } from "./ui";
 
-/** Rectangle / oval switch for the design hoop. */
+/** Square corners, curved corners or round ends of the design's hoop. */
 export function HoopShapeRow() {
   const hoop = useStore((s) => s.doc.hoop);
   const commit = useStore((s) => s.commit);
-  const shape = hoop.shape ?? "rect";
-  const set = (v: HoopShape) => commit((d) => ({ ...d, hoop: { ...d.hoop, shape: v === "rect" ? undefined : v, name: "Custom" } }));
+  const half = Math.min(hoop.width, hoop.height) / 2;
+  const r = fieldRadius(hoop);
+  const kind = r <= 0.01 ? "square" : r >= half - 0.01 ? "round" : "curved";
+  const round = Math.abs(hoop.width - hoop.height) < 0.01;
+  // the field is a round rectangle: its corners are what the stitches stay inside
+  const set = (radius: number) => commit((d) => ({ ...d, hoop: { ...d.hoop, radius, shape: undefined, name: "Custom" } }));
   return (
-    <Row label="Shape" title="Hoop shape — for oval and round hoops, the stitchable area is the ellipse inside width × height">
+    <Row label="Corners" title="The field's shape — a real frame's field is a rectangle with curved corners">
       <div className="seg mt-shape">
-        <button className={shape === "rect" ? "on" : ""} onClick={() => set("rect")} title="Rectangular hoop — stitches can fill the full width × height">
-          <Square size={12} /> Rectangle
+        <button className={kind === "square" ? "on" : ""} onClick={() => set(0)} title="Square corners — stitches can fill the full width × height">
+          <Square size={12} /> Square
         </button>
         <button
-          className={shape === "oval" ? "on" : ""}
-          onClick={() => set("oval")}
-          title="Oval hoop (round when width equals height) — stitches stay inside the inner ellipse"
+          className={kind === "curved" ? "on" : ""}
+          onClick={() => set(Math.min(hoop.width, hoop.height) * 0.08)}
+          title="Curved corners — the way a frame's field reads"
         >
-          <Circle size={12} /> {Math.abs(hoop.width - hoop.height) < 0.01 ? "Round" : "Oval"}
+          Curved
+        </button>
+        <button
+          className={kind === "round" ? "on" : ""}
+          onClick={() => set(half)}
+          title={`Round ends (${round ? "round" : "oval"} field) — stitches stay inside the rounded field`}
+        >
+          <Circle size={12} /> {round ? "Round" : "Oval"}
         </button>
       </div>
     </Row>

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { engine } from "../engine/client";
 import { defaultDesignOptions, objectBounds, objectBoundsCached, unionBoxes } from "../lib/geometry";
 import { cleanFileName, exportChecks, MACHINES, machineById, pickFrame, presetById, type CheckLevel, type OvalReach } from "../lib/machines";
-import { inHoop, ovalNorm } from "../lib/materials";
+import { fieldRadius, hoopRadius, inHoop, ovalNorm } from "../lib/materials";
 import { deltaLabel } from "../lib/threads";
 import { useStore } from "../store";
 import { FLAG, type ExportOptions, type FormatInfo, type MachineColorInfo, type PlanData } from "../types";
@@ -102,8 +102,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const [pesVersion, setPesVersion] = useState<1 | 6>(() => (localStorage.getItem("filum.pesVersion") === "6" ? 6 : 1));
   // the design's machine and hoop (Design ▸ Machine): one value, changed here or there
   const machine = machineById(MACHINES.some((m) => m.id === doc.machine.profile) ? doc.machine.profile! : "doc");
-  const sameHoop = (f: { width: number; height: number; shape?: string }) =>
-    doc.hoop.width === f.width && doc.hoop.height === f.height && (doc.hoop.shape ?? "rect") === (f.shape ?? "rect");
+  const sameHoop = (f: { width: number; height: number; radius?: number; shape?: "rect" | "oval" }) =>
+    doc.hoop.width === f.width && doc.hoop.height === f.height && Math.abs(hoopRadius(doc.hoop) - hoopRadius(f)) < 0.5;
   const [name, setName] = useState(doc.name || "design");
   const [colours, setColours] = useState<MachineColorInfo[] | null>(null);
   // several files at once in a ZIP
@@ -156,7 +156,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       box.y < -0.5 ||
       box.x + box.w > doc.hoop.width + 0.5 ||
       box.y + box.h > doc.hoop.height + 0.5 ||
-      (doc.hoop.shape === "oval" &&
+      (fieldRadius(doc.hoop) > 0 &&
         !!plan &&
         (() => {
           const { coords, flags } = plan;
@@ -289,10 +289,17 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     if (m.formats.length && !m.formats.includes(fmt) && isMachine(fmt)) setFmt(m.formats[0]);
   };
   /** A frame of the machine as the design's hoop. */
-  const pickHoop = (f: { name: string; width: number; height: number; shape?: "rect" | "oval" }) =>
-    useStore
-      .getState()
-      .commit((d) => ({ ...d, hoop: { name: `${machine.brand} ${f.name}`.trim(), width: f.width, height: f.height, ...(f.shape ? { shape: f.shape } : {}) } }));
+  const pickHoop = (f: { name: string; width: number; height: number; radius?: number; shape?: "rect" | "oval" }) =>
+    useStore.getState().commit((d) => ({
+      ...d,
+      hoop: {
+        name: `${machine.brand} ${f.name}`.trim(),
+        width: f.width,
+        height: f.height,
+        ...(f.radius != null ? { radius: f.radius } : {}),
+        ...(f.shape ? { shape: f.shape } : {}),
+      },
+    }));
   const doExport = () => {
     // the default format (Preferences ▸ Export) is a file format, not a picture
     if (!isPicture(fmt) && fmt !== "threadlist") safeSetItem("filum.format", fmt);

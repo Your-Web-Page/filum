@@ -4,10 +4,11 @@
 // multi-needle frames are landscape. Sizes are the embroidery area (not the
 // outer frame) from the manufacturers' manuals / product pages, cross-checked
 // with Embird's hoop list, the KDE Liberty hoop table and dealer charts.
-// Oval and round hoops carry shape "oval": the field is the ellipse inside
-// width × height.
+// A field is a round rectangle (lib/materials): oval and round hoops carry the
+// radius that rounds their ends, and the rest read with gently curved corners.
 
-import type { Hoop, HoopShape } from "../types";
+import type { Hoop } from "../types";
+import { hoopRadius } from "./materials";
 import { loadJson, safeSetItem } from "./storage";
 
 export interface HoopPreset extends Hoop {
@@ -16,13 +17,13 @@ export interface HoopPreset extends Hoop {
   brand: string;
 }
 
-const group = (brand: string, prefix: string, list: [label: string, width: number, height: number, shape?: HoopShape][]): HoopPreset[] =>
-  list.map(([label, width, height, shape]) => ({
+const group = (brand: string, prefix: string, list: [label: string, width: number, height: number, radius?: number][]): HoopPreset[] =>
+  list.map(([label, width, height, radius]) => ({
     brand,
     label,
     width,
     height,
-    ...(shape && shape !== "rect" ? { shape } : {}),
+    ...(radius ? { radius } : {}),
     name: prefix ? `${prefix} ${label}` : label,
   }));
 
@@ -79,9 +80,9 @@ export const HOOPS: HoopPreset[] = [
     ["Border frame 30 × 10 cm", 300, 100],
     ["Jumbo frame 36 × 36 cm (10-needle)", 360, 360],
     ["Sleeve frame 7 × 20 cm", 70, 200],
-    ["Round frame Ø 10 cm", 100, 100, "oval"],
-    ["Round frame Ø 13 cm", 130, 130, "oval"],
-    ["Round frame Ø 16 cm", 160, 160, "oval"],
+    ["Round frame Ø 10 cm", 100, 100, 50],
+    ["Round frame Ø 13 cm", 130, 130, 65],
+    ["Round frame Ø 16 cm", 160, 160, 80],
     ["Clamp frame S 4.5 × 2.4 cm", 45, 24],
     ["Compact frame 5 × 5 cm", 50, 50],
     ["Compact frame 7 × 4.1 cm", 70, 41],
@@ -107,9 +108,9 @@ export const HOOPS: HoopPreset[] = [
     ["RE46 280 × 460 mm (Continental M17)", 280, 460],
   ]),
   ...group("Bernina", "Bernina", [
-    ["Small oval 72 × 50 mm", 72, 50, "oval"],
+    ["Small oval 72 × 50 mm", 72, 50, 25],
     ["Medium 100 × 130 mm", 100, 130],
-    ["Large oval 145 × 255 mm", 145, 255, "oval"],
+    ["Large oval 145 × 255 mm", 145, 255, 72.5],
     ["Midi 165 × 265 mm", 165, 265],
     ["Mega 150 × 400 mm", 150, 400],
     ["Maxi 210 × 400 mm", 210, 400],
@@ -118,8 +119,8 @@ export const HOOPS: HoopPreset[] = [
   // Pfaff names the long side first ("360 × 200"); on the machine it runs front to back.
   ...group("Pfaff / Husqvarna Viking", "Pfaff/Viking", [
     ["Petite 50 × 80 mm", 50, 80],
-    ["Round 80 mm", 80, 80, "oval"],
-    ["Round 120 mm", 120, 120, "oval"],
+    ["Round 80 mm", 80, 80, 40],
+    ["Round 120 mm", 120, 120, 60],
     ["Standard 100 × 100 mm", 100, 100],
     ["120 × 115 mm", 120, 115],
     ["Square 120 × 120 mm", 120, 120],
@@ -144,8 +145,8 @@ export const HOOPS: HoopPreset[] = [
 
 export const HOOP_GROUPS: string[] = [...new Set(HOOPS.map((h) => h.brand))];
 
-const sameShape = (a: Hoop, b: Hoop) => (a.shape ?? "rect") === (b.shape ?? "rect");
-const sameSize = (a: Hoop, b: Hoop) => a.width === b.width && a.height === b.height && sameShape(a, b);
+// the frames a design's hoop came from: the same size, and the same corners
+const sameSize = (a: Hoop, b: Hoop) => a.width === b.width && a.height === b.height && Math.abs(hoopRadius(a) - hoopRadius(b)) < 0.5;
 
 /** The preset a document hoop came from (in the picker's list): same name first, else the first with the same size and shape (-1: custom). */
 export function hoopIndex(hoop: Hoop): number {
@@ -155,7 +156,12 @@ export function hoopIndex(hoop: Hoop): number {
 }
 
 /** The document's copy of a preset (no menu fields). */
-export const hoopOf = (h: HoopPreset): Hoop => ({ name: h.name, width: h.width, height: h.height, ...(h.shape ? { shape: h.shape } : {}) });
+export const hoopOf = (h: HoopPreset): Hoop => ({
+  name: h.name,
+  width: h.width,
+  height: h.height,
+  ...(h.radius != null ? { radius: h.radius } : {}),
+});
 
 // ---- the picker's own hoops and groups ------------------------------------
 

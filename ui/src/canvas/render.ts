@@ -3,7 +3,7 @@ import type { DensityField, DesignObject, NodeRef, PlanData, ReferenceImage, Sti
 import { referenceBitmap, referencesLoaded, refCorners, refRotateKnob } from "../lib/references";
 import { FLAG } from "../types";
 import type { View } from "../store";
-import { threadWidth } from "../lib/materials";
+import { hoopRadius, threadWidth } from "../lib/materials";
 import { paintInteractive, paintUnderlays, type InteractiveOverlay } from "./interactive";
 import { colourGroup, groupPicture } from "./vectorGradient";
 import { transformable } from "../lib/textSettle";
@@ -677,9 +677,10 @@ function paintBackground(ctx: CanvasRenderingContext2D, r: RenderInput, area: Mm
     const fabricPath = () => {
       ctx.beginPath();
       const fa = r.fabricArea;
+      // the field as a real frame's reads: a rectangle with curved corners
+      const radius = Math.min(hoopRadius(doc.hoop) * scale, (Math.min(hw, hh) * scale) / 2);
       if (fa) ctx.roundRect(ox + fa.x * scale, oy + fa.y * scale, fa.w * scale, fa.h * scale, Math.min(12, 6 * scale));
-      else if (doc.hoop.shape === "oval") ctx.ellipse(ox + (hw * scale) / 2, oy + (hh * scale) / 2, (hw * scale) / 2, (hh * scale) / 2, 0, 0, Math.PI * 2);
-      else ctx.roundRect(ox, oy, hw * scale, hh * scale, Math.min(12, 6 * scale));
+      else ctx.roundRect(ox, oy, hw * scale, hh * scale, radius);
     };
     // a soft shadow lifts the fabric off the canvas
     ctx.save();
@@ -772,16 +773,12 @@ function paintHoop(ctx: CanvasRenderingContext2D, r: RenderInput) {
   ctx.strokeStyle = r.theme.hoop;
   ctx.lineWidth = 1.25 / r.view.scale;
   ctx.setLineDash([5 / r.view.scale, 4 / r.view.scale]);
-  const { width: w, height: h, shape } = r.doc.hoop;
-  if (shape === "oval") {
-    // the field is the ellipse; the box stays as a faint guide
-    ctx.beginPath();
-    ctx.ellipse(w / 2, h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.globalAlpha = 0.25;
-    ctx.setLineDash([2 / r.view.scale, 4 / r.view.scale]);
-    ctx.strokeRect(0, 0, w, h);
-  } else ctx.strokeRect(0, 0, w, h);
+  const { width: w, height: h } = r.doc.hoop;
+  // the field's outline, the way a frame's field is shaped: a round rectangle
+  const radius = Math.min(hoopRadius(r.doc.hoop), Math.min(w, h) / 2);
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, h, radius);
+  ctx.stroke();
   ctx.restore();
 }
 

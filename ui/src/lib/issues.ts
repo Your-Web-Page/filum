@@ -7,7 +7,7 @@ import { FLAG, NO_OBJECT } from "../types";
 import { boxCentre, objectBoundsCached, objectCentre, transformObject, translateMat } from "./geometry";
 import { denseIssues } from "./denseIssues";
 import { rowAngleFor, rowsAlongGradient } from "./gradient";
-import { ovalNorm, threadWeightInfo } from "./materials";
+import { fieldRadius, hoopDistance, threadWeightInfo } from "./materials";
 import { shapeProblems } from "./shapeCheck";
 import { lineOverlaps } from "./lineOverlaps";
 import { withLinkChoice } from "./links";
@@ -40,7 +40,7 @@ const cache = new WeakMap<StitchDocument, { plan: PlanData | null; issues: Issue
 interface PlanStats {
   /** Shared with the Layers list (lib/planPerObject). */
   stitches: Uint32Array;
-  /** Oval hoops: how far each object reaches (1 = on the ellipse); empty otherwise. */
+  /** Hoops with round corners or ends: how far each object reaches (mm, > 0 outside); empty otherwise. */
   reach: Float32Array;
   longest: Float32Array;
   /** Middle of each object's longest stitch (x, y). */
@@ -49,8 +49,10 @@ interface PlanStats {
 const planStats = new WeakMap<PlanData, { key: string; stats: PlanStats }>();
 
 /** The plan's per-object statistics: once per plan (a move only changes the document). */
-function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolean): PlanStats {
-  const key = `${n}:${hw}:${hh}:${oval}`;
+function statsOf(plan: PlanData, n: number, hoop: StitchDocument["hoop"]): PlanStats {
+  // only a field with round corners or ends has reach past its width × height
+  const rounded = fieldRadius(hoop) > 0;
+  const key = `${n}:${hoop.width}:${hoop.height}:${rounded ? Math.round(fieldRadius(hoop) * 10) : 0}`;
   const hit = planStats.get(plan);
   if (hit && hit.key === key) return hit.stats;
   const { coords, flags, objects } = plan;
@@ -58,7 +60,7 @@ function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolea
   for (let i = 0; i < objects.length; i++) if (objects[i] !== NO_OBJECT && objects[i] >= size) size = objects[i] + 1;
   const st: PlanStats = {
     stitches: stitchesPerObject(plan),
-    reach: new Float32Array(oval ? size : 0),
+    reach: new Float32Array(rounded ? size : 0),
     longest: new Float32Array(size),
     longestAt: new Float32Array(size * 2),
   };
@@ -81,7 +83,7 @@ function statsOf(plan: PlanData, n: number, hw: number, hh: number, oval: boolea
     }
     const o = objects[i];
     if (o < size) {
-      if (oval) st.reach[o] = Math.max(st.reach[o], ovalNorm(hw / 2, hh / 2, hw, hh, x, y));
+      if (rounded) st.reach[o] = Math.max(st.reach[o], hoopDistance(hoop, x, y));
       if (pen) {
         const l = Math.hypot(x - px, y - py);
         if (l > st.longest[o]) {
@@ -242,8 +244,7 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
   const hh = doc.hoop.height;
 
   // per-object stitch statistics from the plan
-  const oval = doc.hoop.shape === "oval";
-  const ps = plan ? statsOf(plan, doc.objects.length, hw, hh, oval) : null;
+  const ps = plan ? statsOf(plan, doc.objects.length, doc.hoop) : null;
   const stitchesOf = (i: number) => (ps && i < ps.stitches.length ? ps.stitches[i] : 0);
   const reachOf = (i: number): number | undefined => (ps && i < ps.reach.length && ps.stitches[i] ? ps.reach[i] : undefined);
   const longestOf = (i: number): { len: number; at: Vec2 } | undefined =>
@@ -289,8 +290,8 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
     }
 
     const outsideBox = b.x < -0.01 || b.y < -0.01 || b.x + b.w > hw + 0.01 || b.y + b.h > hh + 0.01;
-    const outsideOval =
-      oval &&
+    const outsideField =
+      fieldRadius(doc.hoop) > 0 &&
       !outsideBox &&
       (reachOf(index) ??
         Math.max(
@@ -299,13 +300,13 @@ export function computeIssues(doc: StitchDocument, plan: PlanData | null): Issue
             [b.x + b.w, b.y],
             [b.x, b.y + b.h],
             [b.x + b.w, b.y + b.h],
-          ].map(([x, y]) => ovalNorm(hw / 2, hh / 2, hw, hh, x, y)),
-        )) > 1.0005;
-    if (outsideOval) {
+          ].map(([x, y]) => hoopDistance(doc.hoop, x, y)),
+        )) > 0.01;
+    if (outsideField) {
       add({
         level: "error",
-        title: "Outside the oval hoop",
-        detail: "Part of this object lies outside the ellipse the machine can reach.",
+        title: "Outside the field",
+        detail: "Part of this object lies in a corner (or an end) the machine cannot reach.",
         at: c,
         fix: { label: "Move to the centre", apply: (x) => transformObject(x, translateMat(hw / 2 - c[0], hh / 2 - c[1])) },
       });

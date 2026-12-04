@@ -36,12 +36,10 @@ check(
 );
 check(HOOPS[hoopIndex({ name: "old name", width: 60, height: 20 })].name.startsWith("Brother S"), "renamed preset still found by size");
 check(hoopIndex({ name: "?", width: 145, height: 255 }) === -1, "a rectangle does not match the Bernina oval");
-const oval = HOOPS[hoopIndex({ name: "?", width: 145, height: 255, shape: "oval" })];
-check(oval?.name === "Bernina Large oval 145 × 255 mm" && hoopOf(oval).shape === "oval", "oval preset keeps its shape");
-check(
-  inHoop({ name: "", width: 100, height: 100, shape: "oval" }, 50, 2) && !inHoop({ name: "", width: 100, height: 100, shape: "oval" }, 5, 5),
-  "points in a round hoop",
-);
+const oval = HOOPS[hoopIndex({ name: "?", width: 145, height: 255, radius: 72.5 })];
+check(oval?.name === "Bernina Large oval 145 × 255 mm" && hoopOf(oval).radius === 72.5, "the round-ended preset keeps its corners");
+check(inHoop({ width: 100, height: 100, radius: 50 }, 50, 2) && !inHoop({ width: 100, height: 100, radius: 50 }, 5, 5), "points in a field with round ends");
+check(inHoop({ width: 100, height: 100 }, 0.5, 0.5) && !inHoop({ width: 100, height: 100 }, 101, 50), "a plain rectangle keeps its corners reachable");
 
 // the picker's own hoops and groups (kept on the device, the bundled presets stay as they are)
 const bundled = HOOPS.length;
