@@ -11,14 +11,12 @@ import { pickLocalFile } from "../lib/platform";
 import { readStored, storedFiles, type StoredFile } from "../lib/serverFiles";
 import { Dialog } from "./ui";
 
-const size = (b: number) =>
-  b >= 1024 * 1024 ? `${(b / 1048576).toFixed(1)} MB` : b >= 1024 ? `${Math.round(b / 1024)} kB` : `${b} B`;
+const size = (b: number) => (b >= 1024 * 1024 ? `${(b / 1048576).toFixed(1)} MB` : b >= 1024 ? `${Math.round(b / 1024)} kB` : `${b} B`);
 
 const when = (t: number) => new Date(t).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 /** Whether `name` is one of the files asked for ("*" takes everything). */
-const accepts = (name: string, extensions: string[]) =>
-  extensions.some((e) => e === "*" || name.toLowerCase().endsWith(`.${e.toLowerCase()}`));
+const accepts = (name: string, extensions: string[]) => extensions.some((e) => e === "*" || name.toLowerCase().endsWith(`.${e.toLowerCase()}`));
 
 export function FilesDialog() {
   const [request] = useState(() => filesRequest());
@@ -106,12 +104,7 @@ export function FilesDialog() {
             Cancel
           </button>
           {saving && (
-            <button
-              className="btn primary"
-              disabled={busy || !name.trim()}
-              title={`Save ${chosen} in the folder`}
-              onClick={save}
-            >
+            <button className="btn primary" disabled={busy || !name.trim()} title={`Save ${chosen} in the folder`} onClick={save}>
               {replaces ? "Replace" : "Save"}
             </button>
           )}
@@ -167,11 +160,7 @@ export function FilesDialog() {
           ))}
         </div>
       )}
-      {saving && replaces && (
-        <p className="hint">
-          There is already a {chosen} in the folder: saving replaces it.
-        </p>
-      )}
+      {saving && replaces && <p className="hint">There is already a {chosen} in the folder: saving replaces it.</p>}
     </Dialog>
   );
 }

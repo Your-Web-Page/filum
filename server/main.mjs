@@ -151,11 +151,7 @@ const SETTINGS_LIMIT = 16 * 1024 * 1024;
 /** A name the folder accepts: no path in it, no dot at the front, a known extension. */
 function nameOk(name) {
   return (
-    name.length <= 120 &&
-    name[0] !== "." &&
-    name.trim() === name &&
-    !/[\\/:*?"<>|\u0000-\u001f]/.test(name) &&
-    EXT.has(extname(name).slice(1).toLowerCase())
+    name.length <= 120 && name[0] !== "." && name.trim() === name && !/[\\/:*?"<>|\u0000-\u001f]/.test(name) && EXT.has(extname(name).slice(1).toLowerCase())
   );
 }
 
@@ -228,11 +224,7 @@ async function readSettings() {
 async function api(req, res, url) {
   let parts;
   try {
-    parts = url.pathname
-      .slice("/api/".length)
-      .split("/")
-      .filter(Boolean)
-      .map(decodeURIComponent);
+    parts = url.pathname.slice("/api/".length).split("/").filter(Boolean).map(decodeURIComponent);
   } catch {
     return json(res, 400, { error: "that address is not one I can read" });
   }
@@ -281,8 +273,7 @@ async function api(req, res, url) {
       if (!settings || typeof settings !== "object" || Array.isArray(settings)) return json(res, 400, { error: "the settings have to be an object" });
       // the editor's localStorage: a name and what it holds
       const out = {};
-      for (const [k, v] of Object.entries(settings))
-        if (typeof v === "string" && k.length <= 200 && v.length <= 4 * 1024 * 1024) out[k] = v;
+      for (const [k, v] of Object.entries(settings)) if (typeof v === "string" && k.length <= 200 && v.length <= 4 * 1024 * 1024) out[k] = v;
       await writeAtomic(SETTINGS, Buffer.from(JSON.stringify(out)));
       return json(res, 200, { ok: true, keys: Object.keys(out).length });
     }
@@ -295,10 +286,7 @@ async function api(req, res, url) {
 function send(res, file, rel) {
   // the build's hashed files never change under the same name
   const cache = rel.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "no-cache";
-  res.writeHead(
-    200,
-    headers({ "Content-Type": MIME[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": cache }),
-  );
+  res.writeHead(200, headers({ "Content-Type": MIME[extname(file).toLowerCase()] || "application/octet-stream", "Cache-Control": cache }));
   createReadStream(file)
     .on("error", () => res.destroy())
     .pipe(res);
