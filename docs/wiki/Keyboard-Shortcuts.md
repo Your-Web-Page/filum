@@ -22,7 +22,7 @@ Press <kbd>?</kbd> in Filum to see this list in the app, with a filter box. On a
 |---|---|
 | V / A / C / H / M | Select · Edit nodes · Cutter · Pan · Ruler |
 | P / F / S | Pen (running stitch) · Freehand · Satin column |
-| R / E / T | Rectangle · Ellipse · Lettering (click to place, type, Esc to finish) |
+| R / E / T | Shape · Ellipse · Lettering (click to place, type, Esc to finish) |
 | G | Gradient: drag across a shape · click the line to add a stop · Alt-click a stop to remove it |
 | G · Density / Blend | Drag across a fill: dense where you start, open where you end (Blend: a second colour fades in) |
 | D | Stitch direction: draw guide lines the rows follow |
@@ -135,7 +135,7 @@ Press <kbd>?</kbd> in Filum to see this list in the app, with a filter box. On a
 | <kbd>F</kbd> | Freehand |
 | <kbd>S</kbd> | Satin column |
 | <kbd>D</kbd> | Stitch direction |
-| <kbd>R</kbd> | Rectangle |
+| <kbd>R</kbd> | Shape (rectangle, polygon, star, heart, arrow, gear…) |
 | <kbd>E</kbd> | Ellipse |
 | <kbd>T</kbd> | Lettering |
 | <kbd>G</kbd> | Gradient |

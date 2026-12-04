@@ -381,7 +381,7 @@ const RAIL: ({ tool: Tool; title: string } | "-")[] = [
     title:
       "Stitch direction (D) — drag across a satin column to steer its stitch angle; drag an end to turn it; select a line and press Delete (or Alt-click) to remove it",
   },
-  { tool: "rect", title: "Rectangle (R) — draw rectangles, polygons and stars" },
+  { tool: "rect", title: "Shape (R) — rectangles, polygons, stars, hearts, arrows and more" },
   { tool: "ellipse", title: "Ellipse (E) — draw ellipses (hold Shift for a circle)" },
   "-",
   { tool: "text", title: "Lettering (T) — click to place text in stitched embroidery fonts or regular fonts" },

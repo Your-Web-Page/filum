@@ -89,7 +89,7 @@ export interface ToolOptions {
   /** `twoSides`: new satins are drawn as two sides, each editable on its own. */
   satin: { width: number; twoSides?: boolean };
   /** Rectangle tool: rectangle / polygon / star, corner radius. */
-  shape: { kind: "rect" | "polygon" | "star"; radius: number; sides: number; inner: number };
+  shape: { kind: import("./lib/shapeOps").ShapeKind; radius: number; sides: number; inner: number };
   /** Type of the gradients the gradient tool creates. */
   gradient: {
     kind: GradientKind;

@@ -7,7 +7,7 @@ import { useStore } from "../../store";
 import type { StitchParams, Vec2 } from "../../types";
 import { extendStroke, finishStroke, isClosedStroke, ropeLength, strokeToPath } from "../freehand";
 import { cutChords, cutFills, cutPathObject, cutSatinObject } from "../../lib/cut";
-import { shapeToolPath } from "../../lib/shapeOps";
+import { shapeName, shapeToolPath } from "../../lib/shapeOps";
 import { isPathObject, crossesObject } from "../hit";
 import type { PointerEvent as RPointerEvent } from "react";
 import type { CanvasCtx, Drag, StoreState } from "../ctx";
@@ -140,16 +140,7 @@ export function upDraw(
               ? shapeToolPath(so.kind, b, so)
               : rectPath(b.x, b.y, b.w, b.h)
             : ellipsePath(b.x + b.w / 2, b.y + b.h / 2, b.w / 2, b.h / 2);
-        const name =
-          sh.kind === "ellipse"
-            ? "Ellipse"
-            : so.kind === "polygon"
-              ? `${so.sides}-gon`
-              : so.kind === "star"
-                ? `${so.sides}-point star`
-                : so.radius > 0
-                  ? "Rounded rectangle"
-                  : "Rectangle";
+        const name = sh.kind === "ellipse" ? "Ellipse" : shapeName(so.kind, so.sides, so.radius);
         const o = newObject([path], defaultStitch("fill"), name);
         s.addObjects([o]);
         s.select([o.id]);

@@ -101,6 +101,15 @@
 .ctx-field input:focus {
   outline: none;
 }
+.ctx-field select {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+}
+.ctx-field select:focus {
+  outline: none;
+}
 .vsep {
   width: 1px;
   height: 18px;

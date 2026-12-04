@@ -1,7 +1,7 @@
 // One icon per tool, shared by the tool rail, the Tools menu and the command
 // palette so they never disagree.
 
-import { Circle, Combine, Hand, MousePointer2, PenLine, PenTool, Ruler, Slice, Spline, Split, Square, Type, Waypoints, type LucideIcon } from "lucide-react";
+import { Circle, Combine, Hand, MousePointer2, PenLine, PenTool, Ruler, Shapes, Slice, Spline, Split, Type, Waypoints, type LucideIcon } from "lucide-react";
 import type { Tool } from "../types";
 import { GradientTool, StitchAngle, StitchSatin } from "./stitch";
 
@@ -18,7 +18,7 @@ export const TOOL_ICONS: Record<Tool, LucideIcon> = {
   freehand: PenLine,
   satin: StitchSatin,
   guides: StitchAngle,
-  rect: Square,
+  rect: Shapes,
   ellipse: Circle,
   text: Type,
   gradient: GradientTool,

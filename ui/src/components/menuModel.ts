@@ -1194,7 +1194,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
       tool("curve", "Curvature", "U", "Click points and the path curves smoothly through them — double-click a point for a corner"),
       tool("freehand", "Freehand", "F", "Sketch naturally by hand with automatic curve smoothing"),
       tool("satin", "Satin column", "S", "Draw a satin border along a path; scroll or press [ ] for width"),
-      tool("rect", "Rectangle", "R", "Draw rectangles, polygons and stars with optional rounded corners"),
+      tool("rect", "Shape", "R", "Draw rectangles, polygons, stars, hearts, arrows, gears and more — pick the shape in the context bar"),
       tool("ellipse", "Ellipse", "E", "Draw ellipses (hold Shift for a circle)"),
       tool("text", "Lettering", "T", "Click to add text in stitched embroidery fonts or regular fonts"),
       "-",

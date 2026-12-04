@@ -6,14 +6,12 @@ import {
   Combine,
   AlignVerticalJustifyCenter,
   CircleDashed,
-  Hexagon,
   Link2,
   PenLine,
   PenTool,
   Scissors,
+  Shapes,
   Spline,
-  Square,
-  Star,
   Trash2,
 } from "lucide-react";
 import { MoveHorizontal } from "lucide-react";
@@ -21,6 +19,7 @@ import { GradientTool, StitchAngle, StitchLength, StitchSatin } from "../icons/s
 import { alignSelected, breakNodes, deleteNodes, joinSelected, nodeType, segmentType, toggleClosedSelected } from "../lib/nodeActions";
 import { combineShapes } from "../lib/arrange";
 import { divideSelection, builderTargets } from "../lib/shapeBuilder";
+import { SHAPE_KINDS, type ShapeKind } from "../lib/shapeOps";
 import { RAMP_PROFILES, rampMembers, rampOf, removeRamp, selectedRamp, updateRamp } from "../lib/ramp";
 import { useStore } from "../store";
 import { is2D, selectedGradient } from "../lib/gradient";
@@ -226,33 +225,42 @@ export function GradientToolBar() {
   );
 }
 
-/** Context bar of the rectangle tool: rectangle / polygon / star, corner radius. */
+/** Context bar of the Shape tool: which shape, its sides or petals, corner radius. */
 export function ShapeToolBar() {
   const o = useStore((s) => s.toolOptions.shape);
   const set = useStore((s) => s.setToolOptions);
   const up = (p: Partial<typeof o>) => set("shape", p);
+  const counted = o.kind === "polygon" || o.kind === "star" || o.kind === "gear" || o.kind === "flower";
   return (
     <div className="contextbar">
       <span className="obj-name">
-        <Square size={14} />
+        <Shapes size={14} />
         <span>Shape</span>
       </span>
-      <div className="seg">
-        {(
-          [
-            ["rect", "Rectangle", <Square key="r" size={14} />],
-            ["polygon", "Polygon", <Hexagon key="p" size={14} />],
-            ["star", "Star", <Star key="s" size={14} />],
-          ] as const
-        ).map(([k, label, icon]) => (
-          <button key={k} title={label} aria-label={label} className={o.kind === k ? "on" : ""} onClick={() => up({ kind: k })}>
-            {icon}
-          </button>
-        ))}
-      </div>
-      {o.kind !== "rect" && (
-        <label className="ctx-field" title={o.kind === "star" ? "Number of star points" : "Number of polygon sides"}>
-          {o.kind === "star" ? "Points" : "Sides"}
+      <label className="ctx-field" title="The shape to draw — then drag on the canvas to place it">
+        Shape
+        <select value={o.kind} onChange={(e) => up({ kind: e.target.value as ShapeKind })}>
+          {SHAPE_KINDS.map((s) => (
+            <option key={s.kind} value={s.kind}>
+              {s.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      {counted && (
+        <label
+          className="ctx-field"
+          title={
+            o.kind === "star"
+              ? "Number of star points"
+              : o.kind === "gear"
+                ? "Number of gear teeth"
+                : o.kind === "flower"
+                  ? "Number of petals"
+                  : "Number of polygon sides"
+          }
+        >
+          {o.kind === "star" ? "Points" : o.kind === "gear" ? "Teeth" : o.kind === "flower" ? "Petals" : "Sides"}
           <Num value={o.sides} min={3} max={40} step={1} digits={0} onChange={(v) => up({ sides: Math.round(v) })} />
         </label>
       )}

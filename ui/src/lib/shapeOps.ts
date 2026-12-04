@@ -519,7 +519,171 @@ export const turnDeg = (sp: SubPath, k: number) => (cornerAngles(sp)[k] * 180) /
 // ---------------------------------------------------------------------------
 // Shape tool (rectangle / polygon / star, optionally with rounded corners)
 
-export type ShapeKind = "rect" | "polygon" | "star";
+export type ShapeKind = "rect" | "polygon" | "star" | "heart" | "cross" | "arrow" | "lightning" | "teardrop" | "moon" | "gear" | "flower";
+
+/** Every shape the Shape tool draws, in the order the context bar lists them. */
+export const SHAPE_KINDS: { kind: ShapeKind; name: string }[] = [
+  { kind: "rect", name: "Rectangle" },
+  { kind: "polygon", name: "Polygon" },
+  { kind: "star", name: "Star" },
+  { kind: "heart", name: "Heart" },
+  { kind: "cross", name: "Cross" },
+  { kind: "arrow", name: "Arrow" },
+  { kind: "lightning", name: "Lightning" },
+  { kind: "teardrop", name: "Teardrop" },
+  { kind: "moon", name: "Crescent moon" },
+  { kind: "gear", name: "Gear" },
+  { kind: "flower", name: "Flower" },
+];
+
+/** What the shape made is called: "Rectangle", "6-gon", "5-point star", "Heart", … */
+export function shapeName(kind: ShapeKind, sides: number, radius = 0): string {
+  const n = Math.max(3, Math.round(sides));
+  if (kind === "rect") return radius > 0 ? "Rounded rectangle" : "Rectangle";
+  if (kind === "polygon") return `${n}-gon`;
+  if (kind === "star") return `${n}-point star`;
+  return SHAPE_KINDS.find((s) => s.kind === kind)?.name ?? "Shape";
+}
+
+/** Points on an ellipse arc (radians), from a0 to a1 — backwards when a1 < a0. */
+function arcPoints(cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, n: number): Vec2[] {
+  const pts: Vec2[] = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    pts.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]);
+  }
+  return pts;
+}
+
+/** The points scaled to fill 0…1 across and 0…1 down (a shape's own box). */
+function fillUnit(pts: Vec2[]): Vec2[] {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const [x, y] of pts) {
+    x0 = Math.min(x0, x);
+    y0 = Math.min(y0, y);
+    x1 = Math.max(x1, x);
+    y1 = Math.max(y1, y);
+  }
+  const w = Math.max(1e-6, x1 - x0);
+  const h = Math.max(1e-6, y1 - y0);
+  return pts.map(([x, y]) => [(x - x0) / w, (y - y0) / h] as Vec2);
+}
+
+/** A shape whose corners stay sharp: its points (0…1 across the box), or none. */
+function cornerShape(kind: ShapeKind, sides: number): Vec2[] {
+  switch (kind) {
+    case "cross": {
+      const a = 0.36;
+      const lo = (1 - a) / 2;
+      const hi = lo + a;
+      return fillUnit([
+        [lo, 0],
+        [hi, 0],
+        [hi, lo],
+        [1, lo],
+        [1, hi],
+        [hi, hi],
+        [hi, 1],
+        [lo, 1],
+        [lo, hi],
+        [0, hi],
+        [0, lo],
+        [lo, lo],
+      ]);
+    }
+    case "arrow":
+      // shaft along the left, head on the right
+      return fillUnit([
+        [0, 0.3],
+        [0.6, 0.3],
+        [0.6, 0],
+        [1, 0.5],
+        [0.6, 1],
+        [0.6, 0.7],
+        [0, 0.7],
+      ]);
+    case "lightning":
+      return fillUnit([
+        [0.58, 0],
+        [0.1, 0.55],
+        [0.44, 0.55],
+        [0.36, 1],
+        [0.9, 0.45],
+        [0.56, 0.45],
+      ]);
+    case "gear": {
+      const n = Math.max(3, Math.round(sides));
+      const step = (Math.PI * 2) / n;
+      const pts: Vec2[] = [];
+      for (let k = 0; k < n; k++) {
+        // a tooth and the valley after it, square to the rim
+        for (const [f, r] of [
+          [0, 0.5],
+          [0.38, 0.5],
+          [0.5, 0.36],
+          [0.88, 0.36],
+        ] as const) {
+          const a = (k + f) * step - Math.PI / 2;
+          pts.push([0.5 + r * Math.cos(a), 0.5 + r * Math.sin(a)]);
+        }
+      }
+      return fillUnit(pts);
+    }
+    default:
+      return [];
+  }
+}
+
+/** A shape with smooth sides: sampled points (0…1 across the box), or none. */
+function smoothShape(kind: ShapeKind, sides: number): Vec2[] {
+  switch (kind) {
+    case "heart": {
+      const pts: Vec2[] = [];
+      for (let i = 0; i < 180; i++) {
+        const t = (i / 180) * Math.PI * 2;
+        const s = Math.sin(t);
+        pts.push([16 * s * s * s, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]);
+      }
+      return fillUnit(pts);
+    }
+    case "teardrop": {
+      // a tip, then an ellipse whose tangent lines meet at the tip
+      const cy = 0.66;
+      const rx = 0.5;
+      const ry = 0.3;
+      const yl = -(ry * ry) / cy;
+      const xl = rx * Math.sqrt(Math.max(0, 1 - (yl * yl) / (ry * ry)));
+      const a0 = Math.atan2(yl / ry, xl / rx);
+      const a1 = Math.PI * 2 + Math.atan2(yl / ry, -xl / rx);
+      return fillUnit([[0.5, 0], ...arcPoints(0.5, cy, rx, ry, a0, a1, 40)]);
+    }
+    case "moon": {
+      // one circle taken out of another: the crescent between their crossings
+      const d = 0.22;
+      const r = 0.5;
+      const h = Math.sqrt(Math.max(0, r * r - (d / 2) * (d / 2)));
+      const a = Math.atan2(h, d / 2);
+      const outer = arcPoints(r, 0.5, r, r, a, Math.PI * 2 - a, 40);
+      const inner = arcPoints(r + d, 0.5, r, r, Math.PI - a, Math.PI + a, 40);
+      return fillUnit([...outer, ...inner]);
+    }
+    case "flower": {
+      const n = Math.max(3, Math.round(sides));
+      const pts: Vec2[] = [];
+      for (let i = 0; i < 240; i++) {
+        const t = (i / 240) * Math.PI * 2;
+        const rad = 0.5 * (0.55 + 0.45 * Math.cos(n * t));
+        pts.push([0.5 + rad * Math.cos(t), 0.5 + rad * Math.sin(t)]);
+      }
+      return fillUnit(pts);
+    }
+    default:
+      return [];
+  }
+}
 
 /** Regular polygon or star inscribed in a box (first point at the top). */
 export function polygonPath(b: Box, sides: number, star = false, inner = 0.5): SubPath {
@@ -537,13 +701,26 @@ export function polygonPath(b: Box, sides: number, star = false, inner = 0.5): S
 }
 
 export function shapeToolPath(kind: ShapeKind, b: Box, o: { radius: number; sides: number; inner: number }): SubPath {
-  const base =
-    kind === "rect"
-      ? {
-          closed: true,
-          nodes: [{ p: [b.x, b.y] as Vec2 }, { p: [b.x + b.w, b.y] as Vec2 }, { p: [b.x + b.w, b.y + b.h] as Vec2 }, { p: [b.x, b.y + b.h] as Vec2 }],
-        }
-      : polygonPath(b, o.sides, kind === "star", o.inner);
+  let base: SubPath;
+  if (kind === "rect") {
+    base = {
+      closed: true,
+      nodes: [{ p: [b.x, b.y] as Vec2 }, { p: [b.x + b.w, b.y] as Vec2 }, { p: [b.x + b.w, b.y + b.h] as Vec2 }, { p: [b.x, b.y + b.h] as Vec2 }],
+    };
+  } else if (kind === "polygon" || kind === "star") {
+    base = polygonPath(b, o.sides, kind === "star", o.inner);
+  } else {
+    const corners = cornerShape(kind, o.sides);
+    if (corners.length) base = { closed: true, nodes: corners.map(([x, y]) => ({ p: [b.x + x * b.w, b.y + y * b.h] as Vec2 })) };
+    // the smooth ones are fitted from their outline: a handful of curves, not hundreds of points
+    else
+      base = fitPath(
+        smoothShape(kind, o.sides).map(([x, y]) => [b.x + x * b.w, b.y + y * b.h] as Vec2),
+        Math.max(0.02, Math.min(b.w, b.h) * 0.002),
+        true,
+        55,
+      );
+  }
   return o.radius > 0 ? roundCorners(base, o.radius) : base;
 }
 
