@@ -142,6 +142,10 @@ export interface State {
   future: StitchDocument[];
   saved: boolean;
   filePath: string | null;
+  /** The open designs in tab order: each keeps its own undo history and file. */
+  tabs: string[];
+  /** The tab shown on the canvas. */
+  activeTab: string;
   showJumps: boolean;
   /** Every object's start and end pins, numbered in sewing order. */
   showPins: boolean;
@@ -216,6 +220,14 @@ export interface State {
 
   // actions
   setDoc: (doc: StitchDocument, opts?: { history?: boolean; keepSelection?: boolean }) => void;
+  /** Open a design in a new tab; the shown one stays as it is (with its history). */
+  newTab: (doc?: StitchDocument, filePath?: string | null) => void;
+  switchTab: (id: string) => void;
+  closeTab: (id: string) => void;
+  /** Rename a tab, and the design it shows. */
+  renameTab: (id: string, name: string) => void;
+  /** Reopen the designs an earlier session had (the autosave), in fresh tabs. */
+  restoreTabs: (docs: TabSave[], active: string | null) => void;
   checkpoint: () => void;
   /** A drag that changed nothing: take back its checkpoint (the redo steps and saved state come back). */
   dropCheckpoint: () => void;
@@ -296,6 +308,76 @@ function playerPrefs(): { speed: number; follow: boolean } {
   }
 }
 
+// ---- tabs ---------------------------------------------------------------
+// A tab keeps the design it shows with its own undo history, so switching
+// back puts the editor exactly where it was. The tab on screen lives in the
+// store (doc, past, future, …) — the others wait here.
+
+interface TabMemory {
+  doc: StitchDocument;
+  past: StitchDocument[];
+  future: StitchDocument[];
+  saved: boolean;
+  filePath: string | null;
+  selection: string[];
+  activeThread: string | null;
+}
+
+/** A tab as the autosave keeps it. */
+export interface TabSave {
+  id: string;
+  doc: StitchDocument;
+  dirty: boolean;
+}
+
+const tabMemory = new Map<string, TabMemory>();
+let tabSeq = 0;
+const nextTabId = () => `tab-${++tabSeq}`;
+/** The tab of a fresh launch (its design is the sample, or the autosave). */
+const FIRST_TAB = nextTabId();
+
+const tabSnapshot = (s: State): TabMemory => ({
+  doc: s.doc,
+  past: s.past,
+  future: s.future,
+  saved: s.saved,
+  filePath: s.filePath,
+  selection: s.selection,
+  activeThread: s.activeThread,
+});
+
+/** What a tab puts back in the store (its plan is worked out from the design again). */
+const shownTab = (m: TabMemory) => ({
+  doc: m.doc,
+  past: m.past,
+  future: m.future,
+  saved: m.saved,
+  filePath: m.filePath,
+  selection: m.selection,
+  activeThread: m.activeThread,
+  nodeSel: [],
+  gradNodes: [],
+  live: null,
+  hiddenShapes: null,
+  density: null,
+  editingText: null,
+  refEdit: null,
+  splitDraft: EMPTY_SPLIT,
+});
+
+/** Whether a tab has changes not in a file (the shown one from the store, the others from their memory). */
+const itemSaved = (s: State, id: string): boolean => (id === s.activeTab ? s.saved : (tabMemory.get(id)?.saved ?? true));
+
+/** Every open tab as the autosave keeps it: the shown one, then the ones waiting in their memory. */
+function tabsToSave(s: State): TabSave[] {
+  const tabs: TabSave[] = [];
+  for (const id of s.tabs) {
+    const m = id === s.activeTab ? tabSnapshot(s) : tabMemory.get(id);
+    if (m) tabs.push({ id, doc: m.doc, dirty: !m.saved });
+  }
+  return tabs;
+}
+
 export const emptyDoc = (): StitchDocument => ({
   // 2: embroidery-font lettering spacing at the font's own size (see `TextSpec.legacySpacing`)
   version: DOC_VERSION,
@@ -326,6 +408,8 @@ export const useStore = create<State>((set, get) => ({
   future: [],
   saved: true,
   filePath: null,
+  tabs: [FIRST_TAB],
+  activeTab: FIRST_TAB,
   showJumps: false,
   showPins: false,
   finished: false,
@@ -378,6 +462,98 @@ export const useStore = create<State>((set, get) => ({
       selection: opts?.keepSelection ? s.selection.filter((id) => doc.objects.some((o) => o.id === id)) : [],
       saved: false,
     });
+  },
+  newTab: (doc0, filePath = null) => {
+    const s = get();
+    // a new design gets a name no other tab has
+    let doc = doc0 ?? emptyDoc();
+    if (!doc0) {
+      const taken = new Set(s.tabs.map((id) => (id === s.activeTab ? s.doc.name : (tabMemory.get(id)?.doc.name ?? ""))));
+      for (let n = 2; taken.has(doc.name); n++) doc = { ...doc, name: `Untitled ${n}` };
+    }
+    tabMemory.set(s.activeTab, tabSnapshot(s));
+    const id = nextTabId();
+    tabMemory.set(id, {
+      doc: followGuides(settleTexts(syncClones(doc))),
+      past: [],
+      future: [],
+      saved: true,
+      filePath,
+      selection: [],
+      activeThread: null,
+    });
+    pendingCheckpoint = null;
+    set({ tabs: [...s.tabs, id], activeTab: id, ...shownTab(tabMemory.get(id)!) });
+  },
+  switchTab: (id) => {
+    const s = get();
+    if (id === s.activeTab || !s.tabs.includes(id)) return;
+    const m = tabMemory.get(id);
+    if (!m) return;
+    tabMemory.set(s.activeTab, tabSnapshot(s));
+    pendingCheckpoint = null;
+    set({ activeTab: id, ...shownTab(m) });
+  },
+  closeTab: (id) => {
+    const s = get();
+    if (!s.tabs.includes(id)) return;
+    if (id === s.activeTab && !s.saved && s.doc.objects.length && !confirm("Close this tab? Its changes aren't in a file.")) return;
+    tabMemory.delete(id);
+    const tabs = s.tabs.filter((t) => t !== id);
+    if (id !== s.activeTab) {
+      set({ tabs });
+      return;
+    }
+    // the shown tab closes into a fresh design, or its neighbour shows
+    if (!tabs.length) {
+      set({ tabs });
+      get().newTab();
+      return;
+    }
+    const next = tabs[Math.min(s.tabs.indexOf(id), tabs.length - 1)];
+    const m = tabMemory.get(next);
+    if (!m) return;
+    pendingCheckpoint = null;
+    set({ tabs, activeTab: next, ...shownTab(m) });
+  },
+  renameTab: (id, name) => {
+    const s = get();
+    if (!s.tabs.includes(id)) return;
+    const trimmed = name.trim() || "Untitled";
+    if (id === s.activeTab) {
+      set({ doc: { ...s.doc, name: trimmed } });
+      return;
+    }
+    const m = tabMemory.get(id);
+    if (!m) return;
+    tabMemory.set(id, { ...m, doc: { ...m.doc, name: trimmed } });
+    set({ tabs: [...s.tabs] });
+  },
+  restoreTabs: (docs, active) => {
+    tabMemory.clear();
+    const tabs = docs.map(() => nextTabId());
+    const at = Math.min(
+      Math.max(
+        0,
+        docs.findIndex((d) => d.id === active),
+      ),
+      tabs.length - 1,
+    );
+    docs.forEach((d, n) =>
+      tabMemory.set(tabs[n], {
+        doc: d.doc,
+        past: [],
+        future: [],
+        saved: !d.dirty,
+        filePath: null,
+        selection: [],
+        activeThread: null,
+      }),
+    );
+    const m = tabMemory.get(tabs[at]);
+    if (!m) return;
+    pendingCheckpoint = null;
+    set({ tabs, activeTab: tabs[at], ...shownTab(m) });
   },
   checkpoint: () => {
     const s = get();
@@ -620,8 +796,9 @@ useStore.subscribe((s, prev) => {
     safeSetItem(PLAYER_KEY, JSON.stringify({ speed: s.anim.speed, follow: s.anim.follow }));
   if (VIEW_FIELDS.some((k) => s[k] !== prev[k])) safeSetItem(VIEW_KEY, JSON.stringify(Object.fromEntries(VIEW_FIELDS.map((k) => [k, s[k]]))));
   if (!s.prefs.autosave) return;
-  // whether the autosaved design has changes not in a file (asked about before it's replaced)
-  if (s.saved !== prev.saved && !autosaveDiscarded) safeSetItem(DIRTY_KEY, s.saved ? "0" : "1");
+  // whether a design in the autosave has changes not in a file (asked about before it's replaced)
+  if ((s.saved !== prev.saved || s.activeTab !== prev.activeTab) && !autosaveDiscarded)
+    safeSetItem(DIRTY_KEY, s.tabs.every((id) => itemSaved(s, id)) ? "0" : "1");
   if (s.doc === prev.doc) return;
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => void flushAutosave(), 600);
@@ -639,10 +816,12 @@ export function flushAutosave(): boolean {
   saveTimer = null;
   const s = useStore.getState();
   if (!s.prefs.autosave || autosaveDiscarded) return false;
-  safeSetItem(DIRTY_KEY, s.saved ? "0" : "1");
-  if (safeSetItem(DOC_KEY, JSON.stringify(s.doc))) return true;
-  // quota: keep the design, drop the reference pictures from the autosave
-  if (safeSetItem(DOC_KEY, JSON.stringify({ ...s.doc, references: undefined }))) return !s.doc.references?.length;
+  safeSetItem(DIRTY_KEY, s.tabs.every((id) => itemSaved(s, id)) ? "0" : "1");
+  const tabs = tabsToSave(s);
+  if (safeSetItem(DOC_KEY, JSON.stringify({ active: s.activeTab, tabs }))) return true;
+  // quota: keep the designs, drop the reference pictures from the autosave
+  const lean = tabs.map((t) => ({ ...t, doc: { ...t.doc, references: undefined } }));
+  if (safeSetItem(DOC_KEY, JSON.stringify({ active: s.activeTab, tabs: lean }))) return tabs.every((t) => !t.doc.references?.length);
   // not even that: an old autosave must not come back in its place
   localStorage.removeItem(DOC_KEY);
   if (!autosaveWarned) {
@@ -662,16 +841,34 @@ export function discardAutosave() {
   localStorage.removeItem(DIRTY_KEY);
 }
 
-/** The autosaved design (checked), and whether it had unsaved changes. */
-export function loadAutosave(): { doc: StitchDocument; dirty: boolean } | null {
+/** The autosaved designs (checked), and which one was shown. */
+export function loadAutosave(): { tabs: TabSave[]; active: string | null } | null {
   try {
     const raw = localStorage.getItem(DOC_KEY);
-    const checked = raw ? checkDoc(JSON.parse(raw), emptyDoc()) : null;
-    return checked ? { doc: checked.doc, dirty: localStorage.getItem(DIRTY_KEY) === "1" } : null;
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    const held = parsed && typeof parsed === "object" && Array.isArray((parsed as { tabs?: unknown }).tabs);
+    // an autosave from when one design was kept on its own
+    const saved: { id?: unknown; doc?: unknown; dirty?: unknown }[] = held
+      ? (parsed as { tabs: { id?: unknown; doc?: unknown; dirty?: unknown }[] }).tabs
+      : [{ doc: parsed, dirty: localStorage.getItem(DIRTY_KEY) === "1" }];
+    const tabs: TabSave[] = [];
+    for (const t of saved) {
+      const checked = checkDoc(t.doc, emptyDoc());
+      if (checked) tabs.push({ id: typeof t.id === "string" ? t.id : "", doc: checked.doc, dirty: t.dirty === true });
+    }
+    if (!tabs.length) return null;
+    const active = held ? (parsed as { active?: unknown }).active : null;
+    return { tabs, active: typeof active === "string" ? active : null };
   } catch {
     return null;
   }
 }
+
+/** A tab's name: the design it shows. */
+export const tabName = (s: State, id: string) => (id === s.activeTab ? s.doc.name : (tabMemory.get(id)?.doc.name ?? "Untitled"));
+/** Whether a tab has changes not in a file yet. */
+export const tabDirty = (s: State, id: string) => !itemSaved(s, id);
 
 export const selectedObjects = (s: State) => s.doc.objects.filter((o) => s.selection.includes(o.id));
 export const threadOf = (doc: StitchDocument, id: string) => doc.threads.find((t) => t.id === id);

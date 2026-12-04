@@ -28,12 +28,9 @@ function loadDoc(doc: StitchDocument, path: string | null) {
   if (!checked) throw new Error("the file isn't a Filum design");
   if (checked.dropped)
     s.toast(`${checked.dropped} damaged object${checked.dropped === 1 ? " was" : "s were"} left out — the rest of the design opened`, "error");
-  s.setDoc(checked.doc);
+  // it opens in a tab of its own: the design on screen stays as it is
+  s.newTab(checked.doc, path);
   s.set({
-    filePath: path,
-    saved: true,
-    past: [],
-    future: [],
     selection: [],
     nodeSel: [],
     gradNodes: [],
@@ -50,8 +47,7 @@ export function confirmDiscard(): boolean {
 }
 
 export function newDocument() {
-  if (!confirmDiscard()) return;
-  loadDoc(newDesign(), null);
+  useStore.getState().newTab(newDesign());
 }
 
 /** An empty design on the machine and hoop chosen for new designs (Preferences ▸ Export). */
@@ -96,8 +92,9 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
     } else {
       doc = await engine.importEmbroidery(bytes, name);
     }
+    // a design opens in a new tab; only a file Filum was started with replaces the restored one
     if (mode === "launch" || (mode === "open" && (ext === "filum" || ext === "json" || !s.doc.objects.length))) {
-      if (mode !== "launch" && !confirmDiscard()) return;
+      if (mode === "launch" && !confirmDiscard()) return;
       loadDoc(doc, ext === "filum" ? path : null);
     } else {
       // merge into the current design, centred in the hoop

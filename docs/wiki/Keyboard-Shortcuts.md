@@ -10,7 +10,8 @@ Press <kbd>?</kbd> in Filum to see this list in the app, with a filter box. On a
 |---|---|
 | Ctrl+K | Command palette — find any command by name |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
-| Ctrl+N / Ctrl+O / Ctrl+S | New / open / save (Shift: save as) |
+| Ctrl+N / Ctrl+O / Ctrl+S | New / open / save (Shift: save as) — a new or opened design gets a tab of its own |
+| Ctrl+T / Ctrl+W | New design in a tab / close the shown tab (double-click a tab's name to rename it) |
 | Ctrl+I / Ctrl+E / Ctrl+P | Import / export embroidery / print |
 | Ctrl+, | Preferences |
 | ? | Keyboard shortcuts |

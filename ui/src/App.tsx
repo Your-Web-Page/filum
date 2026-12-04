@@ -15,7 +15,8 @@ import { Dialogs } from "./components/Dialogs";
 import { Workspace } from "./components/Panels";
 import { togglePanels } from "./lib/panelActions";
 import { MenuBar } from "./components/MenuBar";
-import { importFile, newDocument, nudge, openDocument, saveDocument, selectAll, cloneSelection } from "./lib/actions";
+import { importFile, newDesign, newDocument, nudge, openDocument, saveDocument, selectAll, cloneSelection } from "./lib/actions";
+import { DesignTabs } from "./components/DesignTabs";
 import { fit, KEY_ZOOM, zoomBy } from "./lib/zoom";
 import { loadSample } from "./sample";
 import { useStore } from "./store";
@@ -117,6 +118,8 @@ function useShortcuts() {
           "3": () => (e.altKey ? showAll() : hideSelection()),
           "2": () => (e.altKey ? unlockAll() : lockSelection()),
           k: () => s.setDialog("palette"),
+          t: () => s.newTab(newDesign()),
+          w: () => s.closeTab(s.activeTab),
           z: () => (e.shiftKey ? s.redo() : s.undo()),
           y: s.redo,
           d: s.duplicateSelection,
@@ -333,6 +336,7 @@ export default function App() {
     <div className="app">
       <MenuBar />
       <TitleBar />
+      <DesignTabs />
       <ContextBar />
       <Workspace
         rail={<ToolRail />}

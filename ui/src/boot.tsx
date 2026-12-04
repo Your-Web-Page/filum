@@ -19,10 +19,12 @@ setFabricDefaults(() => {
   return newObjectDefaults(doc, calibratedDefaults(doc.fabric));
 });
 
-// Restore the last session (when autosave is on), or open the sample design
-// on first launch. A restored design with changes not in a file stays unsaved.
+// Restore the last session (when autosave is on), every design in its own
+// tab, or open the sample design on first launch. A restored design with
+// changes not in a file stays unsaved.
 const restored = useStore.getState().prefs.autosave ? loadAutosave() : null;
-useStore.setState({ doc: restored?.doc ?? sampleDocument(), saved: !restored?.dirty, past: [], future: [] });
+if (restored) useStore.getState().restoreTabs(restored.tabs, restored.active);
+else useStore.setState({ doc: sampleDocument(), saved: true, past: [], future: [] });
 // leaving: the last edits go into the autosave (it waits 600 ms after an edit)
 window.addEventListener("pagehide", () => void flushAutosave());
 window.addEventListener("beforeunload", () => void flushAutosave());
