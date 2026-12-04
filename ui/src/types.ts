@@ -469,6 +469,8 @@ export interface DesignObject {
   clone?: import("./lib/clones").CloneLink;
   /** Stitch settings set by hand, with the value set (lib/fabricPresets): a fabric preset or calibration leaves them as they are while the object still holds that value. */
   handEdited?: Record<string, number | boolean>;
+  /** The digitiser's own note about this object (a client's instruction, a thread to match); saved with the design, never stitched. */
+  note?: string;
 }
 
 export interface Thread {

@@ -85,8 +85,8 @@ export const engineTypesMatch = {
   transitionCurve: ok<SameUnion<U.TransitionCurve, E.TransitionCurve>>(),
   // the editor's own: reference pictures (never sent to the engine) and the layer groups' names and nesting
   stitchDocument: ok<SameFields<U.StitchDocument, E.Document, "references" | "groupNames" | "groupParents">>(),
-  // the editor's own: the object's layer group, the lettering it belongs to, a line made by Auto-route
-  designObject: ok<SameFields<U.DesignObject, E.Object, "group" | "text" | "routed">>(),
+  // the editor's own: the object's layer group, the lettering it belongs to, a line made by Auto-route, the digitiser's note
+  designObject: ok<SameFields<U.DesignObject, E.Object, "group" | "text" | "routed" | "note">>(),
   pathNode: ok<SameFields<U.PathNode, E.Node>>(),
   densityHotspot: ok<SameFields<U.DensityHotspot, E.Hotspot>>(),
 };

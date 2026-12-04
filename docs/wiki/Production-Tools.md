@@ -150,6 +150,12 @@ To sew several copies of a patch or badge at once, select the whole design and c
 
 **One at a time** sews each colour on every piece before the next colour, so six badges sewn in five colour blocks need four colour changes, not twenty-nine. Each colour is only grouped across the pieces where it comes next in the design, so every piece keeps its own layering: an outline sewn over a fill stays on top. **Piece by piece** finishes each piece before the next. The footer shows the colour changes for the choice you've made. The copies are ordinary objects of their own.
 
+## Bigger than the frame
+
+**Object ▸ Divide for hoops…** cuts a design that is bigger than the hoop into sections along a grid of seams, groups each section (*Hoop 1 · top left* …) and stitches a small registration cross at each seam corner. Sew the sections hoop by hoop, lining the next hoop up on the crosses the last one sewed. **File ▸ Export each group as ZIP…** gives you one stitch file per section for the machine.
+
+If the design should fit one hooping instead, **Object ▸ Scale to fit hoop** shrinks it in proportion until it fits the frame and centres it; it never makes a design bigger.
+
 ## Cutwork
 
 For machines with cutwork needles, **Path ▸ Cutwork segmentation** splits running stitches by angle, one range per needle. Running stitches also get a **Cutwork** section where you set each needle's angle range.

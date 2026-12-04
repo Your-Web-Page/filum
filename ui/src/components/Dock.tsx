@@ -2,6 +2,7 @@
 // options) and the selection's properties. The Layers panel, the Issues panel
 // and the stitch options have files of their own.
 
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, Lock, Unlock } from "lucide-react";
 import { HiddenStitchingSection, ObjectHiddenSection } from "./HiddenStitching";
 import { StitchOptions } from "./StitchOptions";
@@ -289,6 +290,8 @@ const TYPE_LABEL: Record<string, string> = {
  * follow their original and gradient or tartan layers are edited as a set,
  * so they're left out here.
  */
+const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
+
 function MultiStitchOptions({ objects }: { objects: DesignObject[] }) {
   const editable = objects.filter((o) => !o.clone && !o.locked && !(o.stitch.type === "fill" && (o.stitch.gradient || o.stitch.tartan)));
   const skipped = objects.length - editable.length;
@@ -395,9 +398,45 @@ export function PropertiesPanel() {
         </Section>
       )}
       {!o.clone && <ObjectHiddenSection o={o} />}
+      <NotesSection o={o} />
       <CommandsSection objects={oneGradient ? sel : [o]} />
       <ElementInfoSection ids={oneGradient ? sel.map((x) => x.id) : [o.id]} />
     </div>
+  );
+}
+
+/**
+ * The digitiser's note about the selected object: saved with the design, never
+ * stitched. Kept in the field and written when the field is left, so typing is
+ * one undo step rather than one per letter.
+ */
+function NotesSection({ o }: { o: DesignObject }) {
+  const [text, setText] = useState(o.note ?? "");
+  useEffect(() => setText(o.note ?? ""), [o.id, o.note]);
+  const save = () => {
+    if ((o.note ?? "") !== text) useStore.getState().updateObject(o.id, { note: text.trim() || undefined });
+  };
+  return (
+    <Section title="Notes">
+      <textarea
+        className="input"
+        style={{ width: "100%", minHeight: 54 }}
+        placeholder="A note about this object — a client's instruction, a thread to match…"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+            save();
+            e.currentTarget.blur();
+          }
+        }}
+        aria-label="Note about this object"
+      />
+      <p className="hint" style={{ margin: "4px 0 0" }}>
+        Saved with the design and never stitched — written when you click away ({IS_MAC ? "⌘" : "Ctrl"}+Enter saves too).
+      </p>
+    </Section>
   );
 }
 

@@ -3,7 +3,8 @@ import { machineById, presetById } from "./machines";
 import { conjugate, makeClone } from "./clones";
 import { emptyDoc, useStore } from "../store";
 import type { DesignObject, ExportOptions, StitchDocument } from "../types";
-import { objectBounds, transformObject, translateMat, unionBoxes, uid } from "./geometry";
+import { objectBounds, scaleAbout, transformObject, translateMat, unionBoxes, uid } from "./geometry";
+import { fitScale } from "./fitHoop";
 import { dec, isTauri, openFile, saveFile } from "./platform";
 import { pendingThreadList, THREAD_LIST_EXT } from "./threadList";
 import { freshCopies } from "./copies";
@@ -323,6 +324,29 @@ export function centerInHoop() {
   if (!box) return;
   const m = translateMat(s.doc.hoop.width / 2 - (box.x + box.w / 2), s.doc.hoop.height / 2 - (box.y + box.h / 2));
   s.commit((d) => ({ ...d, objects: d.objects.map((o) => (ids.includes(o.id) ? transformObject(o, m) : o)) }));
+}
+
+/**
+ * Scale the selection (or the whole design) down until it fits the hoop, and
+ * centre it in the frame. A design that already fits is left alone.
+ */
+export function fitInHoop() {
+  const s = useStore.getState();
+  const ids = new Set(s.selection.length ? s.selection : s.doc.objects.map((o) => o.id));
+  const box = unionBoxes(s.doc.objects.filter((o) => ids.has(o.id)).map(objectBounds));
+  if (!box) return;
+  const hoop = s.doc.hoop;
+  const fitted = fitScale(box, hoop);
+  const size = `${hoop.width} × ${hoop.height} mm`;
+  if (fitted.scale >= 0.9999) return s.toast(`It already fits the ${size} hoop — nothing to scale`);
+  const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];
+  const scale = scaleAbout(fitted.scale, fitted.scale, cx, cy);
+  const centre = translateMat(hoop.width / 2 - cx, hoop.height / 2 - cy);
+  s.commit((d) => ({
+    ...d,
+    objects: d.objects.map((o) => (ids.has(o.id) ? transformObject(transformObject(o, scale), centre) : o)),
+  }));
+  s.toast(`Scaled to ${Math.round(fitted.scale * 100)} % and centred in the ${size} hoop`, "success");
 }
 
 /** Hand-off slots for dialogs opened by other parts of the UI. */

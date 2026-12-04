@@ -387,7 +387,7 @@ const LayerRow = memo(function LayerRow({
       <span
         className="lname"
         onDoubleClick={() => (o.text ? s().set({ editingText: o.text.group }) : ctl.rename(rowKey))}
-        title={o.text ? "Lettering · double-click to edit the text" : `${o.name} · double-click to rename`}
+        title={o.text ? "Lettering · double-click to edit the text" : `${o.name}${o.note ? ` — ${o.note}` : ""} · double-click to rename`}
       >
         {o.text ? (
           <>

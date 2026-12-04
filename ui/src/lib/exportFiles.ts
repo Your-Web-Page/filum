@@ -8,6 +8,8 @@ import { PICTURE_DEFAULTS, planPng, type PictureBackground } from "./planImage";
 import { saveFile } from "./platform";
 import { zip } from "./zip";
 import { projectBytes } from "./projectFile";
+import { cleanFileName } from "./machines";
+import { designSections, sectionDoc, sectionFileBase } from "./sections";
 
 /** Picture targets and thread list (not engine formats). */
 export const PNG_TARGETS = ["png_realistic", "png_simple"] as const;
@@ -71,6 +73,29 @@ export async function exportTarget(t: string, opts: ExportOptions, pics: Picture
     const ext = targetExtension(t);
     const path = await saveFile(file, bytes, [{ name: ext.toUpperCase(), extensions: [ext] }]);
     if (path) s.toast(`Exported ${file}`, "success");
+  } catch (e) {
+    s.toast(`Export failed: ${(e as Error).message}`, "error");
+  }
+}
+
+/**
+ * One machine file per top-level group in a ZIP: the hoop sections Divide for
+ * hoops makes ("design_Hoop-1-top-left.pes"), or any groups the design has.
+ */
+export async function exportSections(format: string, opts: ExportOptions, name: string) {
+  const s = useStore.getState();
+  const sections = designSections(s.doc);
+  if (sections.length < 2) return s.toast("The design has no groups to split: group its objects, or use Object ▸ Divide for hoops first", "error");
+  s.toast(`Exporting ${sections.length} files…`);
+  try {
+    const entries = [];
+    for (const section of sections) {
+      const bytes = await engine.export(sectionDoc(s.doc, section), format, opts);
+      entries.push({ name: `${sectionFileBase(name, section)}.${format}`, bytes });
+    }
+    const file = `${cleanFileName(name) || "design"}_groups.zip`;
+    const path = await saveFile(file, zip(entries), [{ name: "ZIP archive", extensions: ["zip"] }]);
+    if (path) s.toast(`Exported ${file} · ${entries.length} files`, "success");
   } catch (e) {
     s.toast(`Export failed: ${(e as Error).message}`, "error");
   }

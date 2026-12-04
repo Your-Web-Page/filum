@@ -15,6 +15,10 @@
 import {
   AlignCenterHorizontal,
   ArrowDownUp,
+  BookOpen,
+  FileArchive,
+  History as HistoryIcon,
+  Scaling,
   Clipboard,
   SquareSplitHorizontal,
   ArrowRightLeft,
@@ -83,6 +87,7 @@ import {
   centerInHoop,
   cloneSelection,
   exportDesign,
+  fitInHoop,
   importFile,
   newDocument,
   openDigitizer,
@@ -302,6 +307,14 @@ export function buildMenus(): Record<string, MenuItem[]> {
         hint: "Export stitch files for your machine (PES, DST, JEF, EXP, VP3…), images or a ZIP bundle",
       },
       {
+        label: "Export each group as ZIP…",
+        icon: FileArchive,
+        run: () => s.setDialog("groupexport"),
+        disabled: !s.doc.objects.length,
+        hint: "One stitch file per group — each hoop section of a divided design becomes its own file in a ZIP",
+        disabledHint: "Draw or open a design first",
+      },
+      {
         label: "Export Ink/Stitch SVG",
         icon: FileCode,
         run: () => exportDesign("svg"),
@@ -325,6 +338,12 @@ export function buildMenus(): Record<string, MenuItem[]> {
         disabled: !s.future.length,
         hint: "Reapply the last undone change",
         disabledHint: "Nothing to redo",
+      },
+      {
+        label: "History…",
+        icon: HistoryIcon,
+        run: () => s.setDialog("history"),
+        hint: "Every change since the design opened, with what each one did — click a step to go back to it",
       },
       "-",
       {
@@ -514,6 +533,14 @@ export function buildMenus(): Record<string, MenuItem[]> {
         ],
       },
       { label: "Centre in hoop", icon: Hoop, run: centerInHoop, hint: "Centre the selected objects (or the whole design if nothing is selected) in the hoop" },
+      {
+        label: "Scale to fit hoop",
+        icon: Scaling,
+        run: fitInHoop,
+        disabled: !s.doc.objects.some((o) => o.visible),
+        hint: "Shrink the selection (or the whole design) until it fits the hoop, and centre it — it never makes a design bigger",
+        disabledHint: "Draw or open a design first",
+      },
       {
         label: "Divide for hoops…",
         icon: Grid2x2Check,
@@ -1219,6 +1246,12 @@ export function buildMenus(): Record<string, MenuItem[]> {
       tool("builder", "Shape builder", "B", "Drag across overlapping shapes to merge regions, or hold Alt to delete"),
     ],
     Help: [
+      {
+        label: "Docs",
+        icon: BookOpen,
+        run: () => s.setDialog("docs"),
+        hint: "Read the guide that ships with Filum: getting started, every tool, stitch types, lettering, export and more",
+      },
       { label: "Command palette…", kbd: `${mod}K`, run: () => s.setDialog("palette"), hint: "Search and run any menu command by typing a few letters" },
       { label: "Keyboard shortcuts", kbd: "?", run: () => s.setDialog("shortcuts"), hint: "View all keyboard and mouse shortcuts on one page" },
       {

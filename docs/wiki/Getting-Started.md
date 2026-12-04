@@ -35,7 +35,9 @@ Try this:
 
 ![The Selection panel with the stitch types of a fill](images/stitch-settings.webp)
 
-Made a mess? <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it, and **File ▸ Load sample design** brings the badge back.
+Made a mess? <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes it, **Edit ▸ History…** lists every step so you can go back to any of them, and **File ▸ Load sample design** brings the badge back.
+
+This guide is built into the app: **Help ▸ Docs** opens it with a search box that reads every page.
 
 ## 3. Start your own design
 

@@ -66,6 +66,9 @@ export type DialogName =
   | "threadlist"
   | "rebuild"
   | "files"
+  | "history"
+  | "docs"
+  | "groupexport"
   | null;
 
 export interface SplitDraft {
@@ -239,6 +242,8 @@ export interface State {
   commit: (fn: (d: StitchDocument) => StitchDocument) => void;
   undo: () => void;
   redo: () => void;
+  /** Show the design as it was `to` versions into the kept history (0: the oldest). */
+  jumpHistory: (to: number) => void;
   select: (ids: string[]) => void;
   setTool: (t: Tool) => void;
   setViewMode: (m: ViewMode) => void;
@@ -644,6 +649,26 @@ export const useStore = create<State>((set, get) => ({
       past: [...s.past, s.doc],
       future: s.future.slice(1),
       selection: s.selection.filter((id) => next.objects.some((o) => o.id === id)),
+      nodeSel: [],
+      gradNodes: [],
+      saved: false,
+    });
+  },
+  jumpHistory: (to) => {
+    const s = get();
+    // the kept versions, oldest first, with the one on screen last
+    const all = [...s.past, s.doc];
+    const at = Math.max(0, Math.min(all.length - 1, Math.round(to)));
+    if (at === all.length - 1) return;
+    const doc = all[at];
+    pendingCheckpoint = null;
+    set({
+      doc,
+      past: all.slice(0, at),
+      // the versions after this one can be redone, in order
+      future: [...all.slice(at + 1), ...s.future],
+      selection: s.selection.filter((id) => doc.objects.some((o) => o.id === id)),
+      // point indices may name other points now
       nodeSel: [],
       gradNodes: [],
       saved: false,

@@ -24,6 +24,9 @@ import { ThreadManager } from "./ThreadManager";
 import { ShapeEffectsDialog } from "./ShapeEffects";
 import { FilesDialog } from "./FilesDialog";
 import { AiOptimizeDialog } from "./AiOptimizeDialog";
+import { HistoryDialog } from "./HistoryDialog";
+import { DocsDialog } from "./DocsDialog";
+import { GroupExportDialog } from "./GroupExportDialog";
 
 const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
 const fmtKeys = (s: string) =>
@@ -277,6 +280,12 @@ export function Dialogs() {
       return <RebuildShapesDialog onClose={close} />;
     case "files":
       return <FilesDialog />;
+    case "history":
+      return <HistoryDialog onClose={close} />;
+    case "docs":
+      return <DocsDialog onClose={close} />;
+    case "groupexport":
+      return <GroupExportDialog onClose={close} />;
     case "shortcuts":
       return <ShortcutsDialog onClose={close} />;
     case "about":

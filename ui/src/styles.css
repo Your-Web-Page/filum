@@ -15,6 +15,8 @@
 @import "./styles/stitch-out-player.css";
 @import "./styles/side-panels.css";
 @import "./styles/dialogs.css";
+@import "./styles/docs.css";
+@import "./styles/history.css";
 @import "./styles/toasts.css";
 @import "./styles/digitize-dialog.css";
 @import "./styles/lettering.css";
