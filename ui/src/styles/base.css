@@ -56,7 +56,8 @@ input[type="range"]:focus-visible {
 
 .app {
   display: grid;
-  grid-template-rows: 32px 38px 32px minmax(0, 1fr) auto;
+  /* menu, title bar, design tabs, context bar (its own height), workspace (the rest) */
+  grid-template-rows: 32px 38px 32px auto minmax(0, 1fr);
   height: 100%;
   background: var(--bg);
 }
