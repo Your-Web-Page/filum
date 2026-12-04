@@ -2,7 +2,7 @@
 .hm-groups {
   display: grid;
   gap: var(--sp-2);
-  max-height: 44vh;
+  max-height: 40vh;
   overflow: auto;
   padding: var(--sp-0-5);
 }
@@ -31,22 +31,58 @@
 .hm-item {
   display: flex;
   align-items: center;
-  gap: var(--sp-1-5);
-  padding: var(--sp-1) var(--sp-1-5);
+  gap: var(--sp-0-5);
+  padding: var(--sp-0-5);
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: var(--r-md);
   font-size: var(--fs-xs);
 }
-.hm-item .hm-size {
-  color: var(--faint);
-}
 .hm-item.editing {
   border-color: var(--accent);
   background: var(--accent-soft);
 }
-.hm-shape {
-  height: var(--control-lg);
+.hm-item .hm-size {
+  color: var(--faint);
+}
+/* the name and size of a hoop: the whole label changes it */
+.hm-edit {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1-5);
+  padding: var(--sp-1) var(--sp-1-5);
+  font: inherit;
+  font-size: var(--fs-xs);
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+}
+.hm-edit:hover {
+  background: var(--bg-3);
+}
+.hm-form {
+  display: grid;
+  gap: var(--sp-2);
+  margin-top: var(--sp-2-5);
+  padding-top: var(--sp-2-5);
+  border-top: 1px solid var(--border);
+}
+.hm-form h4 {
+  margin: 0;
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+}
+.hm-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-2);
+}
+.hm-actions {
+  display: flex;
+  gap: var(--sp-2);
 }
 .hm-add {
   display: flex;
@@ -77,4 +113,7 @@
   background: var(--bg-2);
   border: 1px solid var(--border);
   border-radius: var(--r-sm);
+}
+.hm-shape {
+  height: var(--control-lg);
 }

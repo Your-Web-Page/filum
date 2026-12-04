@@ -17,12 +17,27 @@ const labelOf = (name: string, brand: string) => (brand && name.startsWith(`${br
 /** The name a hoop gets when you don't give it one. */
 const autoLabel = (w: number, h: number) => `${w} × ${h} mm`;
 
-/** The three shapes the picker offers, as buttons. */
+/** The three shapes a hoop is made in, as buttons. */
 const SHAPES: [FieldShape, string, string][] = [
   ["square", "Square", "Square corners — the stitches reach the full width × height"],
-  ["rounded", "Rounded", "Rounded square — the corners of the field curve in"],
+  ["rounded", "Rounded square", "Rounded square — the corners of the field curve in"],
   ["oval", "Oval", "Oval — the stitches stay inside an ellipse (a circle when the sides are equal)"],
 ];
+
+/** A small drawing of the field a shape gives: a square, a rounded square or an oval. */
+function ShapeGlyph({ shape }: { shape: FieldShape }) {
+  if (shape === "oval")
+    return (
+      <svg width="13" height="9" viewBox="0 0 13 9" aria-hidden="true">
+        <ellipse cx="6.5" cy="4.5" rx="5.5" ry="3.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      </svg>
+    );
+  return (
+    <svg width="13" height="9" viewBox="0 0 13 9" aria-hidden="true">
+      <rect x="1" y="1" width="11" height="7" rx={shape === "rounded" ? 2.5 : 0} fill="none" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
 
 export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
   const groups = useHoopGroups();
@@ -116,8 +131,8 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <p className="hint" style={{ padding: "0 2px 6px" }}>
-        Every hoop here is in the Hoop picker, on this computer, for every design. The bundled frames are never changed: removing one hides it here, changing
-        one keeps your version in its place, and <b>Reset to default</b> brings them back.
+        Every hoop here is in the Hoop picker, on this computer, for every design. Click a hoop to change its size, its shape or its name. The bundled frames
+        are never changed: removing one hides it here, changing one keeps your version in its place, and <b>Reset to default</b> brings them back.
       </p>
       <div className="hm-groups">
         {groups.map((g) => {
@@ -146,18 +161,18 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
               </header>
               <div className="hm-items">
                 {list.map((h) => (
-                  <span className={`hm-item ${editing === h.name ? "editing" : ""}`} key={h.name}>
-                    <span>{labelOf(h.name, h.brand)}</span>
-                    <span className="hm-size">
-                      {h.width} × {h.height} mm · {fieldShapeLabel(h)}
-                    </span>
+                  <div className={`hm-item ${editing === h.name ? "editing" : ""}`} key={h.name}>
                     <button
-                      className="icon-btn"
-                      title={`Edit ${h.name} — its size, its shape or its name`}
-                      aria-label={`Edit ${h.name}`}
+                      className="hm-edit"
                       onClick={() => edit(h)}
+                      title={`Change ${h.name} — its size, its shape or its name`}
+                      aria-label={`Edit ${h.name}`}
                     >
                       <Pencil size={12} />
+                      <span>{labelOf(h.name, h.brand)}</span>
+                      <span className="hm-size">
+                        {h.width} × {h.height} mm · {fieldShapeLabel(h)}
+                      </span>
                     </button>
                     <button
                       className="icon-btn"
@@ -171,7 +186,7 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
                     >
                       <X size={12} />
                     </button>
-                  </span>
+                  </div>
                 ))}
                 {!list.length && <span className="hint">No hoops in this group — add one below.</span>}
               </div>
@@ -179,59 +194,59 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
           );
         })}
       </div>
-      {editing && (
-        <p className="hint" style={{ margin: "0 2px" }}>
-          Editing <b>{editing}</b> — change its size, its shape or its name and save.
-        </p>
-      )}
-      <div className="hm-add">
-        <label className="hm-field">
-          <span>Group</span>
-          <select className="select" value={group} onChange={(e) => setGroup(e.target.value)}>
-            {groups.map((g) => (
-              <option key={g} value={g}>
-                {g}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="hm-field grow">
-          <span>Name</span>
-          <input
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && save()}
-            placeholder={autoLabel(Math.round(width), Math.round(height))}
-            spellCheck={false}
-            aria-label="Hoop name"
-          />
-        </label>
-        <label className="hm-field">
-          <span>Width</span>
-          <Num value={width} unit="mm" step={5} min={20} max={2000} digits={0} onChange={setWidth} />
-        </label>
-        <label className="hm-field">
-          <span>Height</span>
-          <Num value={height} unit="mm" step={5} min={20} max={2000} digits={0} onChange={setHeight} />
-        </label>
+      <div className="hm-form">
+        <h4>{editing ? `Edit ${editing}` : "Add a hoop"}</h4>
+        <div className="hm-fields">
+          <label className="hm-field">
+            <span>Group</span>
+            <select className="select" value={group} onChange={(e) => setGroup(e.target.value)}>
+              {groups.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="hm-field grow">
+            <span>Name</span>
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && save()}
+              placeholder={autoLabel(Math.round(width), Math.round(height))}
+              spellCheck={false}
+              aria-label="Hoop name"
+            />
+          </label>
+          <label className="hm-field">
+            <span>Width</span>
+            <Num value={width} unit="mm" step={5} min={20} max={2000} digits={0} onChange={setWidth} />
+          </label>
+          <label className="hm-field">
+            <span>Height</span>
+            <Num value={height} unit="mm" step={5} min={20} max={2000} digits={0} onChange={setHeight} />
+          </label>
+        </div>
         <div className="hm-field">
-          <span>Shape</span>
+          <span>Shape of the sewing field</span>
           <div className="seg hm-shape">
             {SHAPES.map(([id, label, title]) => (
-              <button key={id} className={shape === id ? "on" : ""} onClick={() => setShape(id)} title={title}>
-                {label}
+              <button key={id} className={shape === id ? "on" : ""} onClick={() => setShape(id)} title={title} aria-pressed={shape === id}>
+                <ShapeGlyph shape={id} /> {label}
               </button>
             ))}
           </div>
         </div>
-        <button className="btn primary" onClick={save} title={editing ? `Save the changes to ${editing}` : "Add the hoop to the picker"}>
-          {editing ? <Pencil size={13} /> : <Plus size={13} />} {editing ? "Save changes" : "Add hoop"}
-        </button>
-        {editing && (
-          <button className="btn ghost" onClick={clear} title="Leave the hoop as it was">
-            Cancel
+        <div className="hm-actions">
+          <button className="btn primary" onClick={save} title={editing ? `Save the changes to ${editing}` : "Add the hoop to the picker"}>
+            {editing ? <Pencil size={13} /> : <Plus size={13} />} {editing ? "Save changes" : "Add hoop"}
           </button>
-        )}
+          {editing && (
+            <button className="btn ghost" onClick={clear} title="Leave the hoop as it was">
+              Cancel
+            </button>
+          )}
+        </div>
       </div>
       <div className="hm-add">
         <label className="hm-field grow">
