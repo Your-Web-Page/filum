@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Asks Dokploy to deploy the image the release just pushed.
+# Asks Dokploy to deploy the image the last push to main pushed (:latest).
 #
 # One secret, DOKPLOY_WEBHOOK: the webhook URL from the service's Deployments
 # tab (https://<your-dokploy>/api/deploy/<token>). Nothing else is needed, and

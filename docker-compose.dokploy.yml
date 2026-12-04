@@ -12,11 +12,11 @@
 #
 # Dokploy pulls the image: a private package needs the registry added under
 # Settings ▸ Registry (ghcr.io, your user, a token with read:packages); a public
-# one needs nothing. FILUM_TAG pins a version instead of latest.
+# one needs nothing. FILUM_TAG takes latest, main, or a sha-… from a run.
 #
-# The release workflow asks Dokploy to deploy once the image is pushed: the
-# deploy job there takes one secret, DOKPLOY_WEBHOOK, the URL from this
-# service's Deployments tab.
+# Every push to main builds the image and asks Dokploy to deploy; its deploy
+# job takes one secret, DOKPLOY_WEBHOOK, the URL from this service's
+# Deployments tab (with Auto Deploy on in this compose's General tab).
 services:
   filum:
     image: ghcr.io/your-web-page/filum:${FILUM_TAG:-latest}
