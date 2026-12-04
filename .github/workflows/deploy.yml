@@ -21,6 +21,9 @@ permissions:
   contents: read
   packages: write # push the container image to GitHub Container Registry
 
+# DOKPLOY_WEBHOOK is a repository variable, not a secret:
+# Settings ▸ Secrets and variables ▸ Actions ▸ Variables ▸ New repository variable
+
 # a newer push replaces the run still going, so main's last commit is what deploys
 concurrency:
   group: deploy-${{ github.ref }}
@@ -219,9 +222,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # one secret: the webhook URL from the service's Deployments tab; without
+      # one repository variable (Settings ▸ Secrets and variables ▸ Actions ▸
+      # Variables): the webhook URL from the service's Deployments tab; without
       # it the script says so and stops (scripts/deploy-dokploy.sh)
       - name: Ask Dokploy to deploy
         env:
-          DOKPLOY_WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK }}
+          DOKPLOY_WEBHOOK: ${{ vars.DOKPLOY_WEBHOOK }}
         run: bash scripts/deploy-dokploy.sh

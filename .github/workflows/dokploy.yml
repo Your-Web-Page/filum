@@ -5,7 +5,8 @@
 # image again, or when its answer needs to be seen; every push to main runs it on
 # its own, from the deploy workflow's deploy job.
 #
-# One secret: DOKPLOY_WEBHOOK, the webhook URL from the service's Deployments tab.
+# One repository variable, DOKPLOY_WEBHOOK: the webhook URL from the service's
+# Deployments tab (Settings ▸ Secrets and variables ▸ Actions ▸ Variables).
 name: Dokploy
 
 on:
@@ -28,5 +29,5 @@ jobs:
 
       - name: Ask Dokploy to deploy
         env:
-          DOKPLOY_WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK }}
+          DOKPLOY_WEBHOOK: ${{ vars.DOKPLOY_WEBHOOK }}
         run: bash scripts/deploy-dokploy.sh

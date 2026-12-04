@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Asks Dokploy to deploy the image the last push to main pushed (:latest).
 #
-# One secret, DOKPLOY_WEBHOOK: the webhook URL from the service's Deployments
-# tab (https://<your-dokploy>/api/deploy/<token>). Nothing else is needed, and
-# without it this says so and stops.
+# One repository variable, DOKPLOY_WEBHOOK: the webhook URL from the service's
+# Deployments tab (https://<your-dokploy>/api/deploy/<token>). Nothing else is
+# needed, and without it this says so and stops.
 #
 # The webhook takes the push it would have received from the branch it watches,
 # so that branch has to be the one below: main, as this repository's is.
 set -euo pipefail
 
 if [ -z "${DOKPLOY_WEBHOOK:-}" ]; then
-  echo "::notice::Set the DOKPLOY_WEBHOOK secret to your Dokploy service's webhook URL (its Deployments tab). Nothing was deployed."
+  echo "::notice::Set the DOKPLOY_WEBHOOK repository variable to your Dokploy service's webhook URL (its Deployments tab). Nothing was deployed."
   exit 0
 fi
 

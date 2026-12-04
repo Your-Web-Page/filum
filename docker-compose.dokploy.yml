@@ -15,8 +15,8 @@
 # one needs nothing. FILUM_TAG takes latest, main, or a sha-… from a run.
 #
 # Every push to main builds the image and asks Dokploy to deploy; its deploy
-# job takes one secret, DOKPLOY_WEBHOOK, the URL from this service's
-# Deployments tab (with Auto Deploy on in this compose's General tab).
+# job takes one repository variable, DOKPLOY_WEBHOOK, the URL from this
+# service's Deployments tab (with Auto Deploy on in this compose's General tab).
 services:
   filum:
     image: ghcr.io/your-web-page/filum:${FILUM_TAG:-latest}
