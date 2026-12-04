@@ -29,7 +29,10 @@ function bounds(pts: [number, number][]) {
   return { x0, y0, x1, y1 };
 }
 
-check(SHAPE_KINDS.length === 11, "the tool offers every shape it draws");
+check(SHAPE_KINDS.length === 25, "the tool offers every shape it draws");
+
+// the shapes fitted from a sampled outline, not built from corners
+const sampled = new Set(["ellipse", "squircle", "capsule", "arch", "leaf", "shield", "heart", "teardrop", "moon", "flower"]);
 
 // a polygon or star is inscribed in the box: its corners stay on the box, its sides inside it
 const inscribed = (kind: string) => kind === "polygon" || kind === "star";
@@ -46,8 +49,7 @@ for (const { kind, name } of SHAPE_KINDS) {
     inscribed(kind) ? `${name}: covers the box it is dragged over` : `${name}: fills the box it is dragged over`,
   );
   // smooth shapes are fitted to a handful of curves, not sampled points
-  if (kind === "heart" || kind === "teardrop" || kind === "moon" || kind === "flower")
-    check(sp.nodes.length < 60, `${name}: a few curves, not ${sp.nodes.length} points`);
+  if (sampled.has(kind)) check(sp.nodes.length < 60, `${name}: a few curves, not ${sp.nodes.length} points`);
 }
 
 // the sides choose the shape: polygon corners, star points, gear teeth and flower petals
@@ -57,6 +59,14 @@ check(shapeToolPath("gear", box, { ...opts(0), sides: 8 }).nodes.length === 32, 
 check(shapeToolPath("cross", box, opts(0)).nodes.length === 12, "cross: 12 corners");
 check(shapeToolPath("arrow", box, opts(0)).nodes.length === 7, "arrow: 7 corners");
 check(shapeToolPath("lightning", box, opts(0)).nodes.length === 6, "lightning: 6 corners");
+check(shapeToolPath("triangle", box, opts(0)).nodes.length === 3, "triangle: 3 corners");
+check(shapeToolPath("diamond", box, opts(0)).nodes.length === 4, "diamond: 4 corners");
+check(shapeToolPath("parallelogram", box, opts(0)).nodes.length === 4, "parallelogram: 4 corners");
+check(shapeToolPath("trapezoid", box, opts(0)).nodes.length === 4, "trapezoid: 4 corners");
+check(shapeToolPath("tag", box, opts(0)).nodes.length === 5, "tag: 5 corners");
+check(shapeToolPath("chevron", box, opts(0)).nodes.length === 6, "chevron: 6 corners");
+check(shapeToolPath("plaque", box, opts(0)).nodes.length === 8, "plaque: 8 corners");
+check(shapeToolPath("banner", box, opts(0)).nodes.length === 10, "banner: 10 corners");
 
 // rounded corners: curves at the corners (0 mm leaves them sharp)
 const sharp = shapeToolPath("cross", box, opts(0));

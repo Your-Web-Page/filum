@@ -519,21 +519,61 @@ export const turnDeg = (sp: SubPath, k: number) => (cornerAngles(sp)[k] * 180) /
 // ---------------------------------------------------------------------------
 // Shape tool (rectangle / polygon / star, optionally with rounded corners)
 
-export type ShapeKind = "rect" | "polygon" | "star" | "heart" | "cross" | "arrow" | "lightning" | "teardrop" | "moon" | "gear" | "flower";
+export type ShapeKind =
+  | "rect"
+  | "ellipse"
+  | "triangle"
+  | "diamond"
+  | "parallelogram"
+  | "trapezoid"
+  | "capsule"
+  | "arch"
+  | "squircle"
+  | "polygon"
+  | "star"
+  | "heart"
+  | "cross"
+  | "arrow"
+  | "chevron"
+  | "lightning"
+  | "teardrop"
+  | "moon"
+  | "gear"
+  | "flower"
+  | "leaf"
+  | "shield"
+  | "tag"
+  | "plaque"
+  | "banner";
 
-/** Every shape the Shape tool draws, in the order the context bar lists them. */
+/** Every shape the Shape tool draws, in the order the picker lists them. */
 export const SHAPE_KINDS: { kind: ShapeKind; name: string }[] = [
+  // the plain outlines, then the symbols
   { kind: "rect", name: "Rectangle" },
+  { kind: "ellipse", name: "Ellipse" },
+  { kind: "triangle", name: "Triangle" },
+  { kind: "diamond", name: "Diamond" },
+  { kind: "parallelogram", name: "Parallelogram" },
+  { kind: "trapezoid", name: "Trapezoid" },
+  { kind: "capsule", name: "Capsule" },
+  { kind: "arch", name: "Arch" },
+  { kind: "squircle", name: "Squircle" },
   { kind: "polygon", name: "Polygon" },
   { kind: "star", name: "Star" },
   { kind: "heart", name: "Heart" },
   { kind: "cross", name: "Cross" },
   { kind: "arrow", name: "Arrow" },
+  { kind: "chevron", name: "Chevron" },
   { kind: "lightning", name: "Lightning" },
   { kind: "teardrop", name: "Teardrop" },
   { kind: "moon", name: "Crescent moon" },
   { kind: "gear", name: "Gear" },
   { kind: "flower", name: "Flower" },
+  { kind: "leaf", name: "Leaf" },
+  { kind: "shield", name: "Shield" },
+  { kind: "tag", name: "Tag" },
+  { kind: "plaque", name: "Plaque" },
+  { kind: "banner", name: "Banner" },
 ];
 
 /** What the shape made is called: "Rectangle", "6-gon", "5-point star", "Heart", … */
@@ -575,6 +615,78 @@ function fillUnit(pts: Vec2[]): Vec2[] {
 /** A shape whose corners stay sharp: its points (0…1 across the box), or none. */
 function cornerShape(kind: ShapeKind, sides: number): Vec2[] {
   switch (kind) {
+    case "triangle":
+      return fillUnit([
+        [0.5, 0],
+        [1, 1],
+        [0, 1],
+      ]);
+    case "diamond":
+      return fillUnit([
+        [0.5, 0],
+        [1, 0.5],
+        [0.5, 1],
+        [0, 0.5],
+      ]);
+    case "parallelogram":
+      return fillUnit([
+        [0.28, 0],
+        [1, 0],
+        [0.72, 1],
+        [0, 1],
+      ]);
+    case "trapezoid":
+      return fillUnit([
+        [0.2, 0],
+        [0.8, 0],
+        [1, 1],
+        [0, 1],
+      ]);
+    case "tag":
+      // a label: a rectangle ending in a point
+      return fillUnit([
+        [0, 0],
+        [0.7, 0],
+        [1, 0.5],
+        [0.7, 1],
+        [0, 1],
+      ]);
+    case "plaque":
+      // a label with its corners cut off
+      return fillUnit([
+        [0.14, 0],
+        [0.86, 0],
+        [1, 0.14],
+        [1, 0.86],
+        [0.86, 1],
+        [0.14, 1],
+        [0, 0.86],
+        [0, 0.14],
+      ]);
+    case "banner":
+      // a band with a fork at each end
+      return fillUnit([
+        [0, 0],
+        [1, 0],
+        [1, 0.32],
+        [0.84, 0.5],
+        [1, 0.68],
+        [1, 1],
+        [0, 1],
+        [0, 0.68],
+        [0.16, 0.5],
+        [0, 0.32],
+      ]);
+    case "chevron":
+      // a thick V, the arrow band of a rank badge
+      return fillUnit([
+        [0, 0.42],
+        [0.5, 0],
+        [1, 0.42],
+        [1, 1],
+        [0.5, 0.58],
+        [0, 1],
+      ]);
     case "cross": {
       const a = 0.36;
       const lo = (1 - a) / 2;
@@ -640,6 +752,54 @@ function cornerShape(kind: ShapeKind, sides: number): Vec2[] {
 /** A shape with smooth sides: sampled points (0…1 across the box), or none. */
 function smoothShape(kind: ShapeKind, sides: number): Vec2[] {
   switch (kind) {
+    case "ellipse": {
+      const pts: Vec2[] = [];
+      for (let i = 0; i < 120; i++) {
+        const t = (i / 120) * Math.PI * 2;
+        pts.push([0.5 + 0.5 * Math.cos(t), 0.5 + 0.5 * Math.sin(t)]);
+      }
+      return fillUnit(pts);
+    }
+    case "squircle": {
+      // a superellipse: a square with its corners taken off, no corner left
+      const pts: Vec2[] = [];
+      for (let i = 0; i < 120; i++) {
+        const t = (i / 120) * Math.PI * 2;
+        const c = Math.cos(t);
+        const s = Math.sin(t);
+        pts.push([0.5 + 0.5 * Math.sign(c) * Math.sqrt(Math.abs(c)), 0.5 + 0.5 * Math.sign(s) * Math.sqrt(Math.abs(s))]);
+      }
+      return fillUnit(pts);
+    }
+    case "capsule": {
+      // a pill: straight sides between two round ends
+      const pts = [...arcPoints(1.5, 0.5, 0.5, 0.5, -Math.PI / 2, Math.PI / 2, 40), ...arcPoints(0.5, 0.5, 0.5, 0.5, Math.PI / 2, (Math.PI * 3) / 2, 40)];
+      return fillUnit(pts);
+    }
+    case "arch": {
+      // a doorway: a semicircle on straight sides
+      return fillUnit([...arcPoints(0.5, 0.5, 0.5, 0.5, Math.PI, Math.PI * 2, 40), [1, 1], [0, 1]]);
+    }
+    case "leaf": {
+      // two arcs meeting at a tip at the top and at the bottom
+      const pts: Vec2[] = [];
+      const n = 60;
+      for (let i = 0; i <= n; i++) pts.push([0.5 + 0.5 * Math.sin((Math.PI * i) / n), i / n]);
+      for (let i = n - 1; i > 0; i--) pts.push([0.5 - 0.5 * Math.sin((Math.PI * i) / n), i / n]);
+      return fillUnit(pts);
+    }
+    case "shield": {
+      // straight shoulders, then the sides curve in to a point
+      const pts: Vec2[] = [];
+      const n = 60;
+      const side = (v: number) => {
+        const k = Math.max(0, (v - 0.45) / 0.55);
+        return 0.5 * k * k;
+      };
+      for (let i = 0; i <= n; i++) pts.push([1 - side(i / n), i / n]);
+      for (let i = n - 1; i > 0; i--) pts.push([side(i / n), i / n]);
+      return fillUnit(pts);
+    }
     case "heart": {
       const pts: Vec2[] = [];
       for (let i = 0; i < 180; i++) {
