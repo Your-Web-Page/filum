@@ -214,6 +214,55 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  deploy:
+    name: Deploy on Dokploy
+    # Dokploy pulls the image the container job just pushed, so this waits for it
+    # and for nothing else; the release publishes beside it.
+    needs: [docker]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Nothing needs to be set: without these secrets this says so and stops.
+      - name: Ask Dokploy to deploy
+        env:
+          # the deploy webhook of the service's Deployments tab needs nothing else
+          DOKPLOY_WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK }}
+          # or the panel and an API key (Profile ▸ API/CLI), with the service's id
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          DOKPLOY_APPLICATION_ID: ${{ secrets.DOKPLOY_APPLICATION_ID }}
+        run: |
+          set -euo pipefail
+          if [ -n "${DOKPLOY_WEBHOOK:-}" ]; then
+            curl -fsS -X POST "${DOKPLOY_WEBHOOK}" > /dev/null
+            echo "Dokploy is deploying (its webhook)"
+            exit 0
+          fi
+          if [ -z "${DOKPLOY_URL:-}" ] || [ -z "${DOKPLOY_API_KEY:-}" ]; then
+            echo "::notice::No Dokploy secrets: set DOKPLOY_WEBHOOK, or DOKPLOY_URL with DOKPLOY_API_KEY and DOKPLOY_COMPOSE_ID (or DOKPLOY_APPLICATION_ID). Nothing was deployed."
+            exit 0
+          fi
+          # the compose service, or an application on the pushed image
+          if [ -n "${DOKPLOY_COMPOSE_ID:-}" ]; then
+            endpoint=compose.deploy
+            body="{\"composeId\":\"${DOKPLOY_COMPOSE_ID}\"}"
+          elif [ -n "${DOKPLOY_APPLICATION_ID:-}" ]; then
+            endpoint=application.deploy
+            body="{\"applicationId\":\"${DOKPLOY_APPLICATION_ID}\"}"
+          else
+            echo "::notice::DOKPLOY_URL and DOKPLOY_API_KEY need DOKPLOY_COMPOSE_ID or DOKPLOY_APPLICATION_ID. Nothing was deployed."
+            exit 0
+          fi
+          echo "Dokploy: ${endpoint}"
+          curl -fsS -X POST "${DOKPLOY_URL%/}/api/${endpoint}" \
+            -H "x-api-key: ${DOKPLOY_API_KEY}" \
+            -H "Content-Type: application/json" \
+            -d "${body}"
+          echo
+          echo "Dokploy is deploying (${endpoint})"
+
   publish:
     name: Publish the release
     needs: [web, msi, nsis]

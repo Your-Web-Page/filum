@@ -9,6 +9,10 @@
 # holds your preferences, tool options and panel layout. Copy that folder to back
 # up Filum, or drop a design into designs/ and open it from the editor. Nothing
 # else in the container outlives a rebuild, so keep this folder.
+#
+# On Dokploy, deploy docker-compose.dokploy.yml instead: it joins dokploy-network
+# so Traefik routes a domain to it, and publishes no port on the server.
+# `docker compose` itself reads this file, the way it does any docker-compose.yml.
 services:
   filum:
     image: ghcr.io/your-web-page/filum:latest

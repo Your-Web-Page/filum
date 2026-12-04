@@ -4,7 +4,7 @@
 //
 //   PORT      the port it listens on (80 in the image)
 //   HOST      the address it listens on (all of them in the image)
-//   DATA_DIR  designs/ and settings.json (see compose.yml; /data in the image)
+//   DATA_DIR  designs/ and settings.json (see docker-compose.yml; /data in the image)
 //
 // The editor saves through it when the page is served by it (ui/src/lib/platform),
 // and keeps its settings there too (ui/src/lib/serverSettings).

@@ -1,0 +1,56 @@
+# Filum on Dokploy: the editor and the folder that keeps your designs and
+# settings, with Dokploy's Traefik in front of it.
+#
+#   1. Project ▸ Create Service ▸ Compose, Compose Type: Docker Compose
+#   2. Provider: GitHub (this repository), branch: main
+#   3. Compose Path: ./docker-compose.dokploy.yml
+#   4. Environment: FILUM_DATA=/srv/filum (a folder on the server that keeps
+#      your designs; left out, ./data beside this file, which Dokploy keeps too)
+#   5. Deployments ▸ Deploy, then Domains ▸ Add Domain (container port 80)
+#
+# Dokploy pulls the image: a private package needs the registry added under
+# Settings ▸ Registry (ghcr.io, your user, a token with read:packages); a public
+# one needs nothing. FILUM_TAG pins a version instead of latest.
+#
+# The release workflow asks Dokploy to deploy once the image is pushed: see the
+# deploy job there and the DOKPLOY_* secrets it takes.
+services:
+  filum:
+    image: ghcr.io/your-web-page/filum:${FILUM_TAG:-latest}
+    restart: unless-stopped
+    # Traefik reaches the editor over dokploy-network, so nothing is published on
+    # the server itself: 80 and 443 there belong to Traefik
+    expose:
+      - "80"
+    environment:
+      PORT: 80
+      DATA_DIR: /data
+    volumes:
+      # your designs and settings, on the server (not in the image)
+      - ${FILUM_DATA:-./data}:/data
+    networks:
+      - dokploy-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # Domains ▸ Add Domain writes these labels itself; to keep the domain in this
+    # file instead, uncomment them and give the router and service unique names:
+    # labels:
+    #   - traefik.enable=true
+    #   - traefik.http.routers.filum.rule=Host(`filum.example.com`)
+    #   - traefik.http.routers.filum.entrypoints=websecure
+    #   - traefik.http.routers.filum.tls.certResolver=letsencrypt
+    #   - traefik.http.services.filum.loadbalancer.server.port=80
+
+networks:
+  dokploy-network:
+    external: true

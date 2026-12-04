@@ -4,8 +4,9 @@
 #   docker build -t filum .
 #   docker run --rm -p 8080:80 -v "$PWD/data:/data" filum   → http://localhost:8080
 #
-# compose.yml runs it with that folder mounted; the image is published to GitHub
-# Container Registry by .github/workflows/release.yml (ghcr.io/<owner>/filum).
+# docker-compose.yml runs it with that folder mounted (Dokploy:
+# docker-compose.dokploy.yml); the image is published to GitHub Container
+# Registry by .github/workflows/release.yml (ghcr.io/<owner>/filum).
 
 # The stitch engine is compiled to WebAssembly before the editor can be built,
 # so this stage needs Rust and wasm-bindgen as well as Node.
@@ -47,7 +48,7 @@ ENV NODE_ENV=production \
     PORT=80 \
     DATA_DIR=/data
 
-# mount a volume or a folder here (compose.yml does): everything in it outlives
+# mount a volume or a folder here (docker-compose.yml does): everything in it outlives
 # this image, and nothing else does
 VOLUME ["/data"]
 EXPOSE 80
