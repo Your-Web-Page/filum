@@ -877,6 +877,8 @@ export class Renderer {
       r.doc.hoop.width,
       r.doc.hoop.height,
       r.doc.hoop.shape,
+      // the corner radius is the shape: Square, Rounded and Oval only change it
+      hoopRadius(r.doc.hoop),
       r.theme,
       r.showGrid,
       r.gridStep,
