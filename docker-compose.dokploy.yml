@@ -1,5 +1,5 @@
-# Filum on Dokploy: the editor and the folder that keeps your designs and
-# settings, with Dokploy's Traefik in front of it.
+# Filum on Dokploy: the proxy that asks for a name and a password, the editor
+# behind it, and the folder that keeps your designs and settings.
 #
 #   1. Project ▸ Create Service ▸ Compose, Compose Type: Docker Compose
 #   2. Provider: GitHub (this repository), branch: main
@@ -8,30 +8,69 @@
 #      your designs; left out, ./data beside this file, which Dokploy keeps too),
 #      and FILUM_AUTH_USER with FILUM_AUTH_PASSWORD to put a name and password
 #      in front of the editor (leave both out and it is open to everyone)
-#   5. Deployments ▸ Deploy, then Domains ▸ Add Domain (container port 80)
+#   5. Deployments ▸ Deploy, then Domains ▸ Add Domain: a domain added before
+#      stays on the filum service, which is the proxy now
 #
 # Dokploy pulls the image: a private package needs the registry added under
 # Settings ▸ Registry (ghcr.io, your user, a token with read:packages); a public
 # one needs nothing. FILUM_TAG takes latest, main, or a sha-… from a run.
-#
-# Every push to main builds the image and asks Dokploy to deploy; its deploy
-# job takes one repository variable, DOKPLOY_WEBHOOK, the URL from this
-# service's Deployments tab (with Auto Deploy on in this compose's General tab).
+# General ▸ Auto Deploy has to be on: every push to main builds the image and
+# asks Dokploy to deploy it (the deploy job reads the DOKPLOY_WEBHOOK variable).
 services:
   filum:
+    # the proxy in front: Traefik routes the domain here, and here it asks for
+    # the name and password before passing the request on to filum-editor
     image: ghcr.io/your-web-page/filum:${FILUM_TAG:-latest}
     restart: unless-stopped
-    # Traefik reaches the editor over dokploy-network, so nothing is published on
-    # the server itself: 80 and 443 there belong to Traefik
+    # the same image, with the proxy in it (server/proxy.mjs) instead of the editor
+    command: ["node", "server/proxy.mjs"]
+    depends_on:
+      filum-editor:
+        condition: service_healthy
+    # Traefik reaches the editor over dokploy-network, so nothing is published
+    # on the server itself: 80 and 443 there belong to Traefik
+    expose:
+      - "80"
+    environment:
+      PORT: 80
+      UPSTREAM: http://filum-editor:80
+      # a name and a password to open the editor at all: set both in Environment
+      # (FILUM_AUTH_USER, FILUM_AUTH_PASSWORD); neither, it is open to everyone
+      FILUM_AUTH_USER: ${FILUM_AUTH_USER:-}
+      FILUM_AUTH_PASSWORD: ${FILUM_AUTH_PASSWORD:-}
+    networks:
+      - dokploy-network
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # Domains ▸ Add Domain writes these labels on filum itself; to keep the
+    # domain in this file instead, uncomment them (the router and the service
+    # take unique names, and the port is the proxy's):
+    # labels:
+    #   - traefik.enable=true
+    #   - traefik.http.routers.filum.rule=Host(`filum.example.com`)
+    #   - traefik.http.routers.filum.entrypoints=websecure
+    #   - traefik.http.routers.filum.tls.certResolver=letsencrypt
+    #   - traefik.http.services.filum.loadbalancer.server.port=80
+
+  filum-editor:
+    # the editor and the folder behind the proxy; it asks for nothing itself
+    image: ghcr.io/your-web-page/filum:${FILUM_TAG:-latest}
+    restart: unless-stopped
     expose:
       - "80"
     environment:
       PORT: 80
       DATA_DIR: /data
-      # a name and a password to open the editor at all: set both in Environment
-      # (FILUM_AUTH_USER, FILUM_AUTH_PASSWORD); neither, it is open to everyone
-      FILUM_AUTH_USER: ${FILUM_AUTH_USER:-}
-      FILUM_AUTH_PASSWORD: ${FILUM_AUTH_PASSWORD:-}
     volumes:
       # your designs and settings, on the server (not in the image)
       - ${FILUM_DATA:-./data}:/data
@@ -49,14 +88,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-    # Domains ▸ Add Domain writes these labels itself; to keep the domain in this
-    # file instead, uncomment them and give the router and service unique names:
-    # labels:
-    #   - traefik.enable=true
-    #   - traefik.http.routers.filum.rule=Host(`filum.example.com`)
-    #   - traefik.http.routers.filum.entrypoints=websecure
-    #   - traefik.http.routers.filum.tls.certResolver=letsencrypt
-    #   - traefik.http.services.filum.loadbalancer.server.port=80
 
 networks:
   dokploy-network:
