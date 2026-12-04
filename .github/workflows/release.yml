@@ -223,25 +223,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      # One secret: the webhook URL from the service's Deployments tab, like
-      # https://<your-dokploy>/api/deploy/<token>. Without it this says so and stops.
+      # One secret: the webhook URL from the service's Deployments tab. The
+      # script says what Dokploy answered; Actions ▸ Dokploy runs it on its own.
+      - uses: actions/checkout@v4
+
       - name: Ask Dokploy to deploy
         env:
           DOKPLOY_WEBHOOK: ${{ secrets.DOKPLOY_WEBHOOK }}
-        run: |
-          set -euo pipefail
-          if [ -z "${DOKPLOY_WEBHOOK:-}" ]; then
-            echo "::notice::Set the DOKPLOY_WEBHOOK secret to your Dokploy service's webhook URL (its Deployments tab). Nothing was deployed."
-            exit 0
-          fi
-          # the webhook is the push it would have received from the branch it
-          # watches, so that branch is the one to set in Dokploy: main here
-          curl -fsS -X POST "${DOKPLOY_WEBHOOK}" \
-            -H "Content-Type: application/json" \
-            -H "X-GitHub-Event: push" \
-            -d '{"ref":"refs/heads/main"}'
-          echo
-          echo "Dokploy is deploying"
+        run: bash scripts/deploy-dokploy.sh
 
   publish:
     name: Publish the release
