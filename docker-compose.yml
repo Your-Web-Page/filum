@@ -2,7 +2,7 @@
 # the image leaves every design and setting as it is.
 #
 #   docker compose up -d        → http://localhost:8080
-#   docker compose logs -f      the servers' log
+#   docker compose logs -f      the containers' log
 #   docker compose pull         a newer image (then `up -d` again)
 #
 # ./data is yours: designs/ holds what File ▸ Save and File ▸ Open use, settings.json
@@ -14,18 +14,14 @@
 # so Traefik routes a domain to it, and publishes no port on the server.
 # `docker compose` itself reads this file, the way it does any docker-compose.yml.
 #
-# Two containers: filum is the proxy in front, and it asks for a name and a
-# password when FILUM_AUTH_USER and FILUM_AUTH_PASSWORD are set (both or
-# neither); filum-editor behind it is the editor and the folder, and it takes no
-# password itself. The desktop app runs it as it is.
+# Two containers, one small: filum is nginx (deploy/nginx.conf) in front, and it
+# asks for a name and a password when FILUM_AUTH_USER and FILUM_AUTH_PASSWORD
+# are set (both or neither); filum-editor behind it is the editor and the folder,
+# and it takes no password itself. The desktop app runs it as it is.
 services:
   filum:
-    image: ghcr.io/your-web-page/filum:latest
-    # to build the image here from the source instead of pulling it, uncomment:
-    # build: .
+    image: nginx:1.27-alpine
     restart: unless-stopped
-    # the same image, with the proxy in it (server/proxy.mjs) instead of the editor
-    command: ["node", "server/proxy.mjs"]
     depends_on:
       filum-editor:
         condition: service_healthy
@@ -34,19 +30,16 @@ services:
       # colon to put it somewhere else on this computer
       - "8080:80"
     environment:
-      PORT: 80
-      UPSTREAM: http://filum-editor:80
       # a name and a password to open the editor at all (both or neither)
       FILUM_AUTH_USER: ${FILUM_AUTH_USER:-}
       FILUM_AUTH_PASSWORD: ${FILUM_AUTH_PASSWORD:-}
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/entrypoint.sh:/filum/entrypoint.sh:ro
+    # the script writes the password lines, then nginx's own entrypoint starts it
+    command: ["sh", "/filum/entrypoint.sh"]
     healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
-        ]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -54,6 +47,8 @@ services:
 
   filum-editor:
     image: ghcr.io/your-web-page/filum:latest
+    # to build the image here from the source instead of pulling it, uncomment:
+    # build: .
     restart: unless-stopped
     expose:
       # only the proxy in front reaches it, so nothing is published for it here

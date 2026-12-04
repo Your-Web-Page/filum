@@ -8,8 +8,8 @@
 //
 // The editor saves through it when the page is served by it (ui/src/lib/platform),
 // and keeps its settings there too (ui/src/lib/serverSettings). It asks for no
-// name or password itself: the container puts server/proxy.mjs in front of it
-// (docker-compose.yml), and the desktop app runs it as it is.
+// name or password itself: the container puts nginx in front of it
+// (deploy/nginx.conf, docker-compose.yml), and the desktop app runs it as it is.
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";

@@ -1,5 +1,5 @@
-# Filum on Dokploy: the proxy that asks for a name and a password, the editor
-# behind it, and the folder that keeps your designs and settings.
+# Filum on Dokploy: nginx in front that asks for a name and a password, the
+# editor behind it, and the folder that keeps your designs and settings.
 #
 #   1. Project ▸ Create Service ▸ Compose, Compose Type: Docker Compose
 #   2. Provider: GitHub (this repository), branch: main
@@ -20,34 +20,31 @@ services:
   filum:
     # the proxy in front: Traefik routes the domain here, and here it asks for
     # the name and password before passing the request on to filum-editor
-    image: ghcr.io/your-web-page/filum:${FILUM_TAG:-latest}
+    # (nginx itself, not another copy of the editor's image)
+    image: nginx:1.27-alpine
     restart: unless-stopped
-    # the same image, with the proxy in it (server/proxy.mjs) instead of the editor
-    command: ["node", "server/proxy.mjs"]
     depends_on:
       filum-editor:
         condition: service_healthy
-    # Traefik reaches the editor over dokploy-network, so nothing is published
+    # Traefik reaches the proxy over dokploy-network, so nothing is published
     # on the server itself: 80 and 443 there belong to Traefik
     expose:
       - "80"
     environment:
-      PORT: 80
-      UPSTREAM: http://filum-editor:80
       # a name and a password to open the editor at all: set both in Environment
       # (FILUM_AUTH_USER, FILUM_AUTH_PASSWORD); neither, it is open to everyone
       FILUM_AUTH_USER: ${FILUM_AUTH_USER:-}
       FILUM_AUTH_PASSWORD: ${FILUM_AUTH_PASSWORD:-}
+    volumes:
+      # both are in this repository, which Dokploy clones to read this file
+      - ./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./deploy/entrypoint.sh:/filum/entrypoint.sh:ro
     networks:
       - dokploy-network
+    # the script writes the password lines, then nginx's own entrypoint starts it
+    command: ["sh", "/filum/entrypoint.sh"]
     healthcheck:
-      test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
-        ]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/api/health"]
       interval: 30s
       timeout: 5s
       retries: 3
