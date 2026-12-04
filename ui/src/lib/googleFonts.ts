@@ -73,6 +73,40 @@ export async function googleFontList(installed: Set<string>): Promise<FontEntry[
   }));
 }
 
+/** The previews already loaded: family + sample text → its webfont. */
+const previews = new Map<string, Promise<string>>();
+
+/**
+ * The family drawn in itself, for the font list: Google Fonts' CSS API answers
+ * with a subset of the family covering the sample text, and the browser caches
+ * it, so a card shows its own lettering without downloading the font.
+ * Resolves with the family name to use as the `font-family`.
+ */
+export function googlePreview(family: string, text: string): Promise<string> {
+  const key = `${family}|${text}`;
+  let p = previews.get(key);
+  if (!p) {
+    const name = encodeURIComponent(family).replace(/%20/g, "+");
+    p = fetch(`https://fonts.googleapis.com/css2?family=${name}&display=swap&text=${encodeURIComponent(text)}`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`${family}: ${r.status}`);
+        return r.text();
+      })
+      .then(async (sheet) => {
+        const url = /url\((https:[^)]+)\)/.exec(sheet)?.[1];
+        if (!url) throw new Error(`${family}: no font file in its stylesheet`);
+        const face = new FontFace(family, `url(${url})`);
+        await face.load();
+        document.fonts.add(face);
+        return family;
+      });
+    // a card that comes back to the list tries again
+    p.catch(() => previews.delete(key));
+    previews.set(key, p);
+  }
+  return p;
+}
+
 /**
  * Download a family and store it as an imported font; returns its font key
  * (`file:<name>.ttf`). Throws when the file is not a font opentype.js can read.
