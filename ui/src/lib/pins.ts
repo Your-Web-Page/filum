@@ -147,24 +147,15 @@ export function anchorIn(b: Box, anchor: PinAnchor): Vec2 {
 }
 
 /**
- * The pin a selection's start (or end) gets at `anchor` of the selection's box:
- * snapped onto the object that sews first (or last), because a pin has to lie on
- * what it stitches.
+ * Which anchor a pin is at: the pin of an anchor is that anchor's own point,
+ * on the object or away from it, so the machine goes there and on to where the
+ * stitching begins (crates/core/src/assemble.rs travels to a start or end point
+ * that lies off what the object stitches). Null when the pin is automatic or
+ * was placed by hand somewhere else.
  */
-export function pinFor(o: DesignObject, box: Box, anchor: PinAnchor, kind: PinKind): Vec2 {
-  return snapPin(o, anchorIn(box, anchor), kind);
-}
-
-/**
- * Which anchor a pin came from: null when it is automatic or placed by hand
- * somewhere else, and also when more than one anchor reaches it (from outside a
- * shape, its centre and a corner can be the same nearest point) — the pin's own
- * coordinates say where it is then, rather than one cell claiming it.
- */
-export function anchorOf(o: DesignObject, box: Box, kind: PinKind, tol = 0.05): PinAnchor | null {
-  const p = o[kind];
-  if (!p) return null;
-  const hits = PIN_ANCHORS.filter((a) => dist(pinFor(o, box, a.id, kind), p) <= tol);
+export function anchorOf(pin: Vec2 | undefined, box: Box, tol = 0.05): PinAnchor | null {
+  if (!pin) return null;
+  const hits = PIN_ANCHORS.filter((a) => dist(anchorIn(box, a.id), pin) <= tol);
   return hits.length === 1 ? hits[0].id : null;
 }
 

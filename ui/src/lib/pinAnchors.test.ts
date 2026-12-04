@@ -1,8 +1,8 @@
 // Start and end on the selection's box (npm run test:match pinAnchors): the
-// nine anchors, and the pins they give a group's first and last object.
+// nine anchors, which one a pin is at, and where a hand-dragged pin lands.
 
 import type { DesignObject, Vec2 } from "../types";
-import { anchorIn, anchorOf, PIN_ANCHORS, pinFor, snapPin } from "./pins";
+import { anchorIn, anchorOf, PIN_ANCHORS, snapPin } from "./pins";
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -28,16 +28,6 @@ const obj = (id: string, paths: DesignObject["paths"], stitch: DesignObject["sti
   ({ id, name: id, thread: "t0", visible: true, locked: false, paths, stitch }) as DesignObject;
 
 const fill = obj("fill", quad(20, 20, 40, 40), { type: "fill", method: "tatami", angle: 0, rowSpacing: 0.4 } as DesignObject["stitch"]);
-const line = obj(
-  "line",
-  [
-    {
-      closed: false,
-      nodes: [{ p: [0, 50] }, { p: [100, 50] }],
-    },
-  ],
-  { type: "running", length: 2.5, tolerance: 0.2, repeats: 1, beanRepeats: 0 } as DesignObject["stitch"],
-);
 
 // the nine places, on a box
 const at = (anchor: (typeof PIN_ANCHORS)[number]["id"]) => anchorIn(box, anchor);
@@ -57,35 +47,23 @@ check(
   "each place has a name",
 );
 
-// a single object: its own box, and the pin lands on it
-check(same(pinFor(fill, box, "center", "start"), [40, 40]), "a fill starts at its centre");
-check(same(pinFor(fill, box, "bottom-right", "start"), [60, 60]), "a fill starts at its bottom right corner");
-check(same(pinFor(line, { x: 0, y: 50, w: 100, h: 0 }, "center", "start"), [50, 50]), "a line starts mid-way");
-check(same(pinFor(line, { x: 0, y: 50, w: 100, h: 0 }, "top-left", "start"), [0, 50]), "a line starts at its first point");
+// the pin of a place is that place, on the object or away from it: the machine
+// goes to it and on to the stitching (crates/core/src/assemble.rs)
+check(same(anchorIn(group, "center"), [100, 50]), "the selection's centre, though the object is elsewhere");
+check(same(anchorIn(group, "top-left"), [0, 0]), "the selection's top left");
+check(same(anchorIn(group, "bottom-right"), [200, 100]), "the selection's bottom right");
 
-// a whole selection: the anchor is the selection's, the pin stays on its object
-check(same(pinFor(fill, group, "top-left", "start"), [20, 20]), "the group's top left reaches the fill at its own nearest corner");
-check(same(pinFor(fill, group, "bottom-right", "end"), [60, 60]), "the group's bottom right becomes the fill's end");
-check(same(pinFor(fill, group, "center", "start"), [60, 50]), "the group's centre (outside the fill) reaches its nearest edge");
-check(same(pinFor(line, group, "right", "end"), [100, 50]), "the group's right reaches the line's far end");
-// a pin a person dragged: not one of the nine
-check(snapPin(fill, [33, 33], "start")[0] === 33, "a point inside a fill is kept");
+// which place a pin is at
+check(anchorOf(anchorIn(group, "center"), group) === "center", "a pin at the selection's centre reads as the centre");
+check(anchorOf(anchorIn(box, "bottom-right"), box) === "bottom-right", "a pin at a box's bottom right reads as that");
+check(anchorOf(anchorIn(group, "top"), group) === "top", "a pin at the top of the selection");
+check(anchorOf([33, 33], group) === null, "a pin placed by hand elsewhere reads as none of them");
+check(anchorOf(undefined, group) === null, "an automatic pin reads as none of them");
 
-// which anchor a pin is at, so the picker shows the one in force
-const pinned = (kind: "start" | "end", anchor: (typeof PIN_ANCHORS)[number]["id"]) => ({ ...fill, [kind]: pinFor(fill, group, anchor, kind) });
-check(anchorOf(pinned("start", "top-left"), group, "start") === "top-left", "a pin at the group's top left reads as that");
-check(
-  anchorOf({ ...fill, end: pinFor(fill, box, "bottom-right", "end") }, box, "end") === "bottom-right",
-  "a pin at an object's own bottom right reads as that",
-);
-// two anchors can land on one pin (from outside a shape, its centre and its right edge
-// can be the same nearest point): then no cell claims it, and the pin's own coordinates say where it is
-const edge = pinFor(fill, group, "right", "end");
-check(same(pinFor(fill, group, "center", "end"), edge), "the centre and the right reach one point here");
-check(anchorOf({ ...fill, end: edge }, group, "end") === null, "a pin two anchors share lights no cell");
-check(anchorOf({ ...fill, start: [33, 33] }, group, "start") === null, "a pin placed by hand reads as none of them");
-check(anchorOf(fill, group, "start") === null, "an automatic pin reads as none of them");
-check(anchorOf({ ...fill, start: pinFor(fill, group, "top-left", "start") }, group, "end") === null, "a start pin is not an end pin");
+// a pin dropped on the canvas still lands on what it stitches
+check(same(snapPin(fill, [100, 50], "start"), [60, 50]), "a pin dragged outside a fill lands on its edge");
+check(same(snapPin(fill, [30, 30], "start"), [30, 30]), "a pin inside a fill stays where it is put");
+check(same(snapPin(fill, [21, 21], "end"), [21, 21]), "a corner of a fill is kept for the end");
 
 console.log(failed ? `${failed} FAILED` : "all passed");
 if (failed) throw new Error(`${failed} pin anchor checks failed`);

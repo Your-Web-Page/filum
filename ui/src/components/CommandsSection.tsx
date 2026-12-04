@@ -6,7 +6,7 @@
 
 import { LINK_CHOICES, connectionAfter, describeConnection, linkChoiceOf, tiesOf, tiesPatch } from "../lib/links";
 import { objectBounds, unionBoxes } from "../lib/geometry";
-import { anchorOf, PIN_ANCHORS, pinFor, type PinAnchor } from "../lib/pins";
+import { anchorIn, anchorOf, PIN_ANCHORS, type PinAnchor } from "../lib/pins";
 import { useStore } from "../store";
 import { setLinkChoice } from "./linkMenu";
 import type { DesignObject } from "../types";
@@ -97,7 +97,7 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
   const setAnchor = (kind: "start" | "end", anchor: PinAnchor) => {
     const target = kind === "start" ? pinFirst : pinLast;
     if (!target || !selBox) return;
-    const p = pinFor(target, selBox, anchor, kind);
+    const p = anchorIn(selBox, anchor);
     useStore.getState().updateObject(target.id, kind === "start" ? { start: p } : { end: p });
   };
   const ties = objects.every((o) => tiesOf(o) === tiesOf(objects[0])) ? tiesOf(objects[0]) : null;
@@ -112,14 +112,14 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
             label={k === "start" ? "Start at" : "End at"}
             title={
               k === "start"
-                ? "Where the selection begins stitching: its first object sewn starts as near this point of the selection as it can — drag the S pin on the canvas for anywhere else"
-                : "Where the selection finishes: its last object sewn ends as near this point of the selection as it can — drag the E pin on the canvas for anywhere else"
+                ? "Where the machine begins: it cuts the thread, moves to this point of the selection, then jumps on to where the first object sewn really starts — drag the S pin on the canvas for anywhere else"
+                : "Where the machine stops: after the last object sewn is finished and tied off, it moves to this point of the selection — drag the E pin on the canvas for anywhere else"
             }
           >
             <span className="dz-inline">
               <AnchorPicker
                 label={k === "start" ? "Start point" : "End point"}
-                value={target && selBox ? anchorOf(target, selBox, k) : null}
+                value={target && selBox ? anchorOf(target[k], selBox) : null}
                 disabled={!target || !selBox}
                 onPick={(a) => setAnchor(k, a)}
               />

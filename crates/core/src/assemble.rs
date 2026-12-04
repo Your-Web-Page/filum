@@ -8,7 +8,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::collections::HashMap;
 use std::hash::{Hash, Hasher};
 
-use crate::geom::{point_in_ring, pt, Point, Rect, Ring};
+use crate::geom::{dist_to_boundary, point_in_ring, point_in_rings, pt, Point, Rect, Ring};
 use crate::model::{
     thread_density_scale, Basting, CoverMode, DesignOptions, Document, Fabric, FillMethod, LockOverride, MachineSettings, Object, ObjectLink, StitchParams,
     SubPath, Thread, Ties,
@@ -752,6 +752,30 @@ impl Ahead<'_> {
 
 use crate::geom::seg_dist;
 
+/// The maker's start or end point, when it lies away from what the object
+/// stitches: the needle goes there, then on to the first stitch (or back from
+/// the last), as a start and end point do on a big digitizing system. A pin on
+/// the object is sewn where it always was. `None` for a point close enough to
+/// be on the stitching (0.05 mm, or the width of a satin or zig-zag line).
+fn pin_away(obj: &Object, pin: Option<[f64; 2]>) -> Option<Point> {
+    let p = Point::from_arr(pin?);
+    let reach = match &obj.stitch {
+        StitchParams::Satin(s) => s.width.abs() / 2.0,
+        StitchParams::Running(r) => r.zigzag.as_ref().map_or(0.0, |z| z.width.abs() / 2.0),
+        _ => 0.0,
+    };
+    let rings = crate::stitches::fill::fill_rings(&obj.paths);
+    let on = if rings.is_empty() {
+        obj.paths.iter().any(|sp| {
+            let pts = sp.flatten(0.2);
+            pts.windows(2).any(|w| seg_dist(p, w[0], w[1]) <= 0.05 + reach)
+        })
+    } else {
+        point_in_rings(p, &rings) || dist_to_boundary(&rings, p) <= 0.05
+    };
+    (!on).then_some(p)
+}
+
 fn fallback_thread(i: usize) -> Thread {
     Thread::new(format!("auto{i}"), "Black", "#1c1c1c")
 }
@@ -858,6 +882,22 @@ impl Builder<'_> {
         self.needs_tie_in = true;
     }
 
+    /// Tie off where the stitching ended, then move to the maker's end point:
+    /// the machine stops there, and nothing is sewn on the way.
+    fn stop_at(&mut self, p: Point, o: u32) {
+        if let Some(q) = self.pos {
+            if self.m.ties && !self.needs_tie_in {
+                let owner = self.last_obj;
+                self.tie_off(q, owner);
+            }
+        }
+        if self.pos.is_none_or(|q| q.dist(p) > 1e-6) {
+            self.out.push(Stitch::new(p, flags::JUMP, o));
+            self.pos = Some(p);
+        }
+        self.needs_tie_in = true;
+    }
+
     /// Tie off and trim (and stop the machine).
     fn cut(&mut self, o: u32, stop: bool, color_change: bool) {
         if let Some(p) = self.pos {
@@ -882,22 +922,36 @@ impl Builder<'_> {
     }
 
     fn run(&mut self, run: &Run, o: u32) {
+        self.run_lead(run, o, None);
+    }
+
+    /// Sew one run. `lead`: the maker's start point when it lies away from the
+    /// object — the needle travels there (the thread cut for a start point of
+    /// its own), then jumps on to the run's first stitch, which is where the
+    /// stitching really begins. Absent, the run starts at its own first stitch.
+    fn run_lead(&mut self, run: &Run, o: u32, lead: Option<Point>) {
         let m = self.m;
         let start = run[0].0;
+        let enter = lead.unwrap_or(start);
         match self.pos {
             Some(p) => {
-                let gap = p.dist(start);
+                let gap = p.dist(enter);
                 // a connection between two objects of the design (not within one, not the basting)
                 let between = o != self.last_obj && o != u32::MAX && self.last_obj != u32::MAX;
                 let from = self.end_pos.unwrap_or(p);
                 let (kind, manual) = match (self.needs_tie_in, if between { self.last_link } else { None }) {
                     // a colour change, a trim or stop set by hand, a forced lock: already done
                     (true, _) => self.pending.unwrap_or((ConnectionKind::Jump, false)),
+                    // a start point of its own, away from the object: cut the thread, the machine moves there
+                    (false, _) if lead.is_some() => {
+                        self.cut(o, false, false);
+                        (ConnectionKind::Trim, false)
+                    }
                     // sewn through by hand whatever the distance: running stitches, no locks
                     (false, Some(ObjectLink::Join)) => {
                         let n = (gap / JOIN_STITCH).ceil().max(1.0) as usize;
                         for k in 1..n {
-                            self.out.push(Stitch::new(p + (start - p) * (k as f64 / n as f64), 0, self.last_obj));
+                            self.out.push(Stitch::new(p + (enter - p) * (k as f64 / n as f64), 0, self.last_obj));
                         }
                         (ConnectionKind::Sew, true)
                     }
@@ -923,7 +977,7 @@ impl Builder<'_> {
                         if hidden {
                             let n = (gap / JOIN_STITCH).ceil().max(1.0) as usize;
                             for k in 1..n {
-                                self.out.push(Stitch::new(p + (start - p) * (k as f64 / n as f64), flags::TRAVEL, self.last_obj));
+                                self.out.push(Stitch::new(p + (enter - p) * (k as f64 / n as f64), flags::TRAVEL, self.last_obj));
                             }
                             (ConnectionKind::Sew, false)
                         } else if gap > self.last_min_jump || (shows && self.ahead.visible(p, start, self.at)) {
@@ -942,10 +996,19 @@ impl Builder<'_> {
                 }
                 self.pending = None;
                 if self.needs_tie_in && gap > 1e-6 {
+                    self.out.push(Stitch::new(enter, flags::JUMP, o));
+                    if enter.dist(start) > 1e-6 {
+                        // and on to where the stitching really begins
+                        self.out.push(Stitch::new(start, flags::JUMP, o));
+                    }
+                }
+            }
+            None => {
+                self.out.push(Stitch::new(enter, flags::JUMP, o));
+                if enter.dist(start) > 1e-6 {
                     self.out.push(Stitch::new(start, flags::JUMP, o));
                 }
             }
-            None => self.out.push(Stitch::new(start, flags::JUMP, o)),
         }
         if self.needs_tie_in {
             self.out.push(Stitch::new(start, 0, o));
@@ -1143,6 +1206,10 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
         b.min_jump = obj.min_jump.unwrap_or(doc.machine.trim_distance).max(0.0);
         b.min_jump_set = obj.min_jump.is_some();
         b.link = obj.link;
+        // the maker's start and end points, when they lie away from what the
+        // object stitches: the needle goes to them first and last
+        let mut lead = pin_away(obj, obj.start);
+        let tail = pin_away(obj, obj.end);
         for run in runs {
             b.at = at;
             at += 1;
@@ -1163,7 +1230,10 @@ fn assemble_basted(doc: &Document, items: &[(usize, Vec<Run>)], prefix: &[Run], 
                 }
                 continue;
             }
-            b.run(run, o);
+            b.run_lead(run, o, lead.take());
+        }
+        if let Some(p) = tail {
+            b.stop_at(p, o);
         }
         let is_last = n + 1 == items.len();
         if (obj.trim_after || obj.stop_after) && !is_last {
@@ -1203,6 +1273,38 @@ mod tests {
     }
     fn count(plan: &StitchPlan, f: u8) -> usize {
         plan.stitches.iter().filter(|s| s.is(f)).count()
+    }
+
+    #[test]
+    fn a_start_point_away_from_the_object_is_travelled_to_first() {
+        let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
+        let mut a = obj("a", square(0.0, 0.0, 20.0), fill);
+        a.start = Some([-10.0, 10.0]);
+        a.end = Some([30.0, 10.0]);
+        let plan = Engine::new().plan(&doc(vec![a]));
+        let jump_at = |x: f64, y: f64| plan.stitches.iter().any(|s| s.is(flags::JUMP) && (s.x - x).abs() < 1e-6 && (s.y - y).abs() < 1e-6);
+        assert!(jump_at(-10.0, 10.0), "the needle moves to the start point first");
+        assert!(jump_at(30.0, 10.0), "and to the end point last");
+        // the stitching itself stays on the shape
+        for s in plan.stitches.iter().filter(|s| s.is_stitch()) {
+            assert!(s.x >= -1e-6 && s.x <= 20.0 + 1e-6 && s.y >= -1e-6 && s.y <= 20.0 + 1e-6, "sewn at the point: {s:?}");
+        }
+        let end = plan.stitches.last().unwrap();
+        assert!((end.x - 30.0).abs() < 1e-6 && (end.y - 10.0).abs() < 1e-6, "the machine stops at the end point: {end:?}");
+    }
+
+    #[test]
+    fn a_start_point_on_the_object_is_sewn_as_before() {
+        let fill = StitchParams::Fill(FillParams { underlay: false, ..Default::default() });
+        let mut a = obj("a", square(0.0, 0.0, 20.0), fill);
+        a.start = Some([10.0, 10.0]);
+        let plan = Engine::new().plan(&doc(vec![a]));
+        assert!(
+            !plan.stitches.iter().any(|s| s.is(flags::JUMP) && (s.x - 10.0).abs() < 1e-6 && (s.y - 10.0).abs() < 1e-6),
+            "a pin in the middle of the fill is not a travel point"
+        );
+        let first = plan.stitches.iter().find(|s| s.is_stitch()).unwrap();
+        assert!(first.x >= 0.0 && first.x <= 20.0 && first.y >= 0.0 && first.y <= 20.0, "{first:?}");
     }
 
     #[test]
