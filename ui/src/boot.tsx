@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./styles.css";
-import { flushAutosave, loadAutosave, useStore } from "./store";
+import { flushAutosave, loadAutosave, tabsWithChanges, useStore } from "./store";
 import { sampleDocument } from "./sample";
 import { engine } from "./engine/client";
 import { openDroppedFile, openLaunchFiles } from "./lib/actions";
@@ -36,7 +36,16 @@ if (isTauri)
       // what the autosave couldn't keep (it's off, or the design didn't fit) is asked about
       const kept = flushAutosave();
       const s = useStore.getState();
-      if (!kept && !s.saved && s.doc.objects.length && !confirm("Close Filum without saving? Changes since your last save will be lost.")) e.preventDefault();
+      // with the autosave off, every design with changes not in a file is asked about
+      const lost = tabsWithChanges(s).length;
+      if (
+        !kept &&
+        lost &&
+        !confirm(
+          `Close Filum without saving? ${lost === 1 ? "One design has changes" : `${lost} designs have changes`} since the last save, and they'll be lost.`,
+        )
+      )
+        e.preventDefault();
     }),
   );
 document.documentElement.dataset.theme = useStore.getState().theme;

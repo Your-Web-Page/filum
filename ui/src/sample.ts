@@ -165,8 +165,7 @@ export function sampleDocument(): StitchDocument {
 }
 
 export function loadSample() {
-  const s = useStore.getState();
-  s.setDoc(sampleDocument());
-  s.set({ saved: true, filePath: null, selection: [] });
+  // the sample opens in a tab of its own: the design on screen stays as it is
+  useStore.getState().newTab(sampleDocument());
   setTimeout(() => fit("hoop"), 0);
 }

@@ -88,7 +88,7 @@ export interface ToolOptions {
   freehand: { smoothing: number; output: "running" | "triple" | "satin"; width: number; closed: "run" | "fill"; corners?: number; lines?: boolean };
   /** `twoSides`: new satins are drawn as two sides, each editable on its own. */
   satin: { width: number; twoSides?: boolean };
-  /** Rectangle tool: rectangle / polygon / star, corner radius. */
+  /** Shape tool: which shape (rectangle, polygon, star, heart, arrow…), corner radius. */
   shape: { kind: import("./lib/shapeOps").ShapeKind; radius: number; sides: number; inner: number };
   /** Type of the gradients the gradient tool creates. */
   gradient: {
@@ -321,6 +321,7 @@ interface TabMemory {
   filePath: string | null;
   selection: string[];
   activeThread: string | null;
+  view: View;
 }
 
 /** A tab as the autosave keeps it. */
@@ -344,10 +345,16 @@ const tabSnapshot = (s: State): TabMemory => ({
   filePath: s.filePath,
   selection: s.selection,
   activeThread: s.activeThread,
+  view: s.view,
 });
 
-/** What a tab puts back in the store (its plan is worked out from the design again). */
-const shownTab = (m: TabMemory) => ({
+/**
+ * What a tab puts back in the store: its design, history and place on the
+ * canvas, with the stitches worked out again (the plan goes first, so nothing
+ * shows the stitches of the design that was there before) and the stitch-out
+ * player at the start.
+ */
+const shownTab = (m: TabMemory, anim: State["anim"]) => ({
   doc: m.doc,
   past: m.past,
   future: m.future,
@@ -355,6 +362,11 @@ const shownTab = (m: TabMemory) => ({
   filePath: m.filePath,
   selection: m.selection,
   activeThread: m.activeThread,
+  view: m.view,
+  plan: null,
+  planning: false,
+  planError: null,
+  anim: { ...anim, playing: false, index: null },
   nodeSel: [],
   gradNodes: [],
   live: null,
@@ -367,6 +379,14 @@ const shownTab = (m: TabMemory) => ({
 
 /** Whether a tab has changes not in a file (the shown one from the store, the others from their memory). */
 const itemSaved = (s: State, id: string): boolean => (id === s.activeTab ? s.saved : (tabMemory.get(id)?.saved ?? true));
+
+/** The tabs holding a design with changes not in a file (asked about before the window closes). */
+export function tabsWithChanges(s: State): string[] {
+  return s.tabs.filter((id) => {
+    const m = id === s.activeTab ? tabSnapshot(s) : tabMemory.get(id);
+    return !!m && !m.saved && m.doc.objects.length > 0;
+  });
+}
 
 /** Every open tab as the autosave keeps it: the shown one, then the ones waiting in their memory. */
 function tabsToSave(s: State): TabSave[] {
@@ -471,7 +491,8 @@ export const useStore = create<State>((set, get) => ({
       const taken = new Set(s.tabs.map((id) => (id === s.activeTab ? s.doc.name : (tabMemory.get(id)?.doc.name ?? ""))));
       for (let n = 2; taken.has(doc.name); n++) doc = { ...doc, name: `Untitled ${n}` };
     }
-    tabMemory.set(s.activeTab, tabSnapshot(s));
+    // the tab on screen keeps its place in the tab strip (a closed one is not kept)
+    if (s.tabs.includes(s.activeTab)) tabMemory.set(s.activeTab, tabSnapshot(s));
     const id = nextTabId();
     tabMemory.set(id, {
       doc: followGuides(settleTexts(syncClones(doc))),
@@ -481,9 +502,11 @@ export const useStore = create<State>((set, get) => ({
       filePath,
       selection: [],
       activeThread: null,
+      // a design opened over the shown one starts at the same place on the canvas
+      view: s.view,
     });
     pendingCheckpoint = null;
-    set({ tabs: [...s.tabs, id], activeTab: id, ...shownTab(tabMemory.get(id)!) });
+    set({ tabs: [...s.tabs, id], activeTab: id, ...shownTab(tabMemory.get(id)!, s.anim) });
   },
   switchTab: (id) => {
     const s = get();
@@ -492,12 +515,14 @@ export const useStore = create<State>((set, get) => ({
     if (!m) return;
     tabMemory.set(s.activeTab, tabSnapshot(s));
     pendingCheckpoint = null;
-    set({ activeTab: id, ...shownTab(m) });
+    set({ activeTab: id, ...shownTab(m, s.anim) });
   },
   closeTab: (id) => {
     const s = get();
     if (!s.tabs.includes(id)) return;
-    if (id === s.activeTab && !s.saved && s.doc.objects.length && !confirm("Close this tab? Its changes aren't in a file.")) return;
+    // a design with changes not in a file is asked about before its tab closes
+    const closing = id === s.activeTab ? tabSnapshot(s) : tabMemory.get(id);
+    if (closing && !closing.saved && closing.doc.objects.length && !confirm(`Close "${closing.doc.name}"? Its changes aren't in a file.`)) return;
     tabMemory.delete(id);
     const tabs = s.tabs.filter((t) => t !== id);
     if (id !== s.activeTab) {
@@ -514,22 +539,31 @@ export const useStore = create<State>((set, get) => ({
     const m = tabMemory.get(next);
     if (!m) return;
     pendingCheckpoint = null;
-    set({ tabs, activeTab: next, ...shownTab(m) });
+    set({ tabs, activeTab: next, ...shownTab(m, s.anim) });
   },
   renameTab: (id, name) => {
     const s = get();
     if (!s.tabs.includes(id)) return;
     const trimmed = name.trim() || "Untitled";
+    // the name is saved into the file, so a renamed design has changes to save
+    // (a name that didn't change is not one)
     if (id === s.activeTab) {
-      set({ doc: { ...s.doc, name: trimmed } });
+      if (s.doc.name === trimmed) return;
+      set({ doc: { ...s.doc, name: trimmed }, saved: false });
       return;
     }
     const m = tabMemory.get(id);
-    if (!m) return;
-    tabMemory.set(id, { ...m, doc: { ...m.doc, name: trimmed } });
+    if (!m || m.doc.name === trimmed) return;
+    tabMemory.set(id, { ...m, doc: { ...m.doc, name: trimmed }, saved: false });
     set({ tabs: [...s.tabs] });
   },
   restoreTabs: (docs, active) => {
+    // nothing kept: one fresh design, as on a first launch
+    if (!docs.length) {
+      set({ tabs: [] });
+      get().newTab();
+      return;
+    }
     tabMemory.clear();
     const tabs = docs.map(() => nextTabId());
     const at = Math.min(
@@ -548,12 +582,13 @@ export const useStore = create<State>((set, get) => ({
         filePath: null,
         selection: [],
         activeThread: null,
+        view: get().view,
       }),
     );
     const m = tabMemory.get(tabs[at]);
     if (!m) return;
     pendingCheckpoint = null;
-    set({ tabs, activeTab: tabs[at], ...shownTab(m) });
+    set({ tabs, activeTab: tabs[at], ...shownTab(m, get().anim) });
   },
   checkpoint: () => {
     const s = get();
@@ -758,10 +793,12 @@ useStore.subscribe((s) => {
       .plan(doc)
       .then((plan) => {
         planOf.set(doc, plan);
+        // another tab may have been shown while this design planned: its stitches aren't for that one
+        if (useStore.getState().doc !== doc) return;
         useStore.setState({ plan, planning: false, planError: null });
       })
       .catch((e: Error) => {
-        if (e.message !== "superseded") useStore.setState({ planning: false, planError: e.message });
+        if (e.message !== "superseded" && useStore.getState().doc === doc) useStore.setState({ planning: false, planError: e.message });
       });
   });
 });

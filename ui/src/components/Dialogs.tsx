@@ -60,7 +60,7 @@ function buildShortcuts(nudge: number, nudgeBig: number, nodeNudge: number, node
         ["V / A / C / H / M", "Select · Edit nodes · Cutter · Pan · Ruler"],
         ["P / F / S", "Pen (running stitch) · Freehand · Satin column"],
         ["U", "Curvature: click points and the path curves smoothly through them · double-click a point for a corner"],
-        ["R / E / T", "Rectangle · Ellipse · Lettering (click to place, type, Esc to finish)"],
+        ["R / E / T", "Shape · Ellipse · Lettering (click to place, type, Esc to finish)"],
         ["G", "Gradient: drag across a shape · click the line to add a stop · Alt-click a stop to remove it"],
         ["G · Density / Blend", "Drag across a fill: dense where you start, open where you end (Blend: a second colour fades in)"],
         ["D", "Stitch direction: draw guide lines for fill rows or satin angles to follow"],
