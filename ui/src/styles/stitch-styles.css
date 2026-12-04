@@ -41,6 +41,16 @@
 .style-card.on svg {
   color: var(--select);
 }
+/* the Shape tool's picker: three across, so every name fits on one line */
+.shp-grid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--sp-1-5);
+}
+.shp-grid .style-card {
+  gap: var(--sp-0-5);
+  padding: var(--sp-2) var(--sp-1);
+  font-size: var(--fs-sm);
+}
 .style-extra {
   display: flex;
   gap: var(--sp-2-5);

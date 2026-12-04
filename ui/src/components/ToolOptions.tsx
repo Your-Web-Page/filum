@@ -3,6 +3,7 @@
 
 import {
   AlignHorizontalJustifyCenter,
+  ChevronDown,
   Combine,
   AlignVerticalJustifyCenter,
   CircleDashed,
@@ -14,12 +15,15 @@ import {
   Spline,
   Trash2,
 } from "lucide-react";
+import { useState } from "react";
 import { MoveHorizontal } from "lucide-react";
 import { GradientTool, StitchAngle, StitchLength, StitchSatin } from "../icons/stitch";
 import { alignSelected, breakNodes, deleteNodes, joinSelected, nodeType, segmentType, toggleClosedSelected } from "../lib/nodeActions";
 import { combineShapes } from "../lib/arrange";
 import { divideSelection, builderTargets } from "../lib/shapeBuilder";
-import { SHAPE_KINDS, type ShapeKind } from "../lib/shapeOps";
+import { SHAPE_KINDS } from "../lib/shapeOps";
+import { ShapeGlyph } from "../icons/shapes";
+import { ShapePickerDialog } from "./ShapePicker";
 import { RAMP_PROFILES, rampMembers, rampOf, removeRamp, selectedRamp, updateRamp } from "../lib/ramp";
 import { useStore } from "../store";
 import { is2D, selectedGradient } from "../lib/gradient";
@@ -230,6 +234,7 @@ export function ShapeToolBar() {
   const o = useStore((s) => s.toolOptions.shape);
   const set = useStore((s) => s.setToolOptions);
   const up = (p: Partial<typeof o>) => set("shape", p);
+  const [picking, setPicking] = useState(false);
   const counted = o.kind === "polygon" || o.kind === "star" || o.kind === "gear" || o.kind === "flower";
   return (
     <div className="contextbar">
@@ -237,16 +242,12 @@ export function ShapeToolBar() {
         <Shapes size={14} />
         <span>Shape</span>
       </span>
-      <label className="ctx-field" title="The shape to draw — then drag on the canvas to place it">
-        Shape
-        <select value={o.kind} onChange={(e) => up({ kind: e.target.value as ShapeKind })}>
-          {SHAPE_KINDS.map((s) => (
-            <option key={s.kind} value={s.kind}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-      </label>
+      <span className="ctx-label">Shape</span>
+      <button className="btn sm" title="Pick the shape to draw — then drag on the canvas to place it" aria-haspopup="dialog" onClick={() => setPicking(true)}>
+        <ShapeGlyph kind={o.kind} size={14} />
+        {SHAPE_KINDS.find((s) => s.kind === o.kind)?.name ?? "Shape"}
+        <ChevronDown size={12} />
+      </button>
       {counted && (
         <label
           className="ctx-field"
@@ -275,6 +276,7 @@ export function ShapeToolBar() {
         <Num value={o.radius} min={0} max={50} step={0.5} unit="mm" onChange={(v) => up({ radius: Math.max(0, v) })} />
       </label>
       <HelpLine text="Drag to draw · Hold Shift for a square or regular shape · Round corners later with Edit nodes (A) or Path ▸ Effects" />
+      {picking && <ShapePickerDialog value={o.kind} onPick={(kind) => up({ kind })} onClose={() => setPicking(false)} />}
     </div>
   );
 }
