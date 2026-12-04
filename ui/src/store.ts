@@ -50,6 +50,7 @@ export type DialogName =
   | "export"
   | "digitize"
   | "fonts"
+  | "hoops"
   | "threads"
   | "production"
   | "shortcuts"

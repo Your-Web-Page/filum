@@ -2,7 +2,7 @@
 // materials and stitch default sets (npm run test:match).
 
 import { defaultFill, defaultRunning, defaultSatin } from "./geometry";
-import { HOOPS, hoopIndex, hoopOf } from "./hoops";
+import { addGroup, addHoop, HOOPS, hoopGroupNames, hoopIndex, hoopList, hoopOf, removeGroup, removeHoop, resetHoops } from "./hoops";
 import {
   areaFits,
   currentPreset,
@@ -42,6 +42,21 @@ check(
   inHoop({ name: "", width: 100, height: 100, shape: "oval" }, 50, 2) && !inHoop({ name: "", width: 100, height: 100, shape: "oval" }, 5, 5),
   "points in a round hoop",
 );
+
+// the picker's own hoops and groups (kept on the device, the bundled presets stay as they are)
+const bundled = HOOPS.length;
+addGroup("My frames");
+addHoop({ brand: "My frames", label: "180 × 120 mm", name: "My frames 180 × 120 mm", width: 180, height: 120 });
+check(hoopGroupNames().includes("My frames") && hoopList().length === bundled + 1, "a hoop and a group of your own join the picker");
+check(hoopList()[hoopIndex({ name: "My frames 180 × 120 mm", width: 180, height: 120 })].name === "My frames 180 × 120 mm", "your hoop is found by name");
+removeHoop("My frames 180 × 120 mm");
+check(hoopList().length === bundled, "removing it takes it out again");
+removeHoop(HOOPS[0].name);
+check(!hoopList().some((h) => h.name === HOOPS[0].name) && hoopList().length === bundled - 1, "a bundled hoop can be put away");
+removeGroup("Generic");
+check(!hoopList().some((h) => h.brand === "Generic"), "putting a group away takes its hoops with it");
+resetHoops();
+check(hoopList().length === bundled && hoopGroupNames().includes("Generic"), "reset to default brings the bundled hoops back");
 
 // machine profiles and settings presets
 check(unique(MACHINES.map((m) => m.id)), "machine ids are unique");

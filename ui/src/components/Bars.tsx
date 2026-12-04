@@ -28,19 +28,21 @@ import { fitHoopToDesign, importFile } from "../lib/actions";
 import { OptimizeButton } from "./OptimizeMenu";
 import { normAngle } from "../lib/geometry";
 import { FABRICS } from "../lib/materials";
-import { HOOP_GROUPS, HOOPS, hoopIndex, hoopOf } from "../lib/hoops";
+import { HOOPS, hoopIndex, hoopOf, type HoopPreset } from "../lib/hoops";
+import { useHoopList } from "../lib/useHoops";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
 import { stitchesPerObject } from "../lib/planPerObject";
 import { Num } from "./ui";
 
-/** Hoop presets grouped by brand (option values are indices into HOOPS). */
-export function HoopOptions() {
+/** Hoop presets grouped by brand (option values are indices into the list). */
+export function HoopOptions({ hoops = HOOPS }: { hoops?: HoopPreset[] }) {
+  const groups = [...new Set(hoops.map((h) => h.brand))];
   return (
     <>
-      {HOOP_GROUPS.map((g) => (
+      {groups.map((g) => (
         <optgroup key={g} label={g}>
-          {HOOPS.map((h, i) =>
+          {hoops.map((h, i) =>
             h.brand === g ? (
               <option key={h.name} value={i} title={`${h.width} × ${h.height} mm (width × height)`}>
                 {h.name}
@@ -60,6 +62,7 @@ export function TitleBar() {
   const saved = useStore((s) => s.saved);
   const commit = useStore((s) => s.commit);
   const setDialog = useStore((s) => s.setDialog);
+  const hoops = useHoopList();
   const hoopIdx = hoopIndex(doc.hoop);
   return (
     <div className="titlebar">
@@ -103,16 +106,18 @@ export function TitleBar() {
           value={hoopIdx >= 0 ? hoopIdx : "custom"}
           onChange={(e) => {
             if (e.target.value === "fit") return fitHoopToDesign();
-            const h = HOOPS[+e.target.value];
+            if (e.target.value === "manage") return setDialog("hoops");
+            const h = hoops[+e.target.value];
             if (h) commit((d) => ({ ...d, hoop: hoopOf(h) }));
           }}
         >
           {hoopIdx < 0 && <option value="custom">{`Custom ${doc.hoop.width} × ${doc.hoop.height} mm`}</option>}
-          <HoopOptions />
+          <HoopOptions hoops={hoops} />
           <optgroup label="Custom">
             <option value="fit" disabled={!doc.objects.length}>
               Fit to the design
             </option>
+            <option value="manage">Manage hoops…</option>
           </optgroup>
         </select>
       </label>

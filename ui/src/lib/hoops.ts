@@ -8,6 +8,7 @@
 // width × height.
 
 import type { Hoop, HoopShape } from "../types";
+import { loadJson, safeSetItem } from "./storage";
 
 export interface HoopPreset extends Hoop {
   /** Name without the brand prefix. */
@@ -146,11 +147,133 @@ export const HOOP_GROUPS: string[] = [...new Set(HOOPS.map((h) => h.brand))];
 const sameShape = (a: Hoop, b: Hoop) => (a.shape ?? "rect") === (b.shape ?? "rect");
 const sameSize = (a: Hoop, b: Hoop) => a.width === b.width && a.height === b.height && sameShape(a, b);
 
-/** The preset a document hoop came from: same name first, else the first with the same size and shape (-1: custom). */
+/** The preset a document hoop came from (in the picker's list): same name first, else the first with the same size and shape (-1: custom). */
 export function hoopIndex(hoop: Hoop): number {
-  const byName = HOOPS.findIndex((h) => h.name === hoop.name && sameSize(h, hoop));
-  return byName >= 0 ? byName : HOOPS.findIndex((h) => sameSize(h, hoop));
+  const list = hoopList();
+  const byName = list.findIndex((h) => h.name === hoop.name && sameSize(h, hoop));
+  return byName >= 0 ? byName : list.findIndex((h) => sameSize(h, hoop));
 }
 
 /** The document's copy of a preset (no menu fields). */
 export const hoopOf = (h: HoopPreset): Hoop => ({ name: h.name, width: h.width, height: h.height, ...(h.shape ? { shape: h.shape } : {}) });
+
+// ---- the picker's own hoops and groups ------------------------------------
+
+/**
+ * What this device added to the hoop presets, and what it hid from them: kept
+ * in local storage, so your own hoops and groups are in the picker in every
+ * design. The bundled presets above are never edited — removing one hides it
+ * here — and Reset to default empties all of this again.
+ */
+export interface HoopLibrary {
+  /** Groups you added, after the bundled ones. */
+  groups: string[];
+  /** The hoops you added. */
+  hoops: HoopPreset[];
+  /** Bundled hoops you removed, by name. */
+  hidden: string[];
+  /** Bundled groups you removed, with their hoops. */
+  hiddenGroups: string[];
+}
+
+const LIB_KEY = "filum.hoops";
+
+let library: HoopLibrary | null = null;
+let picker: HoopPreset[] | null = null;
+let pickerGroups: string[] | null = null;
+const listeners = new Set<() => void>();
+
+/** What is stored (nothing readable: the bundled presets, untouched). */
+function stored(): HoopLibrary {
+  if (!library) {
+    const s = loadJson<Partial<HoopLibrary> | null>(LIB_KEY, null);
+    const names = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+    library = {
+      groups: names(s?.groups),
+      hoops: Array.isArray(s?.hoops) ? s.hoops.filter((h) => typeof h?.name === "string" && typeof h.width === "number") : [],
+      hidden: names(s?.hidden),
+      hiddenGroups: names(s?.hiddenGroups),
+    };
+  }
+  return library;
+}
+
+function write(next: HoopLibrary) {
+  library = next;
+  picker = null;
+  pickerGroups = null;
+  if (typeof localStorage !== "undefined") safeSetItem(LIB_KEY, JSON.stringify(next));
+  for (const f of listeners) f();
+}
+
+/** Called after every change to the hoops or groups (the pickers redraw). */
+export function onHoopsChange(f: () => void): () => void {
+  listeners.add(f);
+  return () => listeners.delete(f);
+}
+
+/** Every group in menu order: the bundled ones (less the ones removed), then yours. */
+export function hoopGroupNames(): string[] {
+  if (!pickerGroups) {
+    const l = stored();
+    pickerGroups = [...HOOP_GROUPS.filter((g) => !l.hiddenGroups.includes(g)), ...l.groups];
+  }
+  return pickerGroups;
+}
+
+/** The hoop picker's list: the bundled presets (less the ones removed) and your own. */
+export function hoopList(): HoopPreset[] {
+  if (!picker) {
+    const l = stored();
+    picker = hoopGroupNames().flatMap((g) => [...HOOPS.filter((h) => h.brand === g && !l.hidden.includes(h.name)), ...l.hoops.filter((h) => h.brand === g)]);
+  }
+  return picker;
+}
+
+/** Is a hoop already called this? */
+export const hoopTaken = (name: string) => hoopList().some((h) => h.name === name);
+
+/** Add a hoop of your own (a group that doesn't exist yet is added with it). */
+export function addHoop(h: HoopPreset) {
+  const l = stored();
+  // a bundled group that was removed comes back with the hoop
+  const hiddenGroups = l.hiddenGroups.filter((g) => g !== h.brand);
+  const groups = [...HOOP_GROUPS.filter((g) => !hiddenGroups.includes(g)), ...l.groups];
+  write({ ...l, hiddenGroups, groups: groups.includes(h.brand) ? l.groups : [...l.groups, h.brand], hoops: [...l.hoops, h] });
+}
+
+/** Remove a hoop from the picker: one of yours is deleted, a bundled one is hidden. */
+export function removeHoop(name: string) {
+  const l = stored();
+  const hoops = l.hoops.filter((h) => h.name !== name);
+  write({ ...l, hoops, hidden: hoops.length === l.hoops.length ? [...new Set([...l.hidden, name])] : l.hidden });
+}
+
+/** Add a group of your own to file hoops under (a bundled group that was removed comes back). */
+export function addGroup(name: string) {
+  const l = stored();
+  if (HOOP_GROUPS.includes(name)) return write({ ...l, hiddenGroups: l.hiddenGroups.filter((g) => g !== name) });
+  if (!hoopGroupNames().includes(name)) write({ ...l, groups: [...l.groups, name] });
+}
+
+/** Remove a group with its hoops: one of yours goes for good, a bundled one is hidden. */
+export function removeGroup(name: string) {
+  const l = stored();
+  write({
+    ...l,
+    groups: l.groups.filter((g) => g !== name),
+    hoops: l.hoops.filter((h) => h.brand !== name),
+    hiddenGroups: HOOP_GROUPS.includes(name) ? [...new Set([...l.hiddenGroups, name])] : l.hiddenGroups,
+  });
+}
+
+/** The bundled hoops and groups, as they come. */
+export function resetHoops() {
+  write({ groups: [], hoops: [], hidden: [], hiddenGroups: [] });
+}
+
+/** Has a hoop or a group been added or removed on this device? */
+export function hoopsChanged(): boolean {
+  const l = stored();
+  return l.groups.length > 0 || l.hoops.length > 0 || l.hidden.length > 0 || l.hiddenGroups.length > 0;
+}

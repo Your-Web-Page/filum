@@ -24,6 +24,7 @@ import { MACHINE_EXT } from "../lib/actions";
 import { members, sizeForFont, startSize, type TextSpec, type TextStyle } from "../lib/text";
 import { lockedToast, selectedTextGroup, textLocked, updateText } from "../lib/textOps";
 import { onDownloadsChange } from "../lib/downloadStore";
+import { downloadGoogleFont, googleFontList, googlePreview } from "../lib/googleFonts";
 import { useStore } from "../store";
 import type { FillParams } from "../types";
 import { Dialog, Num, Row, Section, Seg, Slider, Toggle } from "./ui";
@@ -604,7 +605,58 @@ function OutlinePreview({ entry, text }: { entry: FontEntry; text: string }) {
   return <canvas ref={ref} style={{ width: 220, height: 46 }} />;
 }
 
-type Tab = "embroidery" | "outline" | "system";
+/**
+ * A Google family drawn in itself. Its webfont comes from Google Fonts when the
+ * card scrolls into view, so every family in the list reads in its own
+ * lettering without downloading the font for stitching.
+ */
+function GooglePreview({ family, text, eager }: { family: string; text: string; eager?: boolean }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const load = () =>
+      googlePreview(family, text)
+        .then(() => live && setReady(true))
+        .catch(() => {});
+    // the first cards load straight away, the rest as they scroll into view
+    if (eager) {
+      load();
+      return () => {
+        live = false;
+      };
+    }
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        io.disconnect();
+        load();
+      },
+      { rootMargin: "300px" },
+    );
+    io.observe(el);
+    return () => {
+      live = false;
+      io.disconnect();
+    };
+  }, [family, text, eager]);
+  return (
+    <span
+      ref={ref}
+      title={ready ? undefined : "Loading the preview…"}
+      style={{ fontFamily: ready ? `"${family}", sans-serif` : undefined, fontSize: 24, opacity: ready ? 1 : 0.3 }}
+    >
+      {text}
+    </span>
+  );
+}
+
+/** The imported fonts' file names: a Google family with one is already downloaded. */
+const importedFileNames = async () => new Set((await importedFonts()).filter((f) => f.key.startsWith("file:")).map((f) => f.key.slice(5)));
+
+type Tab = "embroidery" | "outline" | "google" | "system";
 
 export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   const group = selectedTextGroup();
@@ -616,9 +668,15 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   const [library, setLibrary] = useState<FontEntry[]>([]);
   const [imported, setImported] = useState<FontEntry[]>([]);
   const [system, setSystem] = useState<FontEntry[] | null>(null);
+  const [google, setGoogle] = useState<FontEntry[] | null>(null);
   const [tag, setTag] = useState<string | null>(null);
   useEffect(() => {
     importedFonts().then(setImported);
+    // the Google catalogue is loaded with the dialog, so its list and previews are ready
+    importedFileNames()
+      .then((files) => googleFontList(files))
+      .then(setGoogle)
+      .catch(() => setGoogle([]));
     const load = () =>
       embroideryFonts()
         .then(setLibrary)
@@ -644,7 +702,9 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
         ? [...installed, ...library]
         : tab === "outline"
           ? [...BUNDLED_OUTLINE, ...imported.filter((f) => f.kind === "outline")]
-          : (system ?? []);
+          : tab === "google"
+            ? (google ?? [])
+            : (system ?? []);
     if (tab === "embroidery" && tag) all = all.filter((f) => f.keywords?.includes(tag));
     const q = query.trim().toLowerCase();
     return q
@@ -656,9 +716,26 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             f.original?.toLowerCase().includes(q),
         )
       : all;
-  }, [tab, library, imported, system, query, tag]);
+  }, [tab, library, imported, system, google, query, tag]);
 
   const choose = async (key: string) => {
+    // a Google family: download it the first time, then pick the stored file like any imported font
+    const g = key.startsWith("gfont:") ? google?.find((f) => f.key === key) : undefined;
+    if (g) {
+      if (!g.installed) {
+        useStore.getState().toast(`Downloading ${g.name}…`);
+        try {
+          const fileKey = await downloadGoogleFont(g.key);
+          setImported(await importedFonts());
+          setGoogle(await googleFontList(await importedFileNames()));
+          await choose(fileKey);
+        } catch (e) {
+          useStore.getState().toast(`${g.name}: ${(e as Error).message}`, "error");
+        }
+        return;
+      }
+      key = `file:${g.file}`;
+    }
     const entry = library.find((f) => f.key === key);
     if (entry?.download && !entry.installed) {
       // not included: its licence is accepted and the font downloaded in Preferences
@@ -763,6 +840,23 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
             Outline fonts
           </button>
           <button
+            className={tab === "google" ? "on" : ""}
+            onClick={async () => {
+              setTab("google");
+              if (google === null) {
+                try {
+                  setGoogle(await googleFontList(await importedFileNames()));
+                } catch (e) {
+                  useStore.getState().toast(`Google fonts: ${(e as Error).message}`, "error");
+                  setGoogle([]);
+                }
+              }
+            }}
+            title="The Google Fonts collection — pick a family and it downloads to this device, then stitches as an outline font"
+          >
+            Google fonts{google ? ` (${google.length})` : ""}
+          </button>
+          <button
             className={tab === "system" ? "on" : ""}
             onClick={async () => {
               setTab("system");
@@ -788,6 +882,8 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
           "Hand-digitized embroidery fonts with built-in satin columns and underlay — cleanest stitch quality within their designed size range. Each font carries its own licence (Help ▸ Licences); click an optional download to fetch it in Preferences ▸ Downloads."}
         {tab === "outline" &&
           "Standard vector fonts stitched automatically as fill, satin edge, fill + edge or outline — scales freely to any size, though embroidery fonts usually sew cleaner at small sizes."}
+        {tab === "google" &&
+          "The Google Fonts collection, each family shown in its own lettering, stitched as an outline font. Pick one and it downloads from Google's repository to this device; the bundled catalogue lists every family with its licence (SIL Open Font License or Apache 2.0)."}
         {tab === "system" &&
           (systemFontsSupported()
             ? "Fonts installed on this computer — stitched as outline fonts (the browser asks for permission once)."
@@ -803,19 +899,23 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
         </div>
       )}
       <div className="font-grid">
-        {list.map((f) => (
+        {list.map((f, i) => (
           <button
             key={f.key}
             className={`font-card ${f.key === current ? "on" : ""} ${f.download && !f.installed ? "to-download" : ""}`}
             onClick={() => choose(f.key)}
             title={
-              f.download && !f.installed
-                ? `Optional download (${f.license}) — download in Preferences ▸ Downloads`
-                : [f.description, f.original && `Based on ${f.original}`, f.license].filter(Boolean).join("\n") || f.name
+              f.download === "google"
+                ? `Google Fonts${f.license ? ` (${f.license})` : ""} — ${f.installed ? "downloaded; pick it to use it" : "click to download it to this device"}`
+                : f.download && !f.installed
+                  ? `Optional download (${f.license}) — download in Preferences ▸ Downloads`
+                  : [f.description, f.original && `Based on ${f.original}`, f.license].filter(Boolean).join("\n") || f.name
             }
           >
             <div className="font-preview">
-              {f.download && !f.installed ? (
+              {f.download === "google" ? (
+                <GooglePreview family={f.name} text={sample} eager={i < 60} />
+              ) : f.download && !f.installed ? (
                 <span className="font-dl">
                   <Download size={16} />
                   Optional download
@@ -827,11 +927,16 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
               ) : f.source === "system" ? (
                 <span style={{ fontFamily: `"${f.description}", sans-serif`, fontSize: 24 }}>{sample}</span>
               ) : (
-                <OutlinePreview entry={f} text={sample} />
+                <OutlinePreview entry={f.file ? { ...f, key: `file:${f.file}` } : f} text={sample} />
               )}
             </div>
             <b>{f.name}</b>
             {f.description && f.source !== "system" && <span className="font-desc">{f.description}</span>}
+            {f.download === "google" && (
+              <span className="font-meta">
+                {f.installed ? "Downloaded" : "Click to download"} · {f.license}
+              </span>
+            )}
             {f.kind === "embroidery" && !!f.size && (
               <span className="font-meta">
                 {f.minScale && f.maxScale && f.maxScale > f.minScale
@@ -851,11 +956,15 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
         ))}
         {!list.length && (
           <p className="hint">
-            {tab === "system" && system === null
-              ? "Loading system fonts…"
-              : query || tag
-                ? "No fonts match your filter — try another search term or clear the selected tag."
-                : "No fonts here yet — import a TTF/OTF file or an embroidery font below."}
+            {tab === "google" && google === null
+              ? "Loading the Google Fonts catalogue…"
+              : tab === "system" && system === null
+                ? "Loading system fonts…"
+                : tab === "google"
+                  ? "No Google font matches your search — try another name."
+                  : query || tag
+                    ? "No fonts match your filter — try another search term or clear the selected tag."
+                    : "No fonts here yet — import a TTF/OTF file or an embroidery font below."}
           </p>
         )}
       </div>
