@@ -1,0 +1,16 @@
+# Everything listed here is installed or built inside the image, so it would
+# only make the build context large (and slow to send).
+.git
+.github
+target
+src-tauri/target
+**/node_modules
+**/dist
+ui/.model-cache
+ui/src/wasm/pkg
+ui/public/models
+ui/public/ort
+ui/public/ocr
+docs
+*.log
+.DS_Store

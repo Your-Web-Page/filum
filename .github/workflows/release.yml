@@ -1,12 +1,16 @@
-# Build the desktop app and publish a release with its installers.
+# Build the app four ways — in the browser, as a Windows MSI (WiX), as a Windows
+# setup .exe (NSIS) and as a container image — all at the same time, then publish
+# a GitHub release with what the first three made.
 #
-# Push a tag (v0.3.5, …) to build the Windows installers — the MSI (WiX) and the
-# .exe setup (NSIS) — and attach both to a GitHub release. Run it by hand
-# (Actions ▸ Release ▸ Run workflow) to build them and download them from the
-# run's artifacts without publishing anything.
+# Push a tag (v0.3.5, …) to build everything, push the container image to GitHub
+# Container Registry (ghcr.io/<owner>/filum) and attach the browser build, the MSI
+# and the setup .exe to a GitHub release. Run it by hand (Actions ▸ Release ▸ Run
+# workflow) to build them and download them from the run's artifacts without
+# publishing anything.
 #
-# Other platforms can be added as more jobs: Linux needs the WebKitGTK libraries
-# and writes .deb, .rpm and .AppImage files, macOS writes a .dmg.
+# The four build jobs share no files, so they run side by side; only the release
+# waits for them. Other platforms can be added as more jobs: Linux needs the
+# WebKitGTK libraries and writes .deb, .rpm and .AppImage files, macOS writes a .dmg.
 name: Release
 
 on:
@@ -15,15 +19,63 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: write # publish the release and its assets
+  packages: write # push the container image to GitHub Container Registry
 
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  windows:
-    name: Windows installers
+  web:
+    name: Browser build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ui/package-lock.json
+
+      - name: Rust (stable, with the WebAssembly target)
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # the version must match wasm-bindgen in Cargo.lock
+      - name: wasm-bindgen-cli
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.130
+
+      - name: JavaScript dependencies
+        run: |
+          npm ci
+          npm --prefix ui ci
+
+      - name: Build the browser version
+        run: npm run build:web
+
+      # the static files, ready for any web host that sends the two headers in ui/vite.config.ts
+      - name: Pack it
+        run: cd ui/dist && zip -qr "$RUNNER_TEMP/filum-$GITHUB_REF_NAME-web.zip" .
+
+      - name: Upload it to this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: filum-web
+          if-no-files-found: error
+          path: ${{ runner.temp }}/filum-*-web.zip
+
+  msi:
+    name: Windows MSI
     runs-on: windows-latest
     timeout-minutes: 90
     steps:
@@ -55,27 +107,139 @@ jobs:
           npm ci
           npm --prefix ui ci
 
-      - name: Build the app and its installers
-        run: npm run desktop:build
+      # tauri builds the editor too (beforeBuildCommand), so only the engine is built here
+      - name: Build the MSI
+        run: |
+          npm run wasm
+          npx tauri build --bundles msi
 
-      - name: Upload the installers to this run
+      - name: Upload the MSI to this run
         uses: actions/upload-artifact@v4
         with:
-          name: filum-windows
+          name: filum-msi
+          if-no-files-found: error
+          # the workspace's target directory, and src-tauri's if it builds on its own
+          path: |
+            target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/msi/*.msi
+
+  nsis:
+    name: Windows setup (.exe)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            ui/package-lock.json
+
+      - name: Rust (stable, with the WebAssembly target)
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      # the version must match wasm-bindgen in Cargo.lock
+      - name: wasm-bindgen-cli
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.130
+
+      - name: JavaScript dependencies
+        run: |
+          npm ci
+          npm --prefix ui ci
+
+      - name: Build the setup
+        run: |
+          npm run wasm
+          npx tauri build --bundles nsis
+
+      - name: Upload the setup to this run
+        uses: actions/upload-artifact@v4
+        with:
+          name: filum-nsis
           if-no-files-found: error
           path: |
-            src-tauri/target/release/bundle/msi/*.msi
+            target/release/bundle/nsis/*.exe
             src-tauri/target/release/bundle/nsis/*.exe
 
-      - name: Publish the release
+  docker:
+    name: Container image
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      # the registry wants lower case; this is ghcr.io/<owner>/filum
+      - name: Image name
+        id: image
+        run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
         if: startsWith(github.ref, 'refs/tags/')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Tags and labels for the image
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/') }}
+            type=sha,format=short
+
+      # a tag pushes the image; a hand-run builds it and leaves it here
+      - name: Build and push the image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: ${{ startsWith(github.ref, 'refs/tags/') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  publish:
+    name: Publish the release
+    needs: [web, msi, nsis]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # the browser build, the MSI and the setup .exe from the three jobs above
+      - uses: actions/download-artifact@v4
+        with:
+          path: assets
+          merge-multiple: true
+
+      - name: What will be published
+        run: ls -l assets
+
+      - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            src-tauri/target/release/bundle/msi/*.msi \
-            src-tauri/target/release/bundle/nsis/*.exe \
+          # a re-run of a tag that already has a release replaces its files
+          gh release create "$GITHUB_REF_NAME" assets/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "Filum $GITHUB_REF_NAME" \
-            --generate-notes
+            --generate-notes \
+          || gh release upload "$GITHUB_REF_NAME" assets/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --clobber
