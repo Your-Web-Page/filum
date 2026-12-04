@@ -37,7 +37,9 @@ export function HistoryDialog({ onClose }: { onClose: () => void }) {
           ? trimmed
             ? `The history holds the last ${HISTORY_LIMIT} steps`
             : `${changes} change${changes === 1 ? "" : "s"} since the design opened`
-          : "No changes yet"}{" "}
+          : future.length
+            ? `${future.length} step${future.length === 1 ? "" : "s"} undone — click one to go forward`
+            : "No changes yet"}{" "}
         · click a step to go to it; the steps after it stay available as Redo.
       </p>
       <ol className="hl">

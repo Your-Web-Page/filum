@@ -291,6 +291,12 @@ let pendingCheckpoint: { doc: StitchDocument; future: StitchDocument[]; saved: b
 const pushPast = (past: StitchDocument[], doc: StitchDocument) => [...past, doc].slice(-HISTORY_LIMIT);
 /** Whether adding a version now drops the oldest one. */
 const trims = (past: StitchDocument[]) => past.length >= HISTORY_LIMIT;
+
+/** The past with this version added, and the flag saying the oldest was dropped. */
+const nextPast = (s: Pick<State, "past" | "historyTrimmed">, doc: StitchDocument) => ({
+  past: pushPast(s.past, doc),
+  historyTrimmed: s.historyTrimmed || trims(s.past),
+});
 /** View toggles remembered between sessions. */
 const VIEW_KEY = "filum.view";
 const VIEW_FIELDS = [
@@ -494,11 +500,12 @@ export const useStore = create<State>((set, get) => ({
     const s = get();
     const doc = followGuides(settleTexts(syncClones(doc0)));
     pendingCheckpoint = null;
+    const added = opts?.history === false ? null : nextPast(s, s.doc);
     set({
       nodeSel: opts?.keepSelection ? s.nodeSel.filter((n) => doc.objects.find((o) => o.id === n.id)?.paths[n.sp]?.nodes[n.ni]) : [],
       doc,
-      past: opts?.history === false ? s.past : pushPast(s.past, s.doc),
-      historyTrimmed: opts?.history === false ? s.historyTrimmed : s.historyTrimmed || trims(s.past),
+      past: added?.past ?? s.past,
+      historyTrimmed: added?.historyTrimmed ?? s.historyTrimmed,
       future: opts?.history === false ? s.future : [],
       selection: opts?.keepSelection ? s.selection.filter((id) => doc.objects.some((o) => o.id === id)) : [],
       saved: false,
@@ -616,7 +623,7 @@ export const useStore = create<State>((set, get) => ({
   checkpoint: () => {
     const s = get();
     pendingCheckpoint = { doc: s.doc, future: s.future, saved: s.saved, historyTrimmed: s.historyTrimmed };
-    set({ past: pushPast(s.past, s.doc), historyTrimmed: s.historyTrimmed || trims(s.past), future: [], saved: false });
+    set({ ...nextPast(s, s.doc), future: [], saved: false });
   },
   dropCheckpoint: () => {
     const s = get();
@@ -639,8 +646,7 @@ export const useStore = create<State>((set, get) => ({
       if (!selection.every((id) => ids.has(id))) selection = selection.filter((id) => ids.has(id));
     }
     set({
-      past: pushPast(s.past, s.doc),
-      historyTrimmed: s.historyTrimmed || trims(s.past),
+      ...nextPast(s, s.doc),
       future: [],
       doc,
       saved: false,

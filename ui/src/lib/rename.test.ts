@@ -1,7 +1,7 @@
 // Naming several objects or groups at once (npm run test:match rename): the
 // base name, the numbers, and what a single unit gets.
 
-import { baseNameOf, renamePlan, renamePreview, startingBase, type RenameUnit } from "./rename";
+import { baseNameOf, inSewingOrder, renamePlan, renamePreview, startingBase, type RenameUnit } from "./rename";
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -49,5 +49,15 @@ check(groupPlan.every((u) => u.kind === "group") && names(groupPlan) === "Hoop 1
 const preview = renamePreview(plan, 2);
 check(preview.names.join("|") === "Badge 1|Badge 2" && preview.more === 1, "the preview stops after a few names");
 check(renamePreview([], 2).more === 0, "an empty plan has nothing more");
+
+// a group and a loose object number in sewing order, whatever order they were listed in
+const order = inSewingOrder(
+  [unit("loose", "Lake"), unit("g1", "Group", "group")],
+  new Map([
+    ["g1", 0],
+    ["loose", 4],
+  ]),
+);
+check(names(order) === "Group|Lake", `units sort by their first object (${names(order)})`);
 
 console.log(failed ? `\n${failed} failed` : "rename: all passed");

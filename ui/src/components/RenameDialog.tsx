@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from "react";
 import { groupsOf, selectedUnits } from "../lib/groups";
-import { renamePlan, renamePreview, startingBase, type RenameUnit } from "../lib/rename";
+import { inSewingOrder, renamePlan, renamePreview, startingBase, type RenameUnit } from "../lib/rename";
 import { useStore } from "../store";
 import { Dialog, Row, Toggle } from "./ui";
 
@@ -22,7 +22,7 @@ export function RenameDialog({ onClose }: { onClose: () => void }) {
       ...objects.map((o) => ({ kind: "object" as const, id: o.id, name: o.name })),
       ...groups.map((g) => ({ kind: "group" as const, id: g, name: doc.groupNames?.[g] ?? "Group" })),
     ];
-    return all.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+    return inSewingOrder(all, at);
   }, [doc, selection]);
   const [base, setBase] = useState(() => startingBase(units));
   const [number, setNumber] = useState(units.length > 1);

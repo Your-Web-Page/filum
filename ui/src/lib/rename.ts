@@ -37,6 +37,14 @@ export function renamePlan(units: readonly RenameUnit[], opt: RenameOptions): Re
   return units.map((u, i) => ({ ...u, name: opt.number && units.length > 1 ? `${base} ${start + i}` : base }));
 }
 
+/**
+ * The units in sewing order: `first` gives each unit's first object in the
+ * design's stitch order (a group stands where its first object does).
+ */
+export function inSewingOrder(units: readonly RenameUnit[], first: ReadonlyMap<string, number>): RenameUnit[] {
+  return [...units].sort((a, b) => (first.get(a.id) ?? 0) - (first.get(b.id) ?? 0));
+}
+
 /** The first few names, and how many more there are, for the preview. */
 export function renamePreview(plan: readonly RenameUnit[], max = 4): { names: string[]; more: number } {
   return { names: plan.slice(0, max).map((u) => u.name), more: Math.max(0, plan.length - max) };

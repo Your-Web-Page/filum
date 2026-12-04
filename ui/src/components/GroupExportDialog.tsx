@@ -73,8 +73,11 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
       ) : (
         <>
           <p style={{ marginTop: 0 }}>
-            <b>{sections.length} files</b> — one per group, each with that group's objects and thread colours; objects no group holds go in an <b>Ungrouped</b>{" "}
-            file. A shop sewing a big design hoop by hoop gets the file for each hooping.
+            <b>
+              {sections.length} file{sections.length === 1 ? "" : "s"}
+            </b>{" "}
+            — one per group, each with that group's objects and thread colours; objects no group holds go in an <b>Ungrouped</b> file. A shop sewing a big
+            design hoop by hoop gets the file for each hooping.
           </p>
           <div className="row" style={{ marginBottom: 10 }}>
             <label className="grow" htmlFor="ge-format">
