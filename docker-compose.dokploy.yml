@@ -5,7 +5,9 @@
 #   2. Provider: GitHub (this repository), branch: main
 #   3. Compose Path: ./docker-compose.dokploy.yml
 #   4. Environment: FILUM_DATA=/srv/filum (a folder on the server that keeps
-#      your designs; left out, ./data beside this file, which Dokploy keeps too)
+#      your designs; left out, ./data beside this file, which Dokploy keeps too),
+#      and FILUM_AUTH_USER with FILUM_AUTH_PASSWORD to put a name and password
+#      in front of the editor (leave both out and it is open to everyone)
 #   5. Deployments ▸ Deploy, then Domains ▸ Add Domain (container port 80)
 #
 # Dokploy pulls the image: a private package needs the registry added under
@@ -26,6 +28,10 @@ services:
     environment:
       PORT: 80
       DATA_DIR: /data
+      # a name and a password to open the editor at all: set both in Environment
+      # (FILUM_AUTH_USER, FILUM_AUTH_PASSWORD); neither, it is open to everyone
+      FILUM_AUTH_USER: ${FILUM_AUTH_USER:-}
+      FILUM_AUTH_PASSWORD: ${FILUM_AUTH_PASSWORD:-}
     volumes:
       # your designs and settings, on the server (not in the image)
       - ${FILUM_DATA:-./data}:/data

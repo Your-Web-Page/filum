@@ -27,6 +27,9 @@ services:
       PORT: 80
       DATA_DIR: /data
       # the folder the designs and settings are in; keep it in step with the volume below
+      # a name and a password to open the editor at all (both or neither):
+      FILUM_AUTH_USER: ${FILUM_AUTH_USER:-}
+      FILUM_AUTH_PASSWORD: ${FILUM_AUTH_PASSWORD:-}
     volumes:
       - ./data:/data
       # a volume Docker keeps for you (not a folder you can browse) instead:

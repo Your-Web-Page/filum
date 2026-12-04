@@ -5,13 +5,15 @@
 //   PORT      the port it listens on (80 in the image)
 //   HOST      the address it listens on (all of them in the image)
 //   DATA_DIR  designs/ and settings.json (see docker-compose.yml; /data in the image)
+//   FILUM_AUTH_USER      with the password below, a name and password to open
+//   FILUM_AUTH_PASSWORD  the editor at all; neither set, it is open
 //
 // The editor saves through it when the page is served by it (ui/src/lib/platform),
 // and keeps its settings there too (ui/src/lib/serverSettings).
 import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { dirname, extname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -21,6 +23,31 @@ const DESIGNS = join(DATA, "designs");
 const SETTINGS = join(DATA, "settings.json");
 const PORT = Number(process.env.PORT || 80);
 const HOST = process.env.HOST || "0.0.0.0";
+
+// A name and a password, when both are set: every request needs them (the
+// editor, its files and its settings), so the editor can face the internet
+// without being open to everyone.
+const AUTH_USER = process.env.FILUM_AUTH_USER || "";
+const AUTH_PASSWORD = process.env.FILUM_AUTH_PASSWORD || "";
+// half of one stops the server rather than leaving it open by accident
+if (!!AUTH_USER !== !!AUTH_PASSWORD) {
+  console.error("Filum: set both FILUM_AUTH_USER and FILUM_AUTH_PASSWORD, or neither");
+  process.exit(1);
+}
+
+/** Whether a and b are the same, in a time that does not say where they differ. */
+const same = (a, b) => timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
+
+/** Whether the request carries the name and password (`Authorization: Basic …`). */
+function authorized(req) {
+  if (!AUTH_USER) return true;
+  const header = req.headers.authorization || "";
+  if (!/^basic\s+/i.test(header)) return false;
+  const decoded = Buffer.from(header.split(/\s+/)[1] || "", "base64").toString("utf8");
+  const at = decoded.indexOf(":");
+  if (at < 0) return false;
+  return same(decoded.slice(0, at), AUTH_USER) && same(decoded.slice(at + 1), AUTH_PASSWORD);
+}
 
 // What the editor opens and saves: designs, machine files, pictures to
 // digitize, fonts and thread lists, and the files it exports.
@@ -296,6 +323,19 @@ async function files(res, pathname) {
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url || "/", "http://localhost");
+    // the health check is the one thing that answers without it (compose asks it)
+    if (url.pathname !== "/api/health" && !authorized(req)) {
+      res.writeHead(
+        401,
+        headers({
+          "WWW-Authenticate": 'Basic realm="Filum", charset="UTF-8"',
+          "Content-Type": "text/plain; charset=utf-8",
+          "Cache-Control": "no-store",
+        }),
+      );
+      res.end("Filum needs a name and a password.\n");
+      return;
+    }
     if (url.pathname.startsWith("/api/")) await api(req, res, url);
     else if (req.method === "GET" || req.method === "HEAD") await files(res, url.pathname);
     else json(res, 405, { error: "that is not something I can do here" });
@@ -308,6 +348,7 @@ const server = createServer(async (req, res) => {
 await mkdir(DESIGNS, { recursive: true });
 server.listen(PORT, HOST, () => {
   console.log(`Filum is on http://${HOST}:${PORT} — your designs and settings are in ${DATA}`);
+  if (AUTH_USER) console.log(`Filum asks for the name and password in FILUM_AUTH_USER (${AUTH_USER})`);
 });
 
 // the platform's stop: finish what is being written, then go
