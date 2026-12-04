@@ -6,6 +6,7 @@
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
 import { PIN_AT_END } from "../generated/engine";
 import { nearestOnPaths } from "./bezier";
+import type { Box } from "./geometry";
 import { flatten, satinOutlineRings } from "./geometry";
 import { insideRings, ringsToPaths } from "./regions";
 import { dist } from "./vec";
@@ -117,6 +118,54 @@ export function followPins(next: StitchDocument, prev: StitchDocument): StitchDo
     if (start !== o.start || end !== o.end) (objects ??= next.objects.slice())[i] = { ...o, start, end };
   });
   return objects ? { ...next, objects } : next;
+}
+
+// ---------------------------------------------------------------------------
+// Anchors: the nine places a selection's start or end can be put
+
+/** Where on a box a pin goes: the centre, the middle of a side, or a corner. */
+export type PinAnchor = "center" | "left" | "right" | "top" | "bottom" | "top-left" | "top-right" | "bottom-right" | "bottom-left";
+
+/** The nine anchors in the order the picker shows them (top-left first, row by row). */
+export const PIN_ANCHORS: { id: PinAnchor; label: string }[] = [
+  { id: "top-left", label: "Top left" },
+  { id: "top", label: "Top centre" },
+  { id: "top-right", label: "Top right" },
+  { id: "left", label: "Left centre" },
+  { id: "center", label: "Centre" },
+  { id: "right", label: "Right centre" },
+  { id: "bottom-left", label: "Bottom left" },
+  { id: "bottom", label: "Bottom centre" },
+  { id: "bottom-right", label: "Bottom right" },
+];
+
+/** The anchor's point in `b` (mm). */
+export function anchorIn(b: Box, anchor: PinAnchor): Vec2 {
+  const x = anchor.includes("left") ? b.x : anchor.includes("right") ? b.x + b.w : b.x + b.w / 2;
+  const y = anchor.includes("top") ? b.y : anchor.includes("bottom") ? b.y + b.h : b.y + b.h / 2;
+  return [x, y];
+}
+
+/**
+ * The pin a selection's start (or end) gets at `anchor` of the selection's box:
+ * snapped onto the object that sews first (or last), because a pin has to lie on
+ * what it stitches.
+ */
+export function pinFor(o: DesignObject, box: Box, anchor: PinAnchor, kind: PinKind): Vec2 {
+  return snapPin(o, anchorIn(box, anchor), kind);
+}
+
+/**
+ * Which anchor a pin came from: null when it is automatic or placed by hand
+ * somewhere else, and also when more than one anchor reaches it (from outside a
+ * shape, its centre and a corner can be the same nearest point) — the pin's own
+ * coordinates say where it is then, rather than one cell claiming it.
+ */
+export function anchorOf(o: DesignObject, box: Box, kind: PinKind, tol = 0.05): PinAnchor | null {
+  const p = o[kind];
+  if (!p) return null;
+  const hits = PIN_ANCHORS.filter((a) => dist(pinFor(o, box, a.id, kind), p) <= tol);
+  return hits.length === 1 ? hits[0].id : null;
 }
 
 /**

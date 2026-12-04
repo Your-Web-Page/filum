@@ -85,3 +85,42 @@
 .sew-line .link-mark.k-colorChange {
   color: var(--muted);
 }
+
+/* The nine places a selection's start or end may be put — its centre, the
+   middle of each side, the corners — so the 3 × 3 picker is the picture. */
+.pin-anchors {
+  display: grid;
+  grid-template-columns: repeat(3, 18px);
+  gap: 2px;
+}
+.pin-anchor {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-3);
+  cursor: pointer;
+}
+.pin-anchor span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.pin-anchor:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+.pin-anchor.on {
+  border-color: var(--select);
+  background: color-mix(in srgb, var(--select) 12%, var(--bg-3));
+}
+.pin-anchor.on span {
+  background: var(--select);
+}
+.pin-anchor:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

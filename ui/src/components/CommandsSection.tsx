@@ -5,6 +5,8 @@
 // settings apply to all of them, and "after" means after the last one sewn.
 
 import { LINK_CHOICES, connectionAfter, describeConnection, linkChoiceOf, tiesOf, tiesPatch } from "../lib/links";
+import { objectBounds, unionBoxes } from "../lib/geometry";
+import { anchorOf, PIN_ANCHORS, pinFor, type PinAnchor } from "../lib/pins";
 import { useStore } from "../store";
 import { setLinkChoice } from "./linkMenu";
 import type { DesignObject } from "../types";
@@ -54,6 +56,27 @@ const LOCKS = [
   ["none", "None", "No lock stitches — only recommended when other stitches cover both ends"],
 ] as const;
 
+/** The nine places a selection's start or end may be put: its centre, the middle of each side, its corners. */
+function AnchorPicker({ value, onPick, label, disabled }: { value: PinAnchor | null; onPick: (a: PinAnchor) => void; label: string; disabled?: boolean }) {
+  return (
+    <div className="pin-anchors" role="group" aria-label={`${label} on the selection`}>
+      {PIN_ANCHORS.map((a) => (
+        <button
+          key={a.id}
+          className={`pin-anchor${value === a.id ? " on" : ""}`}
+          aria-pressed={value === a.id}
+          aria-label={a.label}
+          title={a.label}
+          disabled={disabled}
+          onClick={() => onPick(a.id)}
+        >
+          <span />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function CommandsSection({ objects }: { objects: DesignObject[] }) {
   const machine = useStore((s) => s.doc.machine);
   const order = useStore((s) => s.doc.objects);
@@ -66,33 +89,55 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
   const choice = linkChoiceOf(last);
   const conn = connectionAfter(plan, { objects: order }, last.id);
   const all = (p: Partial<DesignObject>) => useStore.getState().updateObject([...ids], p);
+  // the selection's pins: its first object sewn starts, its last one ends
+  const free = [...objects].filter((o) => !o.locked).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const pinFirst = free[0] ?? null;
+  const pinLast = free.at(-1) ?? null;
+  const selBox = unionBoxes(free.map(objectBounds));
+  const setAnchor = (kind: "start" | "end", anchor: PinAnchor) => {
+    const target = kind === "start" ? pinFirst : pinLast;
+    if (!target || !selBox) return;
+    const p = pinFor(target, selBox, anchor, kind);
+    useStore.getState().updateObject(target.id, kind === "start" ? { start: p } : { end: p });
+  };
   const ties = objects.every((o) => tiesOf(o) === tiesOf(objects[0])) ? tiesOf(objects[0]) : null;
   const same = <T,>(f: (o: DesignObject) => T) => (objects.every((o) => f(o) === f(objects[0])) ? f(objects[0]) : undefined);
   return (
     <Section title="Commands" defaultOpen={!!(one?.start || one?.end || choice !== "auto" || last.stopAfter)}>
-      {one &&
-        (["start", "end"] as const).map((k) => (
+      {(["start", "end"] as const).map((k) => {
+        const target = k === "start" ? pinFirst : pinLast;
+        return (
           <Row
             key={k}
-            label={k === "start" ? "Start point" : "End point"}
-            title="Drag the S (start) or E (end) pin on the canvas to control where stitching enters or leaves; double-click a pin to return to automatic"
+            label={k === "start" ? "Start at" : "End at"}
+            title={
+              k === "start"
+                ? "Where the selection begins stitching: its first object sewn starts as near this point of the selection as it can — drag the S pin on the canvas for anywhere else"
+                : "Where the selection finishes: its last object sewn ends as near this point of the selection as it can — drag the E pin on the canvas for anywhere else"
+            }
           >
-            <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span className="stat">
-                {one[k] ? `${one[k]![0].toFixed(1)}, ${one[k]![1].toFixed(1)} mm` : k === "start" ? "Nearest the last object" : "Automatic"}
-              </span>
-              {one[k] && (
+            <span className="dz-inline">
+              <AnchorPicker
+                label={k === "start" ? "Start point" : "End point"}
+                value={target && selBox ? anchorOf(target, selBox, k) : null}
+                disabled={!target || !selBox}
+                onPick={(a) => setAnchor(k, a)}
+              />
+              <span className="stat">{target?.[k] ? `${target[k]![0].toFixed(1)}, ${target[k]![1].toFixed(1)} mm` : "auto"}</span>
+              {objects.some((o) => o[k]) && (
                 <button
                   className="btn sm ghost"
-                  title={k === "start" ? "Reset to automatic start point (nearest the previous object)" : "Reset to automatic end point"}
-                  onClick={() => useStore.getState().updateObject(one.id, { [k]: undefined })}
+                  title={k === "start" ? "Back to automatic: the nearest point to the previous object" : "Back to automatic: where the engine ends it"}
+                  onClick={() => all(k === "start" ? { start: undefined } : { end: undefined })}
                 >
-                  Reset
+                  Auto
                 </button>
               )}
             </span>
           </Row>
-        ))}
+        );
+      })}
+
       <Row
         label="After it"
         title={`What the needle does between ${one ? "this object" : "the last selected object"} and the next one — you can also click the line between two objects on the canvas (View ▸ Jump stitches)`}
