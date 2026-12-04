@@ -222,10 +222,12 @@ jobs:
     timeout-minutes: 20
     steps:
       # the browser build, the MSI and the setup .exe from the three jobs above
+      # (only those: the container job's build cache is an artifact too)
       - uses: actions/download-artifact@v4
         with:
           path: assets
           merge-multiple: true
+          pattern: filum-*
 
       - name: What will be published
         run: ls -l assets
