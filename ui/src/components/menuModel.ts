@@ -53,6 +53,7 @@ import {
   Settings,
   Sparkles,
   Spline,
+  Tag,
   Trash2,
   Undo2,
   Ungroup,
@@ -380,6 +381,14 @@ export function buildMenus(): Record<string, MenuItem[]> {
         disabled: !hasClipboard(),
         hint: "Paste copied objects at their exact original position",
         disabledHint: "Copy or cut an object first",
+      },
+      {
+        label: "Rename selected…",
+        icon: Tag,
+        run: () => s.setDialog("rename"),
+        disabled: !hasSel,
+        hint: "Name the selected objects or groups in order — Badge 1, Badge 2 …",
+        disabledHint: "Select one or more objects first",
       },
       "-",
       {
@@ -1249,6 +1258,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
       {
         label: "Docs",
         icon: BookOpen,
+        kbd: "F1",
         run: () => s.setDialog("docs"),
         hint: "Read the guide that ships with Filum: getting started, every tool, stitch types, lettering, export and more",
       },

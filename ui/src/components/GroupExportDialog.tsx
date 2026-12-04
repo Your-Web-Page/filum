@@ -6,15 +6,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { FileArchive } from "lucide-react";
 import { engine } from "../engine/client";
-import { exportSections } from "../lib/exportFiles";
+import { exportSections, isMachineFormat } from "../lib/exportFiles";
 import { designSections, sectionFileBase } from "../lib/sections";
 import { safeSetItem } from "../lib/storage";
 import { useStore } from "../store";
 import type { FormatInfo } from "../types";
 import { Dialog } from "./ui";
-
-/** Formats a machine reads: not the project, the data files or pictures. */
-const NOT_MACHINE = new Set(["filum", "svg", "csv", "txt", "col", "edr", "inf", "threadlist", "png_realistic", "png_simple"]);
 
 export function GroupExportDialog({ onClose }: { onClose: () => void }) {
   const doc = useStore((s) => s.doc);
@@ -23,14 +20,23 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     engine.formats().then(setFormats);
   }, []);
-  const machine = formats.filter((f) => f.canWrite && !NOT_MACHINE.has(f.extension));
+  const machine = formats.filter((f) => f.canWrite && isMachineFormat(f.extension));
   const [fmt, setFmt] = useState(() => localStorage.getItem("filum.format") ?? "pes");
   useEffect(() => {
     if (machine.length && !machine.some((f) => f.extension === fmt)) setFmt(machine[0].extension);
   }, [machine, fmt]);
   const pesVersion = localStorage.getItem("filum.pesVersion") === "6" ? 6 : 1;
   const name = doc.name || "design";
-  const files = sections.map((s) => `${sectionFileBase(name, s)}.${fmt}`);
+  // the ZIP gives a repeated name a " (2)" of its own: the preview does too
+  const files = useMemo(() => {
+    const seen = new Map<string, number>();
+    return sections.map((s) => {
+      const base = sectionFileBase(name, s);
+      const n = (seen.get(base) ?? 0) + 1;
+      seen.set(base, n);
+      return `${base}${n > 1 ? ` (${n})` : ""}.${fmt}`;
+    });
+  }, [sections, name, fmt]);
   const few = sections.length < 2;
   const doExport = () => {
     safeSetItem("filum.format", fmt);
@@ -94,7 +100,7 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
           </div>
           <ol className="ge-files">
             {files.map((f, i) => (
-              <li key={f}>
+              <li key={i}>
                 <span className="ge-name">{f}</span>
                 <span className="hint">
                   {sections[i].ids.length} object{sections[i].ids.length === 1 ? "" : "s"}

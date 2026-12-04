@@ -2,7 +2,7 @@
 // added and removed objects, and the design's own settings.
 
 import type { DesignObject, StitchDocument } from "../types";
-import { changesBetween, describeChange, noChange } from "./history";
+import { changesBetween, describeChange } from "./history";
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -37,8 +37,7 @@ const before = doc([a, b]);
 
 // no edit at all
 const same = changesBetween(before, before);
-check(noChange(same), "the same document has no changes");
-check(describeChange(same) === "No change", "the same document says so");
+check(describeChange(same) === "No change", "the same document has no changes");
 
 // one object changed: the untouched one keeps its identity
 const changedB = { ...b, name: "b2" };

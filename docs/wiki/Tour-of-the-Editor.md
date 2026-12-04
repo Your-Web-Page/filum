@@ -58,6 +58,7 @@ The right panel has two tabs, and Filum switches between them for you:
 
 - **Selection** shows what's selected: *Transform*, *Thread*, *Stitch patterns*, *Stitch options*, *Notes*, *Commands* and *Element info*. Lettering has its own sections: *Text*, *On a path*, *Shape*, *Stitches*, *Batch lettering* and *Font*.
 - **Notes** keeps a note about the selected object — a client's instruction, a thread to match, a size to check. It is saved with the design, shown when you hover the object in Layers, and never stitched or exported.
+- **Edit ▸ Rename selected…** names several objects or groups in order (*Badge 1*, *Badge 2* …) — quick after **Divide for hoops**, a repeat or batch lettering, so every file and row is easy to tell apart.
 - With **several objects** selected, *Stitch options* appears once per stitch type (for example *Fill (3)* and *Satin (1)*). A change there, a slider, a style card or a defaults button, goes to every selected object of that type in one undo step; a line under the heading names the settings that still differ between them. Linked clones, locked objects, gradients and tartans are left out (edit them one at a time). To edit the outlines of several objects together, select them and press <kbd>A</kbd>: the node tool shows all their points. Drag a box from an empty spot to pick the points inside it (they light up as you drag; <kbd>Shift</kbd> adds to the points already picked, <kbd>Alt</kbd> takes them away), or <kbd>Shift</kbd>-click points one by one, then move, align or change them together.
 - **Design** covers the whole design: *Hoop*, *Fabric & thread*, *Stitch processing*, *Machine*, *Stitch-out*, *Time estimates*, *Fabric look* and *Design info*.
 
@@ -73,7 +74,7 @@ If you don't know where something is, press <kbd>Ctrl</kbd>+<kbd>K</kbd> and typ
 
 **Edit ▸ History…** lists every change since the design opened, newest last, with what each step did (*2 objects changed*, *threads changed*, *renamed*). Click a step to go back to it; the steps after it stay available as **Redo**. It is the long way round of <kbd>Ctrl</kbd>+<kbd>Z</kbd> when you want to see where you were ten steps ago.
 
-**Help ▸ Docs** opens this guide inside the app, with a search box that reads every page.
+**Help ▸ Docs** (<kbd>F1</kbd>) opens this guide inside the app, with a search box that reads every page.
 
 ![The command palette](images/command-palette.webp)
 

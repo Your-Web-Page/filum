@@ -4,7 +4,7 @@
 
 import { useMemo, type ReactNode } from "react";
 import { openExternal } from "../lib/platform";
-import { docImage } from "./pages";
+import { docImage, pageById } from "./pages";
 
 /** A page's text as blocks. */
 export function Markdown({ text, onPage }: { text: string; onPage: (id: string) => void }) {
@@ -187,6 +187,25 @@ function listAt(lines: string[], start: number, indent: number, onPage: (id: str
     }
     items.push({ text: m[3], sub: [] });
     i++;
+    // an indented line that is not a list item continues this item's text
+    while (i < lines.length && lines[i].trim() && !bullet.test(lines[i]) && /^\s+\S/.test(lines[i])) {
+      items[items.length - 1].text += ` ${lines[i].trim()}`;
+      i++;
+    }
+  }
+  // an indented paragraph after a list inside an item belongs to that item
+  while (i < lines.length && items.length && lines[i].trim() && !bullet.test(lines[i]) && /^\s{2,}\S/.test(lines[i])) {
+    items[items.length - 1].text += ` ${lines[i].trim()}`;
+    i++;
+  }
+  // a blank line, then an indented paragraph: it still belongs to the item above
+  let j = i;
+  while (j < lines.length && !lines[j].trim()) j++;
+  if (j < lines.length && items.length && !bullet.test(lines[j]) && new RegExp(`^\\s{${indent + 2},}\\S`).test(lines[j])) {
+    let extra = "";
+    while (j < lines.length && lines[j].trim() && !bullet.test(lines[j])) extra += ` ${lines[j++].trim()}`;
+    items[items.length - 1].text += extra;
+    i = j;
   }
   const rows = items.map((it, n) => (
     <li key={n}>
@@ -229,16 +248,22 @@ function inline(text: string, onPage: (id: string) => void, key: string): ReactN
           .replace(/\.md.*$/i, "")
           .toLowerCase();
         out.push(
-          <a
-            key={id}
-            href={`#doc-${page}`}
-            onClick={(e) => {
-              e.preventDefault();
-              onPage(page);
-            }}
-          >
-            {inline(label, onPage, `${id}-l`)}
-          </a>,
+          pageById(page) ? (
+            <a
+              key={id}
+              href={`#doc-${page}`}
+              onClick={(e) => {
+                e.preventDefault();
+                onPage(page);
+              }}
+            >
+              {inline(label, onPage, `${id}-l`)}
+            </a>
+          ) : (
+            <span key={id} className="md-missing" title="Not part of the built-in guide">
+              {label}
+            </span>
+          ),
         );
       } else if (/^https?:/i.test(href)) {
         out.push(

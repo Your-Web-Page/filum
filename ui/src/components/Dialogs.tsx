@@ -27,6 +27,7 @@ import { AiOptimizeDialog } from "./AiOptimizeDialog";
 import { HistoryDialog } from "./HistoryDialog";
 import { DocsDialog } from "./DocsDialog";
 import { GroupExportDialog } from "./GroupExportDialog";
+import { RenameDialog } from "./RenameDialog";
 
 const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
 const fmtKeys = (s: string) =>
@@ -286,6 +287,8 @@ export function Dialogs() {
       return <DocsDialog onClose={close} />;
     case "groupexport":
       return <GroupExportDialog onClose={close} />;
+    case "rename":
+      return <RenameDialog onClose={close} />;
     case "shortcuts":
       return <ShortcutsDialog onClose={close} />;
     case "about":

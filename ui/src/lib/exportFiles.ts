@@ -15,6 +15,12 @@ import { designSections, sectionDoc, sectionFileBase } from "./sections";
 export const PNG_TARGETS = ["png_realistic", "png_simple"] as const;
 export const isPicture = (t: string) => (PNG_TARGETS as readonly string[]).includes(t);
 
+/** Formats that are not a machine file: projects, data files and pictures. */
+const NOT_MACHINE = new Set(["filum", "svg", "csv", "txt", "col", "edr", "inf", "threadlist", ...PNG_TARGETS]);
+
+/** A format an embroidery machine reads. */
+export const isMachineFormat = (ext: string) => !NOT_MACHINE.has(ext);
+
 export interface PictureSettings {
   dpiRealistic: number;
   dpiSimple: number;

@@ -50,9 +50,3 @@ export function fitScale(box: Pick<Box, "w" | "h">, hoop: HoopField, margin = 0)
   }
   return { scale: lo, width: w * lo, height: h * lo };
 }
-
-/** How much of a hoop a box uses (1: fills it), for a hint or a warning. */
-export function hoopUse(box: Pick<Box, "w" | "h">, hoop: HoopField): number {
-  const f = fitScale(box, hoop);
-  return f.scale >= 1 ? 1 : f.scale;
-}

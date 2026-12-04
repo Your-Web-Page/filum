@@ -42,13 +42,6 @@ export const DOC_PAGES: DocPage[] = [
 
 export const pageById = (id: string): DocPage | undefined => DOC_PAGES.find((p) => p.id === id);
 
-/** "Getting-Started.md" or "getting-started.md#hoops" → "getting-started". */
-export const pageIdFromHref = (href: string) =>
-  href
-    .replace(/^.*\//, "")
-    .replace(/\.md(#.*)?$/i, "")
-    .toLowerCase();
-
 /** Every picture in docs/wiki/images, by file name, as a bundled URL. */
 const IMAGES = import.meta.glob("../../../docs/wiki/images/*", { eager: true, query: "?url", import: "default" }) as Record<string, string>;
 

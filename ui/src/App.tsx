@@ -197,6 +197,7 @@ function useShortcuts() {
       if (k === "4") return s.set({ finished: !s.finished });
       if (k === "0" || k === ")") return fit(e.shiftKey ? "design" : "hoop");
       if (k === "?") return s.setDialog("shortcuts");
+      if (k === "f1") return (e.preventDefault(), s.setDialog("docs"));
       if ((k === "d" || e.code === "KeyD") && e.altKey) return (e.preventDefault(), cloneSelection());
       if (k === "d" && e.shiftKey) return s.set({ showDensity: !s.showDensity });
       if (k === "+" || k === "=") return zoomBy(KEY_ZOOM);

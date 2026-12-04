@@ -15,6 +15,8 @@ export function DocsDialog({ onClose }: { onClose: () => void }) {
   const open = useCallback(
     (next: string) => {
       if (!pageById(next)) return;
+      // a page opened from a link or the list shows itself, not the search results
+      setQ("");
       setBack((b) => [...b.slice(-19), id]);
       setId(next);
       body.current?.scrollTo({ top: 0 });

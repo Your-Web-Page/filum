@@ -38,9 +38,6 @@ export function changesBetween(before: StitchDocument, after: StitchDocument): C
   return { added, removed, changed, threads: before.threads !== after.threads, hoop: before.hoop !== after.hoop, name: before.name !== after.name };
 }
 
-/** True when a step left the design as it was. */
-export const noChange = (c: Change) => !c.added && !c.removed && !c.changed && !c.threads && !c.hoop && !c.name;
-
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 /** One line for the History list: "3 objects changed · 1 object added". */

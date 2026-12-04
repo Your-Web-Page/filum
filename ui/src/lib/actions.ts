@@ -336,7 +336,8 @@ export function fitInHoop() {
   const box = unionBoxes(s.doc.objects.filter((o) => ids.has(o.id)).map(objectBounds));
   if (!box) return;
   const hoop = s.doc.hoop;
-  const fitted = fitScale(box, hoop);
+  // half a millimetre to spare: the satin's width and pull compensation reach past the paths
+  const fitted = fitScale(box, hoop, 0.5);
   const size = `${hoop.width} × ${hoop.height} mm`;
   if (fitted.scale >= 0.9999) return s.toast(`It already fits the ${size} hoop — nothing to scale`);
   const [cx, cy] = [box.x + box.w / 2, box.y + box.h / 2];

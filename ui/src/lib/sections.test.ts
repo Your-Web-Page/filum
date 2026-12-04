@@ -2,7 +2,7 @@
 // what is left out, and the file names.
 
 import type { DesignObject, StitchDocument } from "../types";
-import { designSections, fileSlug, hasSections, sectionDoc, sectionFileBase } from "./sections";
+import { designSections, fileSlug, sectionDoc, sectionFileBase } from "./sections";
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -54,10 +54,6 @@ const unnamed = designSections({
   groupParents: undefined,
 } as unknown as StitchDocument);
 check(unnamed.length === 2 && unnamed.every((s) => s.name === "Group"), "unnamed groups get a plain name");
-
-// one section is not worth splitting
-check(hasSections(doc), "this design has sections");
-check(!hasSections({ ...doc, objects: [obj("a", "h1")] } as StitchDocument), "one section is not a split");
 
 // the section's own document
 const part = sectionDoc(doc, sections[0]);

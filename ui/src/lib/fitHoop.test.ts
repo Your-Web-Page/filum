@@ -1,7 +1,7 @@
 // Fitting a design in the hoop (npm run test:match fitHoop): the factor, the
 // rounded and oval fields, and never growing a design.
 
-import { fitScale, hoopUse } from "./fitHoop";
+import { fitScale } from "./fitHoop";
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -55,9 +55,5 @@ check(near(inOval.scale, 0.6, 0.002), `300 × 100 in a 200 × 100 oval scales to
 
 // nothing to scale
 check(fitScale({ w: 0, h: 0 }, rect).scale === 1, "an empty box has nothing to scale");
-
-// how much of the hoop a design uses
-check(hoopUse({ w: 50, h: 50 }, rect) === 1, "a design that fits uses the hoop fully (nothing to do)");
-check(near(hoopUse({ w: 200, h: 100 }, rect), 0.5), "a design twice the hoop is at half use");
 
 console.log(failed ? `\n${failed} failed` : "fitHoop: all passed");

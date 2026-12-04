@@ -3,7 +3,7 @@
 // group holds go into a final "Ungrouped" section, so nothing is left out.
 // Pure functions on documents.
 
-import type { DesignObject, StitchDocument } from "../types";
+import type { StitchDocument } from "../types";
 import { topGroupOf } from "./groups";
 import { cleanFileName } from "./machines";
 
@@ -62,12 +62,3 @@ export function sectionDoc(doc: StitchDocument, section: DesignSection): StitchD
 export function sectionFileBase(design: string, section: DesignSection): string {
   return `${cleanFileName(design) || "design"}_${fileSlug(section.name)}`;
 }
-
-/** True when splitting the design into files would make more than one. */
-export const hasSections = (doc: StitchDocument) => designSections(doc).length > 1;
-
-/** Just the ids of a section, for a caller that filters objects itself. */
-export const sectionObjects = (objects: readonly DesignObject[], section: DesignSection) => {
-  const wanted = new Set(section.ids);
-  return objects.filter((o) => wanted.has(o.id));
-};

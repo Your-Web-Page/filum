@@ -1,4 +1,5 @@
-/* Edit ▸ History: the steps of the undo history, newest last. */
+/* Dialogs that are lists: the undo history, naming several objects, and the
+   files Export each group writes. */
 
 .hl {
   list-style: none;
@@ -63,6 +64,17 @@
 .hl-undone .hl-what {
   text-decoration: line-through;
   text-decoration-color: var(--border-strong);
+}
+
+/* Edit ▸ Rename selected: the names it will give. */
+.rename-list {
+  margin: 0 0 var(--sp-2);
+  padding-left: var(--sp-5);
+  font-size: var(--fs-sm);
+}
+
+.rename-list li {
+  padding: var(--sp-0-5) 0;
 }
 
 /* File ▸ Export each group: the files the ZIP will hold. */
