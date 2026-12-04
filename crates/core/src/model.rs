@@ -912,6 +912,11 @@ pub struct FillParams {
     pub cross_max_length: f64,
     /// Shift of the cross stitch grid (mm, x y). Ink/Stitch `cross_offset_mm`.
     pub cross_offset: [f64; 2],
+    /// The contours are drawn as overlapping pieces that add up — font
+    /// glyphs, a connected script's letters — so they are filled with the
+    /// non-zero winding rule instead of even-odd: where strokes cross, the
+    /// crossing is sewn rather than left as a gap.
+    pub nonzero: bool,
     /// Grow (or with < 0 shrink) the shape before fill stitching, against
     /// gaps between shapes (mm). Ink/Stitch `expand_mm`.
     pub expand: f64,
@@ -1267,6 +1272,7 @@ impl Default for FillParams {
             cross_flip: false,
             cross_threads: 1,
             cross_offset: [0.0, 0.0],
+            nonzero: false,
             expand: 0.0,
             ramp: None,
             meander_pattern: MeanderPattern::Square,

@@ -2004,6 +2004,14 @@ fn edge_run(rings: &[Ring], stitch_len: f64, start: Option<Point>, f: u8) -> Vec
 /// and auto underlay rules).
 pub fn fill_on(paths: &[SubPath], p: &FillParams, fabric: &crate::model::FabricProfile, start: Option<Point>, end: Option<Point>) -> Vec<Run> {
     let mut rings = fill_rings(paths);
+    // outlines drawn as overlapping pieces that add up (font glyphs, a
+    // connected script's letters): even-odd would leave every crossing out
+    if p.nonzero && !rings.is_empty() {
+        let merged = crate::clip::non_zero(&rings);
+        if !merged.is_empty() {
+            rings = merged;
+        }
+    }
     let original = rings.clone();
     // Ink/Stitch "expand": the shape grows (or shrinks) before it is filled
     if p.expand.abs() > 1e-6 && !rings.is_empty() {
@@ -2431,6 +2439,21 @@ mod tests {
 
     fn square(s: f64) -> SubPath {
         SubPath::polyline(&[pt(0.0, 0.0), pt(s, 0.0), pt(s, s), pt(0.0, s)], true)
+    }
+
+    #[test]
+    fn crossing_contours_add_up_when_the_fill_says_so() {
+        // two strokes crossing, as a connected script's letters are drawn
+        let across = SubPath::polyline(&[pt(0.0, 4.0), pt(12.0, 4.0), pt(12.0, 5.5), pt(0.0, 5.5)], true);
+        let down = SubPath::polyline(&[pt(5.0, 0.0), pt(6.5, 0.0), pt(6.5, 10.0), pt(5.0, 10.0)], true);
+        let in_crossing = |runs: &[Run]| runs.iter().flatten().filter(|(p, _)| p.x > 5.2 && p.x < 6.3 && p.y > 4.2 && p.y < 5.3).count();
+        let f = crate::model::Fabric::Cotton.profile();
+        let even = FillParams { underlay: false, ..Default::default() };
+        let non_zero = FillParams { underlay: false, nonzero: true, ..Default::default() };
+        let a = fill_on(&[across.clone(), down.clone()], &even, &f, None, None);
+        let b = fill_on(&[across, down], &non_zero, &f, None, None);
+        assert_eq!(in_crossing(&a), 0, "even-odd leaves the crossing unsewn");
+        assert!(in_crossing(&b) > 0, "the non-zero rule sews the crossing");
     }
 
     fn row(pattern: Option<RowPattern>, row: i64, ltr: bool) -> Vec<f64> {

@@ -306,6 +306,11 @@ check(variantId("→") === "ltr" && variantId("↓") === "ttb" && variantId("btt
   check(objs.length === 1 && objs[0].paths.length === 1, "missing characters: no .notdef box stitched");
   objs = await layoutText(ospec("一丁"), outline);
   check(objs.length === 0, "only missing characters: nothing (so another font can be used)");
+  objs = await layoutText(ospec("AB"), outline);
+  check(
+    objs.length === 1 && objs[0].stitch.type === "fill" && objs[0].stitch.nonzero === true,
+    "outline lettering: the letters' contours add up where they cross (one fill, non-zero rule)",
+  );
 
   // --- transforms keep the lettering parametric ---------------------------------------
   {

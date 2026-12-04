@@ -316,6 +316,8 @@ export interface FillParams {
   crossMaxLength?: number;
   /** Shift of the cross stitch grid, mm (x, y). */
   crossOffset?: [number, number];
+  /** Contours that overlap add up (font glyphs, a connected script's letters): fill with the non-zero rule, not even-odd. */
+  nonzero?: boolean;
   /** Grow (or shrink, < 0) the shape before fill stitching, mm (Ink/Stitch "expand"). */
   expand?: number;
   /** Curved fill: 0 = straight rows along the angle, 1 = rows follow the outline. */

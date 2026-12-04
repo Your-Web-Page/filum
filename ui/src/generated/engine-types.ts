@@ -624,6 +624,13 @@ crossMaxLength: number,
  */
 crossOffset: [number, number], 
 /**
+ * The contours are drawn as overlapping pieces that add up — font
+ * glyphs, a connected script's letters — so they are filled with the
+ * non-zero winding rule instead of even-odd: where strokes cross, the
+ * crossing is sewn rather than left as a gap.
+ */
+nonzero: boolean, 
+/**
  * Grow (or with < 0 shrink) the shape before fill stitching, against
  * gaps between shapes (mm). Ink/Stitch `expand_mm`.
  */

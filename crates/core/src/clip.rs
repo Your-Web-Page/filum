@@ -32,6 +32,18 @@ pub fn region(rings: &[Ring]) -> Region {
     c2::union_subjects_d(&paths, FillRule::EvenOdd, PREC)
 }
 
+/// Rings → a normalised region under the non-zero rule: overlapping sub-paths
+/// add up. Fonts (and most vector editors) wind their outlines this way, so a
+/// glyph or a script's joined letters drawn as several crossing pieces are one
+/// solid shape instead of having every crossing cut out (even-odd).
+pub fn non_zero(rs: &[Ring]) -> Vec<Ring> {
+    let paths: PathsD = rs.iter().filter(|r| r.len() >= 3).map(|r| path_of(r)).collect();
+    if paths.is_empty() {
+        return vec![];
+    }
+    rings(&c2::union_subjects_d(&paths, FillRule::NonZero, PREC))
+}
+
 /// Simple polygons, each filled on its own (their union).
 pub fn polygons(polys: &[Ring]) -> Region {
     let paths: PathsD = polys

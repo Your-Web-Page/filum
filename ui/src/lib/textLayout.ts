@@ -1094,7 +1094,8 @@ export async function layoutText(spec: TextSpec, font: LoadedFont): Promise<Desi
       if (paths.length) {
         if (spec.style === "fill" || spec.style === "fillBorder")
           ps.push({
-            obj: obj(paths, { type: "fill", ...defaultFill(), angle: spec.fillAngle, underlayInset: 0.2 }, spec.thread),
+            // the letters' contours overlap (a script's joins, a glyph's own crossings): they add up
+            obj: obj(paths, { type: "fill", ...defaultFill(), angle: spec.fillAngle, underlayInset: 0.2, nonzero: true }, spec.thread),
             role: "fill",
             name: "fill",
             thread: spec.thread,
