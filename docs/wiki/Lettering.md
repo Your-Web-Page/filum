@@ -10,6 +10,7 @@ Click the font name in the context bar (**Choose font**) to open the **Fonts** d
 
 - **Embroidery fonts**: **134** pre-digitized fonts from the Ink/Stitch community collection are bundled, and 8 more are an optional download (see below). Every letter was digitized by hand with its own satin columns and underlay, so these give the best results. Each font is designed for a range of sizes (for example 18–37 mm), and Filum warns you if you go outside it. The collection includes right-to-left and multi-colour fonts, and everything works offline.
 - **Outline fonts**: TTF/OTF fonts, stitched by Filum as a fill, a satin edge, a fill with an edge, or a triple-run outline. Nunito, Bebas Neue and Pacifico come bundled.
+- **Google fonts**: the Google Fonts collection. Pick a family and it downloads to this device once (from Google's repository, under its own licence) and stitches as an outline font from then on.
 - **System fonts**: the fonts installed on your computer, in browsers that can list them.
 
 ![The Fonts dialog](images/fonts.webp)

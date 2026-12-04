@@ -40,6 +40,8 @@ export interface FontEntry {
   direction?: string;
   original?: string;
   url?: string;
+  /** Google fonts: the file the family is stored as once downloaded (key `file:<file>`). */
+  file?: string;
 }
 
 const BASE = "/embroidery-fonts";

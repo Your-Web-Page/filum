@@ -18,7 +18,8 @@ import { useStore } from "../store";
 import type { DesignObject, DesignOptions } from "../types";
 import { HoopOptions } from "./Bars";
 import { HoopShapeRow, MaterialSection } from "./MaterialPanel";
-import { HOOPS, hoopIndex, hoopOf } from "../lib/hoops";
+import { hoopIndex, hoopOf } from "../lib/hoops";
+import { useHoopList } from "../lib/useHoops";
 import { fitHoopToDesign } from "../lib/actions";
 import { Num, PatternInput, Row, Section, Toggle } from "./ui";
 import { formatPattern, parsePattern } from "../lib/patterns";
@@ -42,6 +43,7 @@ export function ScenePanel() {
   const doc = useStore((s) => s.doc);
   const commit = useStore((s) => s.commit);
   const fabricAll = useStore((s) => s.fabricAll);
+  const hoops = useHoopList();
   return (
     <div className="props">
       <Section title="Hoop">
@@ -51,12 +53,12 @@ export function ScenePanel() {
             style={{ width: "100%" }}
             value={hoopIndex(doc.hoop)}
             onChange={(e) => {
-              const h = HOOPS[+e.target.value];
+              const h = hoops[+e.target.value];
               if (h) commit((d) => ({ ...d, hoop: hoopOf(h) }));
             }}
           >
             <option value={-1}>Custom</option>
-            <HoopOptions />
+            <HoopOptions hoops={hoops} />
           </select>
         </Row>
         <div className="grid2">
@@ -83,18 +85,27 @@ export function ScenePanel() {
         </div>
         <HoopShapeRow />
         <Row label="Custom size" title="Any frame: type its width and height above, or fit a hoop round the whole design">
-          <button
-            className="btn sm ghost"
-            title={
-              doc.objects.length
-                ? "A custom hoop round the whole design with a 10 mm margin, the design centred in it"
-                : "Add something to the design first, then fit a hoop round it"
-            }
-            onClick={fitHoopToDesign}
-            disabled={!doc.objects.length}
-          >
-            Fit to design
-          </button>
+          <div className="dz-inline">
+            <button
+              className="btn sm ghost"
+              title={
+                doc.objects.length
+                  ? "A custom hoop round the whole design with a 10 mm margin, the design centred in it"
+                  : "Add something to the design first, then fit a hoop round it"
+              }
+              onClick={fitHoopToDesign}
+              disabled={!doc.objects.length}
+            >
+              Fit to design
+            </button>
+            <button
+              className="btn sm ghost"
+              title="Add your own hoops and groups to the picker, remove the ones you don't use, or reset to the bundled ones"
+              onClick={() => useStore.getState().setDialog("hoops")}
+            >
+              Manage hoops…
+            </button>
+          </div>
         </Row>
         <Row label="Fabric inside" title="Fill the hoop with the fabric colour in the vector and stitch views. Off: the hoop is shown as an outline only">
           <Toggle on={fabricAll} onChange={(v) => useStore.getState().set({ fabricAll: v })} />
