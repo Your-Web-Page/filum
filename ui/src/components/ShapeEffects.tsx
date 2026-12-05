@@ -11,7 +11,7 @@ import { objectBounds, unionBoxes } from "../lib/geometry";
 import { applyEffect, DEFAULT_EFFECTS, WARPS, type Box, type EffectId, type EffectParams, type WarpStyle } from "../lib/shapeOps";
 import { useStore } from "../store";
 import type { DesignObject, StitchDocument, SubPath } from "../types";
-import { Dialog, Row, Seg, Slider, Toggle } from "./ui";
+import { Dialog, Row, Seg, Slider, Toggle, Btn } from "./ui";
 import { safeSetItem } from "../lib/storage";
 
 const KEY = "filum.effects";
@@ -174,17 +174,17 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
             {orig.length} object{orig.length === 1 ? "" : "s"} · {nodesBefore} → {nodesAfter} anchor points
           </span>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="btn primary"
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={!orig.length}
             title={!orig.length ? "Select one or more shapes first" : "Apply effect to selected shapes (one undo step)"}
             onClick={apply}
           >
             Apply
-          </button>
+          </Btn>
         </>
       }
     >
@@ -279,9 +279,9 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
                   />
                 </Row>
                 <Row label="Variation" title="Generate a different random edge pattern using the same size and detail">
-                  <button className="btn sm" title="Pick a new random edge variation" onClick={() => set("roughen", { seed: (p.roughen.seed % 9973) + 1 })}>
+                  <Btn size="small" title="Pick a new random edge variation" onClick={() => set("roughen", { seed: (p.roughen.seed % 9973) + 1 })}>
                     Shuffle
-                  </button>
+                  </Btn>
                 </Row>
               </>
             )}

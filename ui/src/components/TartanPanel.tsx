@@ -7,7 +7,7 @@ import { useState } from "react";
 import { parsePalette, paletteCode, paletteProblem, patchTartan, swatchCss, syncTartan, tartanColors, tartanMirrored, type TartanStripe } from "../lib/tartan";
 import { useStore } from "../store";
 import type { TartanParams } from "../types";
-import { Num, Row, Section, Seg, Slider, Toggle } from "./ui";
+import { Num, Row, Section, Seg, Slider, Toggle, SelectBox, Btn, TextInput } from "./ui";
 
 export function TartanSection({ t }: { t: TartanParams }) {
   const set = (patch: Partial<TartanParams>) => {
@@ -76,8 +76,8 @@ export function TartanSection({ t }: { t: TartanParams }) {
                 onChange={(v) => setStripes(stripes.map((x, k) => (k === i ? { ...x, width: v } : x)))}
               />
             </span>
-            <select
-              className="select"
+            <SelectBox
+             
               value={s.render}
               title="Choose whether this stripe is sewn, left open so fabric shows through, or sewn in the previous stripe's colour"
               onChange={(e) => setStripes(stripes.map((x, k) => (k === i ? { ...x, render: Number(e.target.value) as 0 | 1 | 2 } : x)))}
@@ -85,7 +85,7 @@ export function TartanSection({ t }: { t: TartanParams }) {
               <option value={1}>Sewn</option>
               <option value={0}>Left out</option>
               <option value={2}>Same colour</option>
-            </select>
+            </SelectBox>
             <button
               className="icon-btn"
               title={stripes.length <= 1 ? "A tartan pattern needs at least one stripe" : "Remove this stripe"}
@@ -97,13 +97,13 @@ export function TartanSection({ t }: { t: TartanParams }) {
             </button>
           </div>
         ))}
-        <button
-          className="btn sm ghost"
+        <Btn
+          variant="subtle" size="small"
           title="Add another stripe to the pattern"
           onClick={() => setStripes([...stripes, { color: stripes[stripes.length - 1]?.color ?? "#000000", width: 2, render: 1 }])}
         >
           <Plus size={12} /> Stripe
-        </button>
+        </Btn>
       </div>
       <Row label="Mirrored" title="Reflects the stripe pattern in reverse at both ends for classic symmetrical tartan">
         <Toggle on={symmetric} onChange={(v) => set({ palette: equal ? paletteCode(warp, v) : paletteCode(warp, v, weft), symmetry: v })} />
@@ -137,8 +137,8 @@ export function TartanSection({ t }: { t: TartanParams }) {
           </span>
         </Row>
         <Row label="Pattern code" title="Compact stripe code (colour/width pairs) — edit or paste a tartan pattern code">
-          <input
-            className="input"
+          <TextInput
+           
             style={{ width: "100%", fontSize: "var(--fs-xs)" }}
             placeholder="#cc2222/6 #114422/4"
             defaultValue={t.palette}

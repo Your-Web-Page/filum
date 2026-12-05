@@ -12,7 +12,7 @@ import { syncTextThreads } from "../lib/textSettle";
 import { useStore } from "../store";
 import type { ThreadListEntry } from "../types";
 import { lastChart } from "./ThreadPicker";
-import { Dialog } from "./ui";
+import { Dialog, Btn, SelectBox } from "./ui";
 import "../output.css";
 
 /** Pick a thread list file and open the dialog with it. */
@@ -120,16 +120,16 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button className="btn" title="Open a TXT, COL, EDR or INF thread list file" onClick={pick}>
+          <Btn  title="Open a TXT, COL, EDR or INF thread list file" onClick={pick}>
             <FileText size={14} /> {file.bytes.length ? "Other file…" : "Choose file…"}
-          </button>
+          </Btn>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button className="btn primary" disabled={!applied || !blocks.length} title={applyTitle} onClick={apply}>
+          </Btn>
+          <Btn variant="primary" disabled={!applied || !blocks.length} title={applyTitle} onClick={apply}>
             Apply {applied ? `${applied} colour${applied === 1 ? "" : "s"}` : ""}
-          </button>
+          </Btn>
         </>
       }
     >
@@ -167,14 +167,14 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
               </p>
               <label className="row" title="Thread chart used to look up colours for the catalogue numbers in this list">
                 <span>Match numbers in</span>
-                <select className="select" value={chart} onChange={(e) => setChart(e.target.value)}>
+                <SelectBox value={chart} onChange={(e) => setChart(e.target.value)}>
                   {charts.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
                     </option>
                   ))}
                   {!charts.some((c) => c.id === chart) && <option value={chart}>{chartLabel(chart)}</option>}
-                </select>
+                </SelectBox>
               </label>
             </>
           )}

@@ -8,7 +8,7 @@ import { engine } from "../engine/client";
 import { defaultStitch, pathsToPath2D, uid } from "../lib/geometry";
 import { useStore } from "../store";
 import { FLAG, type DesignObject, type StitchParams, type SubPath } from "../types";
-import { Dialog, Num, Row, Seg, Toggle } from "./ui";
+import { Dialog, Num, Row, Seg, Toggle, Btn } from "./ui";
 import "../output.css";
 import { loadMerged, safeSetItem } from "../lib/storage";
 import { planBounds } from "../lib/planBounds";
@@ -205,11 +205,11 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
                   : ""}
           </span>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="btn primary"
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={!shapes || busy}
             title={
               !objects.length
@@ -223,7 +223,7 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
             onClick={apply}
           >
             {keep ? "Add shapes" : "Replace with shapes"}
-          </button>
+          </Btn>
         </>
       }
     >

@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { engine } from "../engine/client";
 import { useStore } from "../store";
 import type { ElementInfo, ObjectInfo } from "../types";
-import { Section } from "./ui";
+import { Section, Btn } from "./ui";
 import "../output.css";
 
 const KIND: Record<string, string> = {
@@ -187,9 +187,9 @@ function Panel({ ids }: { ids: string[] }) {
         </>
       )}
       <div className="ei-actions">
-        <button className="btn sm ghost" onClick={copy} title="Copy every object's stitch stats as a tab-separated table to paste into a spreadsheet">
+        <Btn variant="subtle" size="small" onClick={copy} title="Copy every object's stitch stats as a tab-separated table to paste into a spreadsheet">
           <Copy size={12} /> Copy table
-        </button>
+        </Btn>
       </div>
     </div>
   );

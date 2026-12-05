@@ -7,6 +7,7 @@ import { autoGuides, selectedSatin, setGuides } from "../lib/satinGuides";
 import { clearOrientation, freeSides, orientationLines } from "../lib/satinSides";
 import { useStore } from "../store";
 import { replaceObject } from "../lib/docEdit";
+import { Btn } from "./ui";
 
 export function GuideActions({ compact = false }: { compact?: boolean }) {
   // re-render with the document
@@ -42,26 +43,26 @@ export function GuideActions({ compact = false }: { compact?: boolean }) {
         {n ? `${n} ${pairs ? "point pair" : "guide"}${n > 1 ? "s" : ""}` : "Across"}
       </span>
       {!compact && tool !== "guides" && (
-        <button className="btn sm" title="Add, move or rotate direction guides on the canvas (D)" onClick={() => useStore.getState().setTool("guides")}>
+        <Btn size="small" title="Add, move or rotate direction guides on the canvas (D)" onClick={() => useStore.getState().setTool("guides")}>
           <StitchAngle size={12} /> Edit
-        </button>
+        </Btn>
       )}
-      <button
-        className="btn sm ghost"
+      <Btn
+        variant="subtle" size="small"
         title="Add diagonal direction guides at every corner sharper than 30° so stitches fan smoothly round the turn — replaces any existing guides"
         onClick={auto}
       >
         <Sparkles size={12} /> Corners
-      </button>
+      </Btn>
       {n > 0 && (
-        <button
-          className="btn sm ghost"
+        <Btn
+          variant="subtle" size="small"
           title={`Remove all ${pairs ? "point pairs" : "direction guides"} — stitches run straight across the column again`}
           aria-label={pairs ? "Remove all point pairs" : "Remove all direction guides"}
           onClick={() => replace(clearOrientation(o))}
         >
           <Trash2 size={12} />
-        </button>
+        </Btn>
       )}
     </div>
   );

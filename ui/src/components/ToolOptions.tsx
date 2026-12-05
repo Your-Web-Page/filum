@@ -28,7 +28,7 @@ import { RAMP_PROFILES, rampMembers, rampOf, removeRamp, selectedRamp, updateRam
 import { useStore } from "../store";
 import { is2D, selectedGradient } from "../lib/gradient";
 import { GradientBarCompact, KindPicker, RowStylePicker } from "./GradientPanel";
-import { Num, Seg } from "./ui";
+import { CheckBox, Num, RangeSlider, Seg, Btn, SelectBox } from "./ui";
 import { GuideActions } from "./SatinGuides";
 
 type DrawTool = "pen" | "freehand" | "satin";
@@ -110,17 +110,19 @@ export function ToolOptionsBar({ tool }: { tool: DrawTool }) {
         )}
         <label className="ctx-field ctx-slider" title="Stroke smoothing — higher values steady hand wobble and produce cleaner curves">
           Smoothing
-          <input type="range" min={0} max={1} step={0.05} value={opts.freehand.smoothing} onChange={(e) => set("freehand", { smoothing: +e.target.value })} />
+          <RangeSlider min={0} max={1} step={0.05} value={opts.freehand.smoothing} onChange={(_, d) => set("freehand", { smoothing: d.value })} />
           <span className="ctx-val">{Math.round(opts.freehand.smoothing * 100)}%</span>
         </label>
         <label className="ctx-field" title="Sharp-corner angle — turns sharper than this stay corners instead of rounding out">
           Corners
           <Num value={opts.freehand.corners ?? 65} unit="°" step={5} min={10} max={170} digits={0} onChange={(v) => set("freehand", { corners: v })} />
         </label>
-        <label className="ctx-field" title="Turn nearly straight parts of your sketch into crisp straight lines">
-          <input type="checkbox" checked={opts.freehand.lines ?? true} onChange={(e) => set("freehand", { lines: e.target.checked })} />
-          Straight lines
-        </label>
+        <CheckBox
+          label="Straight lines"
+          title="Turn nearly straight parts of your sketch into crisp straight lines"
+          checked={opts.freehand.lines ?? true}
+          onChange={(_, d) => set("freehand", { lines: !!d.checked })}
+        />
         <span className="ctx-label">Closed shapes</span>
         <Seg
           label="Closed shapes"
@@ -243,11 +245,11 @@ export function ShapeToolBar() {
         <span>Shape</span>
       </span>
       <span className="ctx-label">Shape</span>
-      <button className="btn sm" title="Pick the shape to draw — then drag on the canvas to place it" aria-haspopup="dialog" onClick={() => setPicking(true)}>
+      <Btn size="small" title="Pick the shape to draw — then drag on the canvas to place it" aria-haspopup="dialog" onClick={() => setPicking(true)}>
         <ShapeGlyph kind={o.kind} size={14} />
         {SHAPE_KINDS.find((s) => s.kind === o.kind)?.name ?? "Shape"}
         <ChevronDown size={12} />
-      </button>
+      </Btn>
       {counted && (
         <label
           className="ctx-field"
@@ -453,13 +455,13 @@ function RampToolBar({ modeSeg }: { modeSeg: React.ReactNode }) {
       <div className="vsep" />
       <label className="ctx-field" title="How quickly the stitch spacing opens up from dense to light">
         Profile
-        <select className="select" value={profile} onChange={(e) => change({ profile: e.target.value as typeof profile })}>
+        <SelectBox value={profile} onChange={(e) => change({ profile: e.target.value as typeof profile })}>
           {RAMP_PROFILES.map((p) => (
             <option key={p.id} value={p.id} title={p.hint}>
               {p.label}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </label>
       <label className="ctx-field" title="Row spacing at the densest end — smaller means fuller coverage">
         Dense
@@ -471,9 +473,9 @@ function RampToolBar({ modeSeg }: { modeSeg: React.ReactNode }) {
       </label>
       {o && <RowStylePicker objects={members} />}
       {o && (
-        <button className="btn sm ghost" title="Convert back to a plain even fill (a blend keeps its first colour)" onClick={() => removeRamp(o.id)}>
+        <Btn variant="subtle" size="small" title="Convert back to a plain even fill (a blend keeps its first colour)" onClick={() => removeRamp(o.id)}>
           <Trash2 size={13} /> Remove
-        </button>
+        </Btn>
       )}
       <HelpLine
         text={

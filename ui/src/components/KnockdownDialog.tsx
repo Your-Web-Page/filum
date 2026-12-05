@@ -15,7 +15,7 @@ import { defaultDesignOptions } from "../lib/geometry";
 import { createKnockdown, DEFAULT_KNOCKDOWN, type JoinStyle, type KnockdownSelectionOptions } from "../lib/knockdown";
 import { useStore } from "../store";
 import type { DesignOptions } from "../types";
-import { Dialog, Num, Row, Seg, Toggle } from "./ui";
+import { Dialog, Num, Row, Seg, Toggle, Btn } from "./ui";
 import { loadMerged, safeSetItem } from "../lib/storage";
 
 type Scope = "design" | "selection";
@@ -46,14 +46,14 @@ function ColourRow({ value, onChange }: { value: string; onChange: (hex: string)
     <Row label="Colour" title="Thread colour for the knockdown net — usually matched to the fabric so it blends in">
       <div className="kd-color">
         <input type="color" value={color} onChange={(e) => onChange(e.target.value)} title="Choose knockdown thread colour" />
-        <button
-          className="btn sm ghost"
+        <Btn
+          variant="subtle" size="small"
           disabled={matches}
           title={matches ? "Already matches the current fabric colour" : "Match the current fabric colour so the net blends in"}
           onClick={() => onChange(fabricColor)}
         >
           Fabric
-        </button>
+        </Btn>
       </div>
     </Row>
   );
@@ -202,18 +202,18 @@ export function KnockdownDialog({ onClose }: { onClose: () => void }) {
         scope === "design" ? (
           <>
             <div className="spacer" />
-            <button className="btn primary" onClick={onClose}>
+            <Btn variant="primary" onClick={onClose}>
               Done
-            </button>
+            </Btn>
           </>
         ) : (
           <>
             <div className="spacer" />
-            <button className="btn" onClick={onClose}>
+            <Btn  onClick={onClose}>
               Cancel
-            </button>
-            <button
-              className="btn primary"
+            </Btn>
+            <Btn
+              variant="primary"
               disabled={!hasSel || busy}
               onClick={create}
               title={
@@ -225,7 +225,7 @@ export function KnockdownDialog({ onClose }: { onClose: () => void }) {
               }
             >
               {busy ? "Working…" : "Create knockdown"}
-            </button>
+            </Btn>
           </>
         )
       }

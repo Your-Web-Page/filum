@@ -1260,7 +1260,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         icon: BookOpen,
         kbd: "F1",
         run: () => s.setDialog("docs"),
-        hint: "Read the guide that ships with Filum: getting started, every tool, stitch types, lettering, export and more",
+        hint: "Read the guide that ships with Your Embroidery Software: getting started, every tool, stitch types, lettering, export and more",
       },
       { label: "Command palette…", kbd: `${mod}K`, run: () => s.setDialog("palette"), hint: "Search and run any menu command by typing a few letters" },
       { label: "Keyboard shortcuts", kbd: "?", run: () => s.setDialog("shortcuts"), hint: "View all keyboard and mouse shortcuts on one page" },
@@ -1275,8 +1275,8 @@ export function buildMenus(): Record<string, MenuItem[]> {
         run: () => s.openSettings("downloads"),
         hint: "Download optional embroidery fonts and thread charts with separate licences",
       },
-      { label: "Licences…", run: () => s.setDialog("licenses"), hint: "Inspect open-source and font licences included in Filum" },
-      { label: "About Filum", run: () => s.setDialog("about"), hint: "Version, credits and open-source details" },
+      { label: "Licences…", run: () => s.setDialog("licenses"), hint: "Inspect open-source and font licences included in Your Embroidery Software" },
+      { label: "About Your Embroidery Software", run: () => s.setDialog("about"), hint: "Version, credits and open-source details" },
     ],
   };
 }

@@ -23,6 +23,11 @@
   width: 30px;
   height: 28px;
 }
+.toolrail .icon-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
 .toolrail .grp-sep {
   width: 22px;
   height: 1px;

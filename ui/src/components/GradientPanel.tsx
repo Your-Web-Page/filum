@@ -37,7 +37,7 @@ import {
 import { useStore } from "../store";
 import type { DitherMethod, GradientKind, GradientParams, DesignObject } from "../types";
 import { ThreadPicker } from "./ThreadPicker";
-import { followPointer, Num, Row, Section, Seg, Slider } from "./ui";
+import { followPointer, Num, Row, Section, Seg, Slider, Btn, SelectBox } from "./ui";
 
 /** Paint a dithered preview of the gradient into a canvas. */
 function paintDither(
@@ -456,8 +456,8 @@ function Gradient2DEditor({ group }: { group: string }) {
               />
             </label>
           )}
-          <button
-            className="btn sm ghost"
+          <Btn
+            variant="subtle" size="small"
             disabled={!valid.length}
             title={
               !valid.length
@@ -473,18 +473,18 @@ function Gradient2DEditor({ group }: { group: string }) {
             }}
           >
             <Trash2 size={12} />
-          </button>
+          </Btn>
         </div>
       </div>
       {tool !== "gradient" && (
-        <button
-          className="btn sm"
+        <Btn
+          size="small"
           style={{ marginBottom: 6 }}
           title="Switch to the Gradient tool (G) to move or add points directly on the canvas"
           onClick={() => useStore.getState().setTool("gradient")}
         >
           Edit {isMesh ? "mesh" : "points"} on canvas (G)
-        </button>
+        </Btn>
       )}
     </>
   );
@@ -541,16 +541,16 @@ export function GradientSection({ group }: { group: string }) {
                   }
                 />
               </label>
-              <button
-                className="btn sm ghost"
+              <Btn
+                variant="subtle" size="small"
                 title="Reverse the order of the gradient colours"
                 aria-label="Reverse colours"
                 onClick={() => setStops(group, reverseStops(stops))}
               >
                 <ArrowLeftRight size={12} />
-              </button>
-              <button
-                className="btn sm ghost"
+              </Btn>
+              <Btn
+                variant="subtle" size="small"
                 disabled={stops.length <= 2}
                 title={stops.length <= 2 ? "A gradient needs at least two colour stops" : "Delete this colour stop"}
                 aria-label="Delete stop"
@@ -562,7 +562,7 @@ export function GradientSection({ group }: { group: string }) {
                 }
               >
                 <Trash2 size={12} />
-              </button>
+              </Btn>
             </div>
           </div>
         </>
@@ -577,13 +577,13 @@ export function GradientSection({ group }: { group: string }) {
             : "Controls how quickly one colour fades into the next (linear, eased, or stepped bands)"
         }
       >
-        <select className="select" value={g.curve} onChange={(e) => up({ curve: e.target.value as GradientParams["curve"] })}>
+        <SelectBox value={g.curve} onChange={(e) => up({ curve: e.target.value as GradientParams["curve"] })}>
           {CURVES.map((c) => (
             <option key={c.id} value={c.id}>
               {c.label}
             </option>
           ))}
-        </select>
+        </SelectBox>
         {g.curve === "steps" && (
           <span title="Number of distinct colour bands across the gradient">
             <Num value={g.steps} step={1} min={2} max={12} digits={0} onChange={(v) => up({ steps: Math.round(v) })} />
@@ -642,9 +642,9 @@ export function GradientSection({ group }: { group: string }) {
         </Row>
         {g.dither === "noise" && mix === "dither" && (
           <Row label="Variation" title="Generate a different random dither speckle pattern">
-            <button className="btn sm" title="Pick a new random speckle variation" onClick={() => up({ seed: (g.seed % 9973) + 1 })}>
+            <Btn size="small" title="Pick a new random speckle variation" onClick={() => up({ seed: (g.seed % 9973) + 1 })}>
               Shuffle
-            </button>
+            </Btn>
           </Row>
         )}
       </Section>
@@ -656,9 +656,9 @@ export function GradientSection({ group }: { group: string }) {
             : "Drag the gradient on the canvas with the Gradient tool (G)."}{" "}
         Every colour is its own layer; together they keep an even density.
       </p>
-      <button className="btn sm ghost" title="Flatten back to a single-colour fill — keeps the shape" onClick={() => removeGradient(group)}>
+      <Btn variant="subtle" size="small" title="Flatten back to a single-colour fill — keeps the shape" onClick={() => removeGradient(group)}>
         Remove gradient
-      </button>
+      </Btn>
     </div>
   );
 }
@@ -688,8 +688,8 @@ export function GradientBarCompact({ group }: { group: string }) {
         </div>
       )}
       <KindPicker value={g.kind} compact onChange={(k) => setGradientKind(group, k)} />
-      <select
-        className="select"
+      <SelectBox
+       
         style={{ width: 96 }}
         title="Transition curve — how quickly or smoothly colours fade between stops"
         value={g.curve}
@@ -700,10 +700,10 @@ export function GradientBarCompact({ group }: { group: string }) {
             {c.label}
           </option>
         ))}
-      </select>
+      </SelectBox>
       {!blended && (
-        <select
-          className="select"
+        <SelectBox
+         
           style={{ width: 104 }}
           title="Dither pattern — how stitch cells mix colours across the transition"
           value={g.dither}
@@ -714,7 +714,7 @@ export function GradientBarCompact({ group }: { group: string }) {
               {d.label}
             </option>
           ))}
-        </select>
+        </SelectBox>
       )}
     </>
   );

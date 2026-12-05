@@ -7,7 +7,7 @@ import { useState } from "react";
 import { CARD_WIDTH_MM, CSS_PX_PER_MM, calibrationFrom, dpiOf, pxPerMm, validCalibration } from "../lib/screen";
 import { fit } from "../lib/zoom";
 import { useStore } from "../store";
-import { Dialog, Num } from "./ui";
+import { Dialog, Num, Btn, RangeSlider } from "./ui";
 
 /** The ruler on screen is this long (mm at the scale being tried). */
 const RULER_MM = 100;
@@ -57,17 +57,17 @@ export function ScreenDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           {validCalibration(saved) && (
-            <button className="btn ghost" onClick={reset} title="Go back to the 96 dpi that browsers assume — 100% may no longer match real size">
+            <Btn variant="subtle" onClick={reset} title="Go back to the 96 dpi that browsers assume — 100% may no longer match real size">
               <RotateCcw size={14} /> Forget the calibration
-            </button>
+            </Btn>
           )}
           <span className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button className="btn primary" onClick={save}>
+          </Btn>
+          <Btn variant="primary" onClick={save}>
             Save
-          </button>
+          </Btn>
         </>
       }
     >
@@ -87,13 +87,13 @@ export function ScreenDialog({ onClose }: { onClose: () => void }) {
         </div>
         <label className="screen-cal-stretch">
           <span>Stretch</span>
-          <input type="range" min={MIN_PX} max={MAX_PX} step={0.005} value={px} onChange={(e) => setPx(Number(e.target.value))} />
-          <button className="btn sm ghost" onClick={() => setPx((v) => Math.max(MIN_PX, v - 0.005))} title="Shrink the ruler a little">
+          <RangeSlider min={MIN_PX} max={MAX_PX} step={0.005} value={px} onChange={(_, d) => setPx(d.value)} />
+          <Btn variant="subtle" size="small" onClick={() => setPx((v) => Math.max(MIN_PX, v - 0.005))} title="Shrink the ruler a little">
             −
-          </button>
-          <button className="btn sm ghost" onClick={() => setPx((v) => Math.min(MAX_PX, v + 0.005))} title="Stretch the ruler a little">
+          </Btn>
+          <Btn variant="subtle" size="small" onClick={() => setPx((v) => Math.min(MAX_PX, v + 0.005))} title="Stretch the ruler a little">
             +
-          </button>
+          </Btn>
         </label>
         <div className="screen-cal-measure">
           <span>Or measure it: the ruler above is</span>

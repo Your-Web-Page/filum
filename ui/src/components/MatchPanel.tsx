@@ -8,7 +8,7 @@ import { createPortal } from "react-dom";
 import { fitTargetId, loadMatchOptions, myLines, previewFit, saveMatchOptions, useMyThreads, type FitTarget } from "../lib/threads";
 import { MATCH_PRESETS, type MatchOptions } from "../lib/threadMatch";
 import { useStore } from "../store";
-import { Grip, Num, placeNear, Row, Slider, Toggle, useDismiss, useMovable } from "./ui";
+import { Grip, Num, placeNear, Row, Slider, Toggle, useDismiss, useMovable, SelectBox } from "./ui";
 
 const PRESET_HINT: Record<string, string> = {
   faithful: "Closest overall spool for every colour by colour difference (ΔE).",
@@ -179,14 +179,14 @@ function MatchPanel({
         />
       </Row>
       <Row label="Prefer brand" title={preferBrandTitle}>
-        <select className="select" value={opts.preferBrand} disabled={noBrands} title={preferBrandTitle} onChange={(e) => set({ preferBrand: e.target.value })}>
+        <SelectBox value={opts.preferBrand} disabled={noBrands} title={preferBrandTitle} onChange={(e) => set({ preferBrand: e.target.value })}>
           <option value="">Any</option>
           {brands.map((b) => (
             <option key={b} value={b}>
               {b}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </Row>
       <Row label="Fabric aware" title="Avoid spools that nearly match the canvas fabric colour so stitches don't disappear into the background">
         <span className="dz-inline">

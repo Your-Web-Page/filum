@@ -6,7 +6,7 @@
 import { ChevronDown, ChevronRight, ExternalLink, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { embroideryIndex, embroideryLicense, type EmbroideryIndex } from "../lib/fonts";
-import { Dialog, ExtLink } from "./ui";
+import { Dialog, ExtLink, Btn } from "./ui";
 
 interface Item {
   name: string;
@@ -122,7 +122,7 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
     cargo: data?.cargo ?? [],
   };
   const tabs: [Tab, string][] = [
-    ["app", "Filum"],
+    ["app", "Your Embroidery Software"],
     ["embroidery", `Embroidery fonts (${embroidery.length})`],
     ["fonts", `Fonts (${lists.fonts.length})`],
     ["ported", "Ported code"],
@@ -227,9 +227,9 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
                     : "Loading the licence list…"}
                 </span>
                 {q && (
-                  <button className="btn sm ghost" onClick={() => setQuery("")}>
+                  <Btn variant="subtle" size="small" onClick={() => setQuery("")}>
                     Clear search
-                  </button>
+                  </Btn>
                 )}
               </div>
             )}

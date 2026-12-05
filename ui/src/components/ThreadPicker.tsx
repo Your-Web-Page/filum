@@ -5,7 +5,7 @@
 import { Check, ChevronDown, Download, Focus, Plus, Search, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Grip, placeNear, useDismiss, useMovable } from "./ui";
+import { Grip, placeNear, useDismiss, useMovable, TextInput, Btn } from "./ui";
 import {
   DEFAULT_CHART,
   SOURCE_LABEL,
@@ -168,9 +168,9 @@ function ChartMenu({
     <div className="popover chart-menu" ref={ref} style={{ left: pos.left, top: pos.top, maxHeight: pos.maxHeight }}>
       <label className="chart-search">
         <Search size={13} />
-        <input
+        <TextInput
           ref={input}
-          className="input"
+         
           placeholder={`Search ${total} charts — brand, line, collection`}
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -245,15 +245,15 @@ function ChartMenu({
         </button>
       )}
       <div className="cm-foot">
-        <button
+        <Btn
           type="button"
-          className="btn sm"
+          size="small"
           onClick={install}
           disabled={busy}
           title="Install a Thread palette (.gpl) file as a chart — stays available across designs"
         >
           <Download size={12} /> Install palette (.gpl)…
-        </button>
+        </Btn>
         <span className="stat">MY My threads · IS Bundled · EN Embroidery Nerds · MD Madeira · ★ Installed</span>
       </div>
     </div>,
@@ -355,8 +355,8 @@ export function ChartBrowser({
         />
         <label className="chart-search">
           <Search size={13} />
-          <input
-            className="input"
+          <TextInput
+           
             placeholder="Name, code or #hex"
             title="Search by colour name, catalogue code or hex colour (#RRGGBB)"
             value={q}
@@ -471,8 +471,8 @@ function ThreadPopover({ anchor, current, onPick, onClose }: { anchor: HTMLEleme
             setHexText(e.target.value.toUpperCase());
           }}
         />
-        <input
-          className="input mono"
+        <TextInput
+          className="mono"
           placeholder="#3366CC"
           aria-label="Custom colour hex code"
           title="Enter a 6-digit hex colour code, such as #3366CC"
@@ -485,14 +485,14 @@ function ThreadPopover({ anchor, current, onPick, onClose }: { anchor: HTMLEleme
           }}
           style={{ width: 84 }}
         />
-        <button
+        <Btn
           type="button"
-          className="btn sm primary"
+          variant="primary" size="small"
           title={`Apply custom colour ${custom.toUpperCase()} to this thread`}
           onClick={() => pick({ name: custom.toUpperCase(), color: custom, brand: "", code: "" })}
         >
           Use colour
-        </button>
+        </Btn>
       </div>
       {recent.length > 0 && (
         <div className="pop-sec">

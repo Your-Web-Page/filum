@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { useStore } from "../store";
 import type { DesignObject } from "../types";
-import { Section } from "./ui";
+import { Section, TextArea } from "./ui";
 
 const IS_MAC = typeof navigator !== "undefined" && navigator.platform.toLowerCase().includes("mac");
 
@@ -17,8 +17,7 @@ export function NotesSection({ o }: { o: DesignObject }) {
   };
   return (
     <Section title="Notes">
-      <textarea
-        className="input"
+      <TextArea
         style={{ width: "100%", minHeight: 54 }}
         placeholder="A note about this object — a client's instruction, a thread to match…"
         value={text}

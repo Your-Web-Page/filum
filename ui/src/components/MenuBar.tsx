@@ -42,7 +42,7 @@ export function MenuBar() {
   const s = useStore.getState();
   const docName = useStore((st) => st.doc.name);
   const saved = useStore((st) => st.saved);
-  const title = `${docName || "Untitled"}${saved ? "" : " •"} — Filum`;
+  const title = `${docName || "Untitled"}${saved ? "" : " •"} — Your Embroidery Software`;
   useWindowTitle(title);
   const focused = useWindowFocused();
 
@@ -117,7 +117,11 @@ export function MenuBar() {
         <Redo2 size={15} />
       </button>
       {/* the free space moves the window (desktop); double-click maximises */}
-      <div className="title-drag" data-tauri-drag-region />
+      <div className="title-drag" data-tauri-drag-region>
+        <span className="title-app" data-tauri-drag-region>
+          Your Embroidery Software
+        </span>
+      </div>
       <button
         className="icon-btn"
         aria-label="Command palette"

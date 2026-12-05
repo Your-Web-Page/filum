@@ -66,7 +66,7 @@ import { mod, type MenuItem } from "./menuModel";
 import { objectBounds, pathsToPath2D, satinOutline } from "../lib/geometry";
 import { planOf, useStore } from "../store";
 import type { Connection, DesignObject } from "../types";
-import { useDismiss } from "./ui";
+import { useDismiss, SelectBox, Btn } from "./ui";
 import { shallow } from "zustand/shallow";
 
 function Thumb({ o, color }: { o: DesignObject; color: string }) {
@@ -883,13 +883,13 @@ export function LayersPanel() {
             </button>
           )}
         </label>
-        <select className="select" value={kind} aria-label="Filter by stitch type" onChange={(e) => setKind(e.target.value as KindFilter)}>
+        <SelectBox value={kind} aria-label="Filter by stitch type" onChange={(e) => setKind(e.target.value as KindFilter)}>
           {KIND_FILTERS.map(([k, label]) => (
             <option key={k} value={k}>
               {label}
             </option>
           ))}
-        </select>
+        </SelectBox>
         <button
           className="icon-btn"
           title="Organise layers — group by thread or stitch type, fold groups, show or unlock everything"
@@ -902,9 +902,9 @@ export function LayersPanel() {
       {filtering && (
         <div className="layers-filtered">
           {rows.filter((x) => x.kind === "object").length} of {allRows.filter((x) => x.kind === "object").length} rows
-          <button className="btn sm ghost" onClick={() => (setQuery(""), setKind("all"))}>
+          <Btn variant="subtle" size="small" onClick={() => (setQuery(""), setKind("all"))}>
             Clear
-          </button>
+          </Btn>
         </div>
       )}
       {menu && <Menu items={menu.items} x={menu.x} y={menu.y} onClose={closeMenu} />}

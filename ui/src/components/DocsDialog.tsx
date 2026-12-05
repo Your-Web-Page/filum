@@ -5,7 +5,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { DOC_PAGES, pageById } from "../docs/pages";
 import { Markdown } from "../docs/markdown";
-import { Dialog } from "./ui";
+import { Dialog, TextInput, Btn } from "./ui";
 
 /** A page's text without picture and link targets: what a search should match. */
 const readable = (body: string) => body.replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1");
@@ -48,8 +48,8 @@ export function DocsDialog({ onClose }: { onClose: () => void }) {
     <Dialog wide title="Documentation" onClose={onClose}>
       <div className="docs">
         <aside className="docs-list">
-          <input
-            className="input docs-search"
+          <TextInput
+            className="docs-search"
             placeholder="Search the guide…"
             value={q}
             autoFocus
@@ -68,9 +68,9 @@ export function DocsDialog({ onClose }: { onClose: () => void }) {
           {shown ? (
             <>
               {back.length > 0 && (
-                <button className="btn sm ghost docs-back" onClick={goBack} title={`Back to ${backLabel}`}>
+                <Btn variant="subtle" size="small" className="docs-back" onClick={goBack} title={`Back to ${backLabel}`}>
                   <ArrowLeft size={13} /> {backLabel}
-                </button>
+                </Btn>
               )}
               <Markdown text={shown.body} onPage={open} />
             </>

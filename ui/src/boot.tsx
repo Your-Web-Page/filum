@@ -42,7 +42,7 @@ if (isTauri)
         !kept &&
         lost &&
         !confirm(
-          `Close Filum without saving? ${lost === 1 ? "One design has changes" : `${lost} designs have changes`} since the last save, and they'll be lost.`,
+          `Close Your Embroidery Software without saving? ${lost === 1 ? "One design has changes" : `${lost} designs have changes`} since the last save, and they'll be lost.`,
         )
       )
         e.preventDefault();

@@ -2456,6 +2456,28 @@ mod tests {
         assert!(in_crossing(&b) > 0, "the non-zero rule sews the crossing");
     }
 
+    #[test]
+    fn a_counter_stays_open_with_the_non_zero_rule() {
+        // a font's counter is wound the other way round, so it stays a hole
+        let ring = |r: f64| -> Vec<Point> {
+            (0..64)
+                .map(|i| {
+                    let a = i as f64 / 64.0 * TAU;
+                    pt(20.0 + r * a.cos(), 20.0 + r * a.sin())
+                })
+                .collect()
+        };
+        let mut inner = ring(4.0);
+        inner.reverse();
+        let paths = vec![SubPath::polyline(&ring(10.0), true), SubPath::polyline(&inner, true)];
+        let p = FillParams { underlay: false, nonzero: true, ..Default::default() };
+        let f = crate::model::Fabric::Cotton.profile();
+        let runs = fill_on(&paths, &p, &f, None, None);
+        let centre = pt(20.0, 20.0);
+        assert_eq!(runs.iter().flatten().filter(|(q, _)| q.dist(centre) < 3.0).count(), 0, "the counter is left open");
+        assert!(runs.iter().flatten().any(|(q, _)| q.dist(centre) > 6.0), "the ring around it is sewn");
+    }
+
     fn row(pattern: Option<RowPattern>, row: i64, ltr: bool) -> Vec<f64> {
         let mut out: Run = Vec::new();
         stitch_row(&mut out, 0.0, 0.0, 40.0, row, 3.0, 4, ltr, &TatamiOpts { pattern, ..TatamiOpts::default() }, 0);

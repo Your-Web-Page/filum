@@ -12,7 +12,7 @@ import { GradientSection } from "./GradientPanel";
 import { defaultGuide, normAngle, objectBounds } from "../lib/geometry";
 import { useStore, type StitchPatch } from "../store";
 import type { DesignObject, StitchParams } from "../types";
-import { Num, PatternInput, Row, Section, Seg, Slider, Toggle } from "./ui";
+import { Num, PatternInput, Row, Section, Seg, Slider, Toggle, Btn, SelectBox, TextInput } from "./ui";
 import { Satin3dSection } from "./Satin3dSection";
 import { beansToPasses, formatPattern, parsePattern, passesToBeans } from "../lib/patterns";
 import { defaultRippleGuide, isRipple } from "../lib/rippleGuide";
@@ -185,9 +185,9 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             <Toggle on={!!st.meanderClip} onChange={(v) => up({ meanderClip: v })} />
           </Row>
           <Row label="Variation" title="Generate a different random meander path inside the shape">
-            <button className="btn sm" title="Try another random meander layout" onClick={() => up({ seed: ((st.seed ?? 1) % 9973) + 1 })}>
+            <Btn size="small" title="Try another random meander layout" onClick={() => up({ seed: ((st.seed ?? 1) % 9973) + 1 })}>
               Shuffle
-            </button>
+            </Btn>
           </Row>
         </>
       )}
@@ -210,8 +210,8 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             />
           </Row>
           <Row label="Guide" title="Reset the guide curve or use a custom line drawn on the canvas">
-            <button
-              className="btn sm"
+            <Btn
+              size="small"
               title="Reset the guide to an S-curve across the shape"
               onClick={() => {
                 // each object's guide across its own shape
@@ -226,7 +226,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               }}
             >
               Reset
-            </button>
+            </Btn>
             <span className="stat" title="Select this fill and an open line together, then choose Path ▸ Use line as fill guide">
               or draw a line, then Path ▸ Use line as fill guide
             </span>
@@ -338,8 +338,8 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               "The order the rows (and underlay) are sewn in\nOne way: top row down, pushing the fabric one way only · Centre out: middle to both sides · Ink/Stitch: least travel, ends where it started"
             }
           >
-            <select
-              className="select"
+            <SelectBox
+             
               aria-label="Sewing order"
               value={st.centerOut ? "centre" : st.tatamiRoute === "inkStitch" ? "inkStitch" : "oneWay"}
               onChange={(e) => {
@@ -350,7 +350,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               <option value="oneWay">One way</option>
               <option value="centre">Centre out</option>
               <option value="inkStitch">Ink/Stitch</option>
-            </select>
+            </SelectBox>
           </Row>
           <Row
             label="Skip last"
@@ -389,7 +389,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
       {st.method === "tatami" && !st.gradient && (
         <Row label="Carving" title="Line up needle penetrations into an embossed pattern across the fill">
           <span className="dz-inline">
-            <select className="select" value={st.carve ?? "none"} onChange={(e) => up({ carve: e.target.value as NonNullable<typeof st.carve> })}>
+            <SelectBox value={st.carve ?? "none"} onChange={(e) => up({ carve: e.target.value as NonNullable<typeof st.carve> })}>
               {(
                 [
                   ["none", "None"],
@@ -404,7 +404,7 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
                   {l}
                 </option>
               ))}
-            </select>
+            </SelectBox>
             {(st.carve ?? "none") !== "none" && (
               <span title="Size of one carved pattern repeat">
                 <Num value={st.carveSize ?? 6} unit="mm" step={0.5} min={1} max={40} onChange={(v) => up({ carveSize: v })} />
@@ -432,9 +432,9 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
                 />
               </span>
               {!!st.crossSizeY && (
-                <button className="btn sm ghost" title="Reset the cell height to match the cell width" onClick={() => up({ crossSizeY: 0 })}>
+                <Btn variant="subtle" size="small" title="Reset the cell height to match the cell width" onClick={() => up({ crossSizeY: 0 })}>
                   Square
-                </button>
+                </Btn>
               )}
             </span>
           </Row>
@@ -596,8 +596,8 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             >
               <span className="dz-inline">
                 <Num value={st.underlayAngle} step={15} unit="°" onChange={(v) => up({ underlayAngle: v, underlayAngles: undefined })} />
-                <input
-                  className="input"
+                <TextInput
+                 
                   style={{ width: 90 }}
                   placeholder="or a list"
                   title="Optional list of angles separated by spaces for multiple underlay passes"
@@ -798,9 +798,9 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
             />
           </span>
           {((st.randomWider ?? 0) > 0 || (st.randomNarrower ?? 0) > 0 || (st.randomSpacing ?? 0) > 0 || (st.splitJitter ?? 0) > 0 || !!st.splitRandomPhase) && (
-            <button className="btn sm ghost" title="Try another random stitch texture" onClick={() => up({ randomSeed: ((st.randomSeed ?? 1) % 9973) + 1 })}>
+            <Btn variant="subtle" size="small" title="Try another random stitch texture" onClick={() => up({ randomSeed: ((st.randomSeed ?? 1) % 9973) + 1 })}>
               Shuffle
-            </button>
+            </Btn>
           )}
         </span>
       </Row>
@@ -849,8 +849,8 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
             <Toggle on={st.swapRails} onChange={(v) => up({ swapRails: v })} />
           </Row>
           <Row label="Rail direction" title="If one rail was drawn backwards the satin twists — Auto detects this, or set it by hand if a satin looks wrong">
-            <select
-              className="select"
+            <SelectBox
+             
               value={st.reverseRails ?? "automatic"}
               onChange={(e) => up({ reverseRails: e.target.value as NonNullable<typeof st.reverseRails> })}
             >
@@ -859,7 +859,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
               <option value="first">Reverse first</option>
               <option value="second">Reverse second</option>
               <option value="both">Reverse both</option>
-            </select>
+            </SelectBox>
           </Row>
         </>
       )}
@@ -1090,7 +1090,7 @@ function RunningOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: 
       {st.motif && (
         <>
           <Row label="Motif" title="Decorative stitch pattern repeated along the line">
-            <select className="select" value={st.motif.kind} onChange={(e) => up({ motif: { ...st.motif!, kind: e.target.value as typeof st.motif.kind } })}>
+            <SelectBox value={st.motif.kind} onChange={(e) => up({ motif: { ...st.motif!, kind: e.target.value as typeof st.motif.kind } })}>
               {(
                 [
                   ["wave", "Wave"],
@@ -1105,7 +1105,7 @@ function RunningOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: 
                   {l}
                 </option>
               ))}
-            </select>
+            </SelectBox>
           </Row>
           <Row label="Motif size" title="Length of one motif along the line (its height is half of this)">
             <Slider min={1.5} max={15} step={0.5} unit="mm" value={st.motif.size} onChange={(v) => up({ motif: { ...st.motif!, size: v } })} />
@@ -1156,12 +1156,12 @@ function AppliqueOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type:
       {!st.freeEdge && (
         <Section title="2 · Tack-down">
           <Row label="Stitch" title="Stitch that secures the appliqué fabric before you trim the excess">
-            <select className="select" style={{ width: "100%" }} value={st.tackdown} onChange={(e) => up({ tackdown: e.target.value })}>
+            <SelectBox style={{ width: "100%" }} value={st.tackdown} onChange={(e) => up({ tackdown: e.target.value })}>
               <option value="zigzag">Zig-zag</option>
               <option value="eStitch">Blanket (E-stitch)</option>
               <option value="run">Running stitch</option>
               <option value="none">None</option>
-            </select>
+            </SelectBox>
           </Row>
           {st.tackdown !== "none" && (
             <Row label="Inset" title="Distance inside the cut edge, so the tack-down stays hidden under the cover stitch">
@@ -1182,11 +1182,11 @@ function AppliqueOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type:
       )}
       <Section title={st.freeEdge ? "2 · Cover" : "3 · Cover"}>
         <Row label="Stitch" title="Final stitch that seals and finishes the fabric edge">
-          <select className="select" style={{ width: "100%" }} value={st.cover} onChange={(e) => up({ cover: e.target.value })}>
+          <SelectBox style={{ width: "100%" }} value={st.cover} onChange={(e) => up({ cover: e.target.value })}>
             <option value="satin">Satin</option>
             <option value="eStitch">Blanket (E-stitch)</option>
             <option value="none">None (raw edge)</option>
-          </select>
+          </SelectBox>
         </Row>
         {st.cover !== "none" && (
           <>
@@ -1320,9 +1320,9 @@ function RandomLength({ value, onChange, onShuffle }: { value: number; onChange:
         {value > 0 && (
           <>
             <Num value={value} step={5} min={1} max={90} digits={0} unit="%" onChange={onChange} />
-            <button className="btn sm ghost" title="Try another random stitch-length variation" onClick={onShuffle}>
+            <Btn variant="subtle" size="small" title="Try another random stitch-length variation" onClick={onShuffle}>
               Shuffle
-            </button>
+            </Btn>
           </>
         )}
       </span>
@@ -1504,21 +1504,21 @@ function RippleSection({ o }: { o: DesignObject }) {
                   />
                 </Row>
               )}
-              <button
-                className="btn sm ghost"
+              <Btn
+                variant="subtle" size="small"
                 title="Detach the guide and go back to regular ripple spacing"
                 onClick={() => up({ guide: undefined, anchor: undefined })}
               >
                 Remove guide
-              </button>
+              </Btn>
             </>
           ) : (
             <>
               <p className="hint" style={{ margin: "2px 0 6px" }}>
                 Copies can follow a guide line or a satin column: select it together with this ripple and choose “Use as ripple guide”.
               </p>
-              <button
-                className="btn sm"
+              <Btn
+                size="small"
                 title="Add an editable straight guide line across this ripple"
                 onClick={() => {
                   const g = defaultRippleGuide(o);
@@ -1526,7 +1526,7 @@ function RippleSection({ o }: { o: DesignObject }) {
                 }}
               >
                 Add a straight guide
-              </button>
+              </Btn>
             </>
           )}
         </Section>
@@ -1548,14 +1548,14 @@ function RippleSection({ o }: { o: DesignObject }) {
         <p className="hint">
           {closed ? "Drag the target handle on the canvas to move the ripple centre." : "Drag the target handle to choose the side the copies go to."}
           {r.target && (
-            <button
-              className="btn sm ghost"
+            <Btn
+              variant="subtle" size="small"
               title="Return the target handle to its default position"
               onClick={() => up({ target: undefined })}
               style={{ marginLeft: 6 }}
             >
               Reset
-            </button>
+            </Btn>
           )}
         </p>
       )}

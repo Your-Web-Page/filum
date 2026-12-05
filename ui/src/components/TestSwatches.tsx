@@ -6,7 +6,7 @@ import { useMemo, useState } from "react";
 import { objectBoundsCached, transformObject, translateMat, uid } from "../lib/geometry";
 import { useStore } from "../store";
 import type { DesignObject } from "../types";
-import { Dialog, Num, Row } from "./ui";
+import { Dialog, Num, Row, Btn, SelectBox } from "./ui";
 
 /**
  * Numeric stitch settings worth stepping, by stitch type. `scale`: shown
@@ -184,12 +184,12 @@ export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button className="btn primary" disabled={!o || !p} title={makeTitle} onClick={make}>
+          </Btn>
+          <Btn variant="primary" disabled={!o || !p} title={makeTitle} onClick={make}>
             Make {cols * rows} swatch{cols * rows === 1 ? "" : "es"}
-          </button>
+          </Btn>
         </>
       }
     >
@@ -206,13 +206,13 @@ export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
             the selected object (Undo restores it).
           </p>
           <Row label="Setting" title="Which stitch parameter to step across the test swatches">
-            <select className="select" style={{ width: "100%" }} value={p.key} onChange={(e) => (setKey(e.target.value), setStart(null), setInc(null))}>
+            <SelectBox style={{ width: "100%" }} value={p.key} onChange={(e) => (setKey(e.target.value), setStart(null), setInc(null))}>
               {params.map((x) => (
                 <option key={x.key} value={x.key}>
                   {x.label}
                 </option>
               ))}
-            </select>
+            </SelectBox>
           </Row>
           <p className="hint" style={{ margin: "2px 0 4px" }}>
             {p.desc}

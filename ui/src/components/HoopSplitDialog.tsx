@@ -7,7 +7,7 @@ import { objectBounds, unionBoxes } from "../lib/geometry";
 import { DEFAULT_HOOP_SPLIT, gridFor, splitForHoops, type HoopSplitOptions } from "../lib/hoopSplit";
 import { loadMerged, safeSetItem } from "../lib/storage";
 import { useStore } from "../store";
-import { Dialog, Num, Row, Toggle } from "./ui";
+import { Dialog, Num, Row, Toggle, Btn } from "./ui";
 
 const KEY = "filum.hoopSplit";
 
@@ -58,17 +58,17 @@ export function HoopSplitDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="btn primary"
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={!hasDesign}
             onClick={divide}
             title={hasDesign ? "Cut the design into these sections, one group per hoop" : "Draw or open a design first"}
           >
             Divide
-          </button>
+          </Btn>
         </>
       }
     >

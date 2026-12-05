@@ -13,7 +13,7 @@ import { fieldRadius, hoopRadius, inHoop, ovalNorm } from "../lib/materials";
 import { deltaLabel } from "../lib/threads";
 import { useStore } from "../store";
 import { FLAG, type ExportOptions, type FormatInfo, type MachineColorInfo, type PlanData } from "../types";
-import { Dialog, fmtTime, Num, Seg } from "./ui";
+import { Btn, Dialog, fmtTime, Num, Seg, SelectBox, TextInput } from "./ui";
 import { FrameButtons, MachineOptions } from "./MachineOptions";
 import { cutterOf, DEFAULT_CUT_OVER, uncutTrims } from "../lib/cuts";
 import { safeSetItem } from "../lib/storage";
@@ -329,12 +329,16 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
             </span>
           )}
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button className={`btn ${errors ? "danger" : "primary"}`} disabled={exportDisabled} onClick={doExport} title={exportTitle}>
+          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn
+            variant="primary"
+            className={errors ? "danger" : ""}
+            disabled={exportDisabled}
+            onClick={doExport}
+            title={exportTitle}
+          >
             {errors ? "Export anyway" : zipMode ? `Export ${fileName}.zip` : `Export ${fileName}.${ext}`}
-          </button>
+          </Btn>
         </>
       }
     >
@@ -342,14 +346,13 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         <div className="xp-side">
           <section className="xp-sec">
             <h4>Machine</h4>
-            <select
-              className="select"
+            <SelectBox
               value={machine.id}
               onChange={(e) => pickMachine(e.target.value)}
               title={`${machine.models} — the design's machine (Design ▸ Machine)`}
             >
               <MachineOptions />
-            </select>
+            </SelectBox>
             <p className="hint xp-models" title={machine.models}>
               {machine.models}
             </p>
@@ -412,7 +415,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           <section className="xp-sec">
             <h4>File</h4>
             <label className="xp-name">
-              <input className="input" value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} aria-label="Export file name" />
+              <TextInput value={name} onChange={(e) => setName(e.target.value)} spellCheck={false} aria-label="Export file name" />
               <span className="stat">{zipMode ? ".zip" : `.${ext}`}</span>
             </label>
             {fileName !== name.trim() && (

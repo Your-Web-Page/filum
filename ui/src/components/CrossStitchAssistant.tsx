@@ -11,7 +11,7 @@ import { openDigitizer } from "../lib/actions";
 import { flatten, objectBounds, unionBoxes } from "../lib/geometry";
 import { useStore } from "../store";
 import type { CrossKind, DesignObject, FillParams } from "../types";
-import { Dialog, Num, Row, Seg, Slider, Toggle } from "./ui";
+import { Dialog, Num, Row, Seg, Slider, Toggle, Btn } from "./ui";
 
 export const CROSS_KINDS: [CrossKind, string, string][] = [
   ["cross", "×", "Regular cross (×) — both diagonals; classic full cross-stitch coverage"],
@@ -84,8 +84,8 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button
-            className="btn ghost"
+          <Btn
+            variant="subtle"
             title="Convert a photo or artwork into cross stitch in Auto-digitize"
             onClick={() => {
               onClose();
@@ -93,13 +93,13 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
             }}
           >
             <ImageUp size={14} /> From a picture…
-          </button>
+          </Btn>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="btn primary"
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={!fills.length}
             title={
               !fills.length
@@ -109,7 +109,7 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
             onClick={apply}
           >
             {fills.length ? `Make cross stitch (${fills.length})` : "Make cross stitch"}
-          </button>
+          </Btn>
         </>
       }
     >

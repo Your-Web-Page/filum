@@ -19,6 +19,9 @@
 .side-panel.inspector {
   grid-template-rows: 28px auto minmax(0, 1fr);
 }
+.side-panel.inspector.ai-mode {
+  grid-template-rows: 28px minmax(0, 1fr);
+}
 .side-stack {
   position: relative;
   display: grid;
@@ -60,22 +63,25 @@
   display: inline-flex;
   align-items: center;
   height: 28px;
-  margin-bottom: -1px;
   padding: 0 var(--sp-2-5);
   border: 0;
-  border-top: 2px solid transparent;
+  border-bottom: 2px solid transparent;
   background: none;
   color: var(--muted);
   font-size: var(--fs-md);
-  transition: color var(--dur-fast) var(--ease);
+  transition:
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
 }
 .ptab:hover {
   color: var(--text);
+  background: var(--bg-2);
 }
 .ptab.on {
-  border-top-color: var(--accent);
+  border-bottom-color: var(--accent);
   background: var(--panel);
   color: var(--text);
+  font-weight: var(--fw-semibold);
 }
 .ptab .count {
   margin-left: var(--sp-1);

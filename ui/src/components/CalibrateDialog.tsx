@@ -28,7 +28,7 @@ import { FABRICS, fabricInfo } from "../lib/materials";
 import { saveFile } from "../lib/platform";
 import { useStore } from "../store";
 import type { Fabric, FormatInfo, PlanData } from "../types";
-import { Dialog } from "./ui";
+import { CheckBox, Dialog, Btn, SelectBox, TextInput } from "./ui";
 
 type Step = 0 | 1 | 2;
 const STEPS = ["Sew the swatch", "Measure it", "Save"];
@@ -125,27 +125,27 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           {saved && (
-            <button
-              className="btn ghost"
+            <Btn
+              variant="subtle"
               onClick={reset}
               title={`Forget the ${info.label.toLowerCase()} calibration: new objects start from the standard numbers again`}
             >
               <RotateCcw size={13} /> Standard numbers
-            </button>
+            </Btn>
           )}
           <div className="spacer" />
           {step > 0 && (
-            <button className="btn" onClick={() => setStep((step - 1) as Step)}>
+            <Btn  onClick={() => setStep((step - 1) as Step)}>
               <ArrowLeft size={13} /> Back
-            </button>
+            </Btn>
           )}
           {step < 2 ? (
-            <button className="btn primary" onClick={() => setStep((step + 1) as Step)}>
+            <Btn variant="primary" onClick={() => setStep((step + 1) as Step)}>
               {step === 0 ? "I've sewn it" : "See the result"} <ArrowRight size={13} />
-            </button>
+            </Btn>
           ) : (
-            <button
-              className="btn primary"
+            <Btn
+              variant="primary"
               disabled={!canSave}
               onClick={save}
               title={
@@ -157,7 +157,7 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
               }
             >
               <Check size={13} /> Save for {info.label}
-            </button>
+            </Btn>
           )}
         </>
       }
@@ -169,14 +169,14 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
         </p>
         <label className="cal-fabric">
           <FabricIcon size={13} />
-          <select className="select" value={fabric} onChange={(e) => setFabric(e.target.value as Fabric)}>
+          <SelectBox value={fabric} onChange={(e) => setFabric(e.target.value as Fabric)}>
             {FABRICS.map((f) => (
               <option key={f.id} value={f.id}>
                 {f.label}
                 {calibrationFor(f.id) ? " ✓" : ""}
               </option>
             ))}
-          </select>
+          </SelectBox>
           <span className={`cal-state ${saved ? "on" : ""}`}>{saved ? `Calibrated ${new Date(saved.date).toLocaleDateString()}` : "Standard numbers"}</span>
         </label>
       </div>
@@ -217,17 +217,17 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
               </li>
             </ul>
             <div className="cal-download">
-              <select className="select" value={fmt} onChange={(e) => setFmt(e.target.value)} title="File format for the swatch: pick one your machine reads">
+              <SelectBox value={fmt} onChange={(e) => setFmt(e.target.value)} title="File format for the swatch: pick one your machine reads">
                 {(formats.length ? formats : [{ extension: fmt, name: fmt.toUpperCase() } as FormatInfo]).map((f) => (
                   <option key={f.extension} value={f.extension} title={f.name}>
                     {f.extension.toUpperCase()}
                     {hasMachine && machine.formats.includes(f.extension) ? ` · ${machine.brand || machine.name}` : ""}
                   </option>
                 ))}
-              </select>
-              <button className="btn primary" onClick={download}>
+              </SelectBox>
+              <Btn variant="primary" onClick={download}>
                 <Download size={13} /> Download swatch
-              </button>
+              </Btn>
             </div>
             <p className="hint">
               It uses this design's thread weight and machine settings. Take it out of the hoop and let it rest a minute before you measure.
@@ -268,8 +268,8 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
                       return (
                         <td key={d}>
                           <label className={`cal-field ${diff != null && Math.abs(diff) > Math.max(1.5, drawn * 0.15) ? "odd" : ""}`}>
-                            <input
-                              className="input"
+                            <TextInput
+                             
                               inputMode="decimal"
                               placeholder={drawn.toFixed(1)}
                               value={raw[k] ?? ""}
@@ -370,7 +370,7 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
               </p>
               {affected > 0 && (
                 <label className="cal-toggle">
-                  <input type="checkbox" checked={applyHere} onChange={(e) => setApplyHere(e.target.checked)} />
+                  <CheckBox checked={applyHere} onChange={(_, d) => setApplyHere(!!d.checked)} />
                   Also update the {affected} {affected === 1 ? "object" : "objects"} in this design (undo with Ctrl+Z)
                   {kept > 0 && ` · ${kept} ${kept === 1 ? "value" : "values"} you set by hand stay as they are`}
                 </label>

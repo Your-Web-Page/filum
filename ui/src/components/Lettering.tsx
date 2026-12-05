@@ -27,7 +27,7 @@ import { onDownloadsChange } from "../lib/downloadStore";
 import { downloadGoogleFont, googleFontList, googlePreview } from "../lib/googleFonts";
 import { useStore } from "../store";
 import type { FillParams } from "../types";
-import { Dialog, Num, Row, Section, Seg, Slider, Toggle } from "./ui";
+import { Dialog, Num, Row, Section, Seg, Slider, Toggle, SelectBox, Btn, TextArea } from "./ui";
 import { BatchSection, FontSection, VARIANT_LABELS } from "./LetteringTools";
 import { TransformPanel } from "./TransformPanel";
 import { CommandsSection } from "./CommandsSection";
@@ -96,14 +96,14 @@ function LetterFill({ group, spec, fontFill, fontScales }: { group: string; spec
   return (
     <>
       <Row label="Fill" title="Fill pattern for the filled areas of these letters — keep the font's own fill or switch to another">
-        <select className="select" style={{ width: "100%" }} value={cur} onChange={(e) => updateText(group, { fill: e.target.value as TextSpec["fill"] })}>
+        <SelectBox style={{ width: "100%" }} value={cur} onChange={(e) => updateText(group, { fill: e.target.value as TextSpec["fill"] })}>
           <option value="font">Font's own · {FILL_NAMES[fontFill] ?? fontFill}</option>
           {LETTER_FILLS.filter((m) => m !== fontFill).map((m) => (
             <option key={m} value={m}>
               {FILL_NAMES[m]}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </Row>
       {crosses && cur === "font" && (
         <Row
@@ -134,7 +134,7 @@ function FontButton({ spec }: { spec: TextSpec }) {
       .catch(() => {});
   }, []);
   return (
-    <button className="btn sm font-btn" title="Choose an embroidery or outline font" onClick={() => useStore.getState().setDialog("fonts")}>
+    <Btn size="small" className="font-btn" title="Choose an embroidery or outline font" onClick={() => useStore.getState().setDialog("fonts")}>
       <Type size={13} />
       <span>{fontLabel(spec.font)}</span>
       {fontKind(spec.font) === "embroidery" && (
@@ -142,7 +142,7 @@ function FontButton({ spec }: { spec: TextSpec }) {
           stitched
         </span>
       )}
-    </button>
+    </Btn>
   );
 }
 
@@ -208,9 +208,9 @@ export function TextBar({ group }: { group: string }) {
         <span className="sr-only">Letter spacing</span>
         <Num value={spec.letterSpacing} unit="mm" step={0.1} min={-10} max={50} onChange={(v) => updateText(group, { letterSpacing: v })} />
       </label>
-      <button className="btn sm" title="Edit this text directly on the canvas" onClick={() => useStore.getState().set({ editingText: group })}>
+      <Btn size="small" title="Edit this text directly on the canvas" onClick={() => useStore.getState().set({ editingText: group })}>
         Edit text
-      </button>
+      </Btn>
     </div>
   );
 }
@@ -261,8 +261,7 @@ export function TextProperties({ group }: { group: string }) {
         </span>
       </div>
       <Section title="Text">
-        <textarea
-          className="input"
+        <TextArea
           aria-label="Lettering text"
           placeholder="Type text…"
           style={{ width: "100%", height: 64, fontSize: "var(--fs-lg)" }}
@@ -340,13 +339,13 @@ export function TextProperties({ group }: { group: string }) {
               onChange={(v) => updateText(group, { pathFlip: v })}
             />
           </Row>
-          <button
-            className="btn sm ghost"
+          <Btn
+            variant="subtle" size="small"
             onClick={() => updateText(group, { path: undefined })}
             title="Detach text from the path and return to a straight line"
           >
             Off the path
-          </button>
+          </Btn>
         </Section>
       )}
       <Section title="Shape">
@@ -361,8 +360,8 @@ export function TextProperties({ group }: { group: string }) {
         {outline ? (
           <>
             <Row label="Style" title="How outline font letters are stitched — tatami fill, satin edge, both, or running-stitch outline">
-              <select
-                className="select"
+              <SelectBox
+               
                 style={{ width: "100%" }}
                 value={spec.style}
                 onChange={(e) => updateText(group, { style: e.target.value as TextStyle })}
@@ -372,7 +371,7 @@ export function TextProperties({ group }: { group: string }) {
                     {s.label}
                   </option>
                 ))}
-              </select>
+              </SelectBox>
             </Row>
             {(spec.style === "fill" || spec.style === "fillBorder") && (
               <Row label="Fill angle" title="Angle of the tatami fill stitch rows inside the letters (in degrees)">
@@ -488,18 +487,18 @@ export function TextProperties({ group }: { group: string }) {
       <CommandsSection objects={groupObjects} />
       <ElementInfoSection ids={groupObjects.map((o) => o.id)} />
       <div style={{ display: "flex", gap: 6, marginTop: 10 }}>
-        <button className="btn sm" title="Edit this text directly on the canvas" onClick={() => useStore.getState().set({ editingText: group })}>
+        <Btn size="small" title="Edit this text directly on the canvas" onClick={() => useStore.getState().set({ editingText: group })}>
           Edit on canvas
-        </button>
-        <button
-          className="btn sm ghost"
+        </Btn>
+        <Btn
+          variant="subtle" size="small"
           title="Turn letters into ordinary stitch objects — no longer editable as text (Undo restores it)"
           onClick={() =>
             useStore.getState().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.text?.group === group ? { ...o, text: undefined } : o)) }))
           }
         >
           <Unlink size={12} /> Convert to shapes
-        </button>
+        </Btn>
       </div>
     </div>
   );
@@ -811,23 +810,23 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={importFont} title="Import a TrueType (.ttf) or OpenType (.otf) font file to stitch as an outline font">
+          <Btn  onClick={importFont} title="Import a TrueType (.ttf) or OpenType (.otf) font file to stitch as an outline font">
             Import TTF / OTF…
-          </button>
-          <button className="btn" onClick={importInk} title="Import an Ink/Stitch embroidery font folder containing its font metadata and letter stitch files">
+          </Btn>
+          <Btn  onClick={importInk} title="Import an Ink/Stitch embroidery font folder containing its font metadata and letter stitch files">
             Import Ink/Stitch font…
-          </button>
-          <button
-            className="btn"
+          </Btn>
+          <Btn
+            
             onClick={fromLetters}
             title="Build an embroidery font from a folder of single-letter stitch files (PES, DST, JEF… or SVG) named with the letter at the end, such as Font_A.pes, Font_B.pes"
           >
             Letters to font…
-          </button>
+          </Btn>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Close
-          </button>
+          </Btn>
         </>
       }
     >

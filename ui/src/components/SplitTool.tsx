@@ -7,7 +7,7 @@ import { Split, Undo2, X } from "lucide-react";
 import { applySplit, planSplit, type SplitPlan } from "../lib/splitSatins";
 import { EMPTY_SPLIT, useStore, type SplitDraft } from "../store";
 import type { DesignObject, StitchDocument, Vec2 } from "../types";
-import { Seg } from "./ui";
+import { Seg, Btn } from "./ui";
 
 /** A fill the tool can split. */
 export const splittable = (o: DesignObject | undefined | null): o is DesignObject =>
@@ -119,14 +119,14 @@ export function SplitToolBar() {
       <button className="icon-btn" title="Clear the lines (Esc)" disabled={!lines} onClick={() => setDraft({ cuts: [], directions: [], order: [] })}>
         <X size={15} />
       </button>
-      <button
-        className="btn sm primary"
+      <Btn
+        variant="primary" size="small"
         disabled={!plan}
         onClick={applySplitDraft}
         title={plan ? "Replace the shape with the satins (Enter)" : "Click a fill shape to split first"}
       >
         Make {parts > 1 ? `${parts} satins` : "satin"}
-      </button>
+      </Btn>
       <span className="ctx-help">
         {shape
           ? "Drag across the shape to cut it · Alt-drag the way to sew a part · Enter makes the satins"

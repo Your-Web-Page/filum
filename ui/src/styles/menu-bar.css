@@ -26,6 +26,14 @@
   padding: 0 var(--sp-3);
   overflow: hidden;
 }
+.title-app {
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-semibold);
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .menubar.inactive .menu-btn,
 .menubar.inactive .icon-btn,
 .menubar.inactive .app-mark {
@@ -89,27 +97,32 @@
   padding: var(--sp-1);
   background: var(--bg-3);
   border: 1px solid var(--border);
-  border-radius: var(--r-md);
+  border-radius: var(--r-lg);
   box-shadow: var(--shadow);
+  backdrop-filter: blur(20px);
 }
 .menu-item {
   display: flex;
   align-items: center;
   gap: var(--sp-2);
   width: 100%;
-  padding: var(--sp-1) var(--sp-2);
+  padding: var(--sp-1-5) var(--sp-2);
   border: 0;
   border-radius: var(--r-sm);
   background: none;
   text-align: left;
   font-size: var(--fs-md);
+  transition: background var(--dur-instant) var(--ease);
 }
 .menu-item:hover:not(:disabled),
 .menu-item:focus-visible,
 .menu-item.sub-open {
-  background: var(--accent);
-  color: var(--accent-fg);
+  background: var(--bg-2);
+  color: var(--text);
   outline: none;
+}
+.menu-item:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--select);
 }
 .menu-item.sub-open .kbd,
 .menu-item:focus-visible .kbd {

@@ -9,7 +9,7 @@ import { RULE_DEFAULTS, coverVerdict, hiddenOptions, suggestedOverlap, useHidden
 import { fabricInfo } from "../lib/materials";
 import { useStore } from "../store";
 import type { CoverMode, DesignObject, DesignOptions } from "../types";
-import { Num, Row, Section, Toggle } from "./ui";
+import { Num, Row, Section, Toggle, Btn } from "./ui";
 
 const setOptions = (p: Partial<DesignOptions>) => useStore.getState().commit((d) => ({ ...d, options: { ...(d.options ?? defaultDesignOptions()), ...p } }));
 const pctOf = (part: number, whole: number) => (whole > 0 ? Math.round((100 * part) / whole) : 0);
@@ -107,9 +107,9 @@ export function HiddenStitchingSection() {
             <Num value={o.minFragment} unit="mm²" step={1} min={0} max={100} digits={1} onChange={(v) => setOptions({ minFragment: v })} />
           </Row>
           {changed && (
-            <button className="btn sm ghost hs-reset" onClick={() => setOptions(RULE_DEFAULTS)}>
+            <Btn variant="subtle" size="small" className="hs-reset" onClick={() => setOptions(RULE_DEFAULTS)}>
               <RotateCcw size={12} /> Default rules
-            </button>
+            </Btn>
           )}
 
           <h6 className="hs-sub">Objects</h6>
@@ -244,9 +244,9 @@ export function ObjectHiddenSection({ o }: { o: DesignObject }) {
       {!opts.removeOverlaps && (
         <p className="hint hs-off">
           Hidden stitching is sewn in this design.{" "}
-          <button className="btn sm" onClick={() => setOptions({ removeOverlaps: true })}>
+          <Btn size="small" onClick={() => setOptions({ removeOverlaps: true })}>
             Leave it out
-          </button>
+          </Btn>
         </p>
       )}
       {canCover && (

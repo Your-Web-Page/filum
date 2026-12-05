@@ -57,15 +57,24 @@
 .input {
   height: var(--control-md);
   border: 1px solid var(--border);
+  border-bottom-color: var(--border-strong);
   background: var(--bg-3);
   border-radius: var(--r-sm);
   padding: 0 var(--sp-1-5);
   font-size: var(--fs-md);
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+.select:hover,
+.input:hover {
+  background: var(--panel);
 }
 .select:focus,
 .input:focus {
   outline: none;
-  border-color: var(--select);
+  border-color: var(--border);
+  border-bottom: 2px solid var(--select);
 }
 
 .btn {
@@ -74,8 +83,9 @@
   gap: var(--sp-1-5);
   height: var(--control-lg);
   padding: 0 var(--sp-3);
-  border-radius: var(--r-md);
+  border-radius: var(--r-sm);
   border: 1px solid var(--border);
+  border-bottom-color: var(--border-strong);
   background: var(--bg-3);
   font-size: var(--fs-md);
   font-weight: var(--fw-medium);
@@ -85,17 +95,22 @@
     border-color var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease);
 }
-.btn:hover {
+.btn:hover:not(:disabled) {
   border-color: var(--border-strong);
+  background: var(--panel);
+}
+.btn:active:not(:disabled) {
   background: var(--bg-2);
 }
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
+  border-bottom-color: var(--accent-hover);
   color: var(--accent-fg);
 }
-.btn.primary:hover {
+.btn.primary:hover:not(:disabled) {
   background: var(--accent-hover);
+  border-color: var(--accent-hover);
 }
 .btn.ghost {
   background: none;

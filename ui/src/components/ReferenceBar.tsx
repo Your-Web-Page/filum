@@ -6,7 +6,7 @@ import { Digitize } from "../icons/stitch";
 import { pending } from "../lib/actions";
 import { fitReferenceToHoop, referenceBytes, removeReference, updateReference } from "../lib/references";
 import { useStore } from "../store";
-import { Grip, Num, Seg, useMovable } from "./ui";
+import { Grip, Num, RangeSlider, Seg, useMovable, Btn } from "./ui";
 
 export function ReferenceBar({ id }: { id: string }) {
   const r = useStore((s) => s.doc.references?.find((x) => x.id === id));
@@ -29,8 +29,7 @@ export function ReferenceBar({ id }: { id: string }) {
         {r.name}
       </span>
       <label className="ref-field" title="Reference opacity — lower it so your stitches stand out clearly while tracing">
-        <input
-          type="range"
+        <RangeSlider
           min={5}
           max={100}
           step={1}
@@ -43,7 +42,7 @@ export function ReferenceBar({ id }: { id: string }) {
             if (!e.repeat && /^(Arrow|Page|Home|End)/.test(e.key)) useStore.getState().checkpoint();
           }}
           onKeyUp={() => useStore.getState().dropCheckpoint()}
-          onChange={(e) => opacityLive(+e.target.value)}
+          onChange={(_, d) => opacityLive(d.value)}
         />
         <span className="stat">{Math.round(r.opacity * 100)}%</span>
       </label>
@@ -138,9 +137,9 @@ export function ReferenceBar({ id }: { id: string }) {
       <button className="icon-btn" aria-label="Remove picture" title="Remove this reference picture from the design (Del)" onClick={() => removeReference(id)}>
         <Trash2 size={15} />
       </button>
-      <button className="btn sm primary" onClick={done} title="Finish adjusting the reference picture (Enter)">
+      <Btn variant="primary" size="small" onClick={done} title="Finish adjusting the reference picture (Enter)">
         <Check size={14} /> Done
-      </button>
+      </Btn>
     </div>
   );
 }

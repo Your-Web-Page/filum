@@ -6,7 +6,7 @@
 import type { DesignObject, FoamOptions, LayeredOptions, SatinParams } from "../types";
 import type { StitchPatch } from "../store";
 import { useStore } from "../store";
-import { Num, Row, Section, Toggle } from "./ui";
+import { Num, Row, Section, Toggle, SelectBox } from "./ui";
 
 /** Contour passes over foam: 1 by default, 2 at most. */
 export const FOAM_MAX_CONTOUR_PASSES = 2;
@@ -37,8 +37,8 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
         label="Relief"
         title="Raises the column off the fabric. Over 3D foam: sewn over a foam sheet you lay at a stop. Layered: built up from inner layers under it"
       >
-        <select
-          className="select"
+        <SelectBox
+         
           style={{ width: "100%" }}
           value={mode}
           onChange={(e) => {
@@ -49,7 +49,7 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
           <option value="none">None</option>
           <option value="foam">Over 3D foam</option>
           <option value="layered">Layered</option>
-        </select>
+        </SelectBox>
       </Row>
       {foam && (
         <>
@@ -126,8 +126,8 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
             label="Inner thread"
             title="Thread for the inner layers, e.g. polyester under a metallic so the metallic only sews on top. A colour change comes before the top layer"
           >
-            <select
-              className="select"
+            <SelectBox
+             
               style={{ width: "100%" }}
               value={layered.baseThread ?? ""}
               onChange={(e) => setLayered({ baseThread: e.target.value || undefined })}
@@ -140,7 +140,7 @@ export function Satin3dSection({ o, st, up }: { o: DesignObject; st: SatinParams
                     {[t.name, t.brand, t.code].filter(Boolean).join(" · ")}
                   </option>
                 ))}
-            </select>
+            </SelectBox>
           </Row>
         </>
       )}

@@ -6,7 +6,7 @@
 import { fabricInfo } from "../lib/materials";
 import { useStore } from "../store";
 import type { Fabric } from "../types";
-import { Row, Toggle } from "./ui";
+import { Row, Toggle, SelectBox } from "./ui";
 
 /** Fabric colours to pick at a glance. */
 const SWATCHES: [string, string][] = [
@@ -80,14 +80,14 @@ export function FabricLookRows() {
           "Fabric weave shown in Realistic view — visual preview only\nDoes not alter stitch settings; change the fabric preset in Design ▸ Fabric & thread"
         }
       >
-        <select className="select" style={{ width: "100%" }} value={texture} onChange={(e) => set({ fabricTexture: e.target.value as typeof texture })}>
+        <SelectBox style={{ width: "100%" }} value={texture} onChange={(e) => set({ fabricTexture: e.target.value as typeof texture })}>
           <option value="auto">Auto — {fabricInfo(fabric).label}</option>
           {TEXTURES.map(([id, label]) => (
             <option key={id} value={id}>
               {label}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </Row>
       <Row label="Visible weave" title={weaveTitle}>
         <button

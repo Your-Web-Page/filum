@@ -9,7 +9,7 @@ import { addGroup, addHoop, hoopGroupNames, hoopTaken, removeGroup, removeHoop, 
 import { fieldShape, fieldShapeLabel, fieldShapeRadius, type FieldShape } from "../lib/materials";
 import { useHoopGroups, useHoopList, useHoopsChanged } from "../lib/useHoops";
 import { useStore } from "../store";
-import { Dialog, Num } from "./ui";
+import { Dialog, Num, Btn, SelectBox } from "./ui";
 
 /** A hoop's name without the brand in front of it. */
 const labelOf = (name: string, brand: string) => (brand && name.startsWith(`${brand} `) ? name.slice(brand.length + 1) : name);
@@ -110,8 +110,8 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button
-            className="btn"
+          <Btn
+            
             title="Put the bundled hoops and groups back and drop the ones you added or changed"
             onClick={() => {
               resetHoops();
@@ -122,11 +122,11 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
             disabled={!changed}
           >
             <RotateCcw size={13} /> Reset to default
-          </button>
+          </Btn>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Close
-          </button>
+          </Btn>
         </>
       }
     >
@@ -199,13 +199,13 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
         <div className="hm-fields">
           <label className="hm-field">
             <span>Group</span>
-            <select className="select" value={group} onChange={(e) => setGroup(e.target.value)}>
+            <SelectBox value={group} onChange={(e) => setGroup(e.target.value)}>
               {groups.map((g) => (
                 <option key={g} value={g}>
                   {g}
                 </option>
               ))}
-            </select>
+            </SelectBox>
           </label>
           <label className="hm-field grow">
             <span>Name</span>
@@ -238,13 +238,13 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
           </div>
         </div>
         <div className="hm-actions">
-          <button className="btn primary" onClick={save} title={editing ? `Save the changes to ${editing}` : "Add the hoop to the picker"}>
+          <Btn variant="primary" onClick={save} title={editing ? `Save the changes to ${editing}` : "Add the hoop to the picker"}>
             {editing ? <Pencil size={13} /> : <Plus size={13} />} {editing ? "Save changes" : "Add hoop"}
-          </button>
+          </Btn>
           {editing && (
-            <button className="btn ghost" onClick={clear} title="Leave the hoop as it was">
+            <Btn variant="subtle" onClick={clear} title="Leave the hoop as it was">
               Cancel
-            </button>
+            </Btn>
           )}
         </div>
       </div>
@@ -260,9 +260,9 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
             aria-label="New group name"
           />
         </label>
-        <button className="btn" onClick={addG} disabled={!newGroup.trim()} title="Add a group of your own to file hoops under">
+        <Btn  onClick={addG} disabled={!newGroup.trim()} title="Add a group of your own to file hoops under">
           <Plus size={13} /> Add group
-        </button>
+        </Btn>
       </div>
       {error ? (
         <p className="hint warn">{error}</p>

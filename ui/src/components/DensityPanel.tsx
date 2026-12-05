@@ -10,6 +10,7 @@ import { fabricInfo } from "../lib/materials";
 import { fillsStackAt } from "../lib/denseIssues";
 import { useStore } from "../store";
 import { focus } from "../lib/focus";
+import { Btn } from "./ui";
 
 const pct = (v: number) => (v > 0 && v < 0.005 ? "<1" : Math.round(v * 100).toString());
 
@@ -185,21 +186,21 @@ export function DensityLegend() {
                 {!stacked && <span className="stat"> — widen row spacing, lighten underlay or raise Min. stitch</span>}
               </span>
               {stacked && (
-                <button
-                  className="btn sm primary"
+                <Btn
+                  variant="primary" size="small"
                   title="Fills overlap here — trim away stitches hidden beneath objects on top to reduce bulk"
                   onClick={() => useStore.getState().commit((d) => ({ ...d, options: { ...(d.options ?? defaultDesignOptions()), removeOverlaps: true } }))}
                 >
                   Remove hidden stitches
-                </button>
+                </Btn>
               )}
-              <button
-                className="btn sm"
+              <Btn
+                size="small"
                 onClick={() => showHot((hot + 1) % spots.length)}
                 title="Zoom to the next dense spot and select the objects stitching there"
               >
                 {hot < 0 ? "Show" : "Next"} <ChevronRight size={12} />
-              </button>
+              </Btn>
             </>
           ) : (
             <>

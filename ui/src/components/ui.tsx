@@ -1,9 +1,75 @@
+import {
+  Button as FluentButton,
+  Checkbox as FluentCheckbox,
+  Input as FluentInput,
+  Select as FluentSelect,
+  Slider as FluentSlider,
+  Switch as FluentSwitch,
+  Textarea as FluentTextarea,
+  type CheckboxProps,
+  type InputProps,
+  type SelectProps,
+  type SliderProps,
+  type TextareaProps,
+} from "@fluentui/react-components";
 import { ChevronRight, GripHorizontal, GripVertical, X } from "lucide-react";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ButtonHTMLAttributes,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+} from "react";
 import { openExternal } from "../lib/platform";
 import { loadJson, safeSetItem } from "../lib/storage";
 
 const modKey = typeof navigator !== "undefined" && /Mac/.test(navigator.platform) ? "⌘" : "Ctrl";
+
+/** Fluent 2 Button wrapper that preserves compact editor sizing and `.btn` class hooks. */
+export function Btn({
+  variant = "secondary",
+  size = "medium",
+  className = "",
+  icon,
+  ...props
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type"> & {
+  type?: "button" | "submit" | "reset";
+  variant?: "primary" | "secondary" | "subtle" | "transparent";
+  size?: "small" | "medium" | "large";
+  icon?: ReactElement;
+}) {
+  return <FluentButton appearance={variant} size={size === "small" ? "small" : "medium"} icon={icon} className={className} {...props} />;
+}
+
+/** Fluent 2 Select wrapper. */
+export function SelectBox({ size = "small", ...props }: SelectProps) {
+  return <FluentSelect size={size} {...props} />;
+}
+
+/** Fluent 2 Input wrapper. */
+export function TextInput({ size = "small", ref, ...props }: InputProps & { ref?: Ref<HTMLInputElement> }) {
+  return <FluentInput ref={ref} size={size} {...props} />;
+}
+
+/** Fluent 2 Textarea wrapper. */
+export function TextArea({ size = "small", ...props }: TextareaProps) {
+  return <FluentTextarea size={size} {...props} />;
+}
+
+/** Fluent 2 Checkbox wrapper. */
+export function CheckBox({ size = "medium", ...props }: CheckboxProps) {
+  return <FluentCheckbox size={size} {...props} />;
+}
+
+/** Fluent 2 Slider wrapper. */
+export function RangeSlider({ size = "small", ...props }: SliderProps) {
+  return <FluentSlider size={size} {...props} />;
+}
 
 export function Num({
   value,
@@ -89,16 +155,15 @@ export function Slider({
   const [live, setLive] = useState<number | null>(null);
   return (
     <div className="slider-row">
-      <input
-        type="range"
+      <FluentSlider
+        size="small"
         min={min}
         max={max}
         step={step}
         value={live ?? value}
-        onChange={(e) => {
-          const v = parseFloat(e.target.value);
-          setLive(v);
-          onLive?.(v);
+        onChange={(_, data) => {
+          setLive(data.value);
+          onLive?.(data.value);
         }}
         onPointerUp={() => {
           if (live != null) onChange(live);
@@ -167,16 +232,24 @@ export function Seg<T extends string | number | boolean>({
       aria-label={label}
     >
       {options.map(([id, text, title]) => (
-        <button key={String(id)} className={value === id ? "on" : ""} title={title} disabled={disabled} onClick={() => onChange(id)}>
+        <FluentButton
+          key={String(id)}
+          size="small"
+          appearance={value === id ? "primary" : "subtle"}
+          className={value === id ? "on" : ""}
+          title={title}
+          disabled={disabled}
+          onClick={() => onChange(id)}
+        >
           {text}
-        </button>
+        </FluentButton>
       ))}
     </div>
   );
 }
 
 export function Toggle({ on, onChange, title }: { on: boolean; onChange: (v: boolean) => void; title?: string }) {
-  return <button className={`toggle ${on ? "on" : ""}`} title={title} onClick={() => onChange(!on)} aria-pressed={on} />;
+  return <FluentSwitch checked={on} title={title} onChange={(_, data) => onChange(data.checked)} />;
 }
 
 /** A labelled setting; `mark` sits after the label (e.g. the set-by-hand marker, components/HandEdits). */
@@ -321,9 +394,7 @@ export function Dialog({
       >
         <div className="dialog-head" {...mv.grip} title="Drag to move · double-click to return to the centre">
           <h2>{title}</h2>
-          <button className="icon-btn dialog-close" onClick={onClose} title="Close (Esc)" aria-label="Close">
-            <X size={16} />
-          </button>
+          <FluentButton appearance="subtle" size="small" className="dialog-close" onClick={onClose} title="Close (Esc)" aria-label="Close" icon={<X size={16} />} />
         </div>
         <div className="dialog-body">{children}</div>
         {footer && <div className="dialog-foot">{footer}</div>}

@@ -9,7 +9,7 @@ import { optimizeOrder } from "../lib/actions";
 import { optimizeSteps, optimizesNothing } from "../lib/prefs";
 import { useStore } from "../store";
 import type { OptimizeSteps } from "../types";
-import { placeNear, useDismiss } from "./ui";
+import { placeNear, useDismiss, Btn } from "./ui";
 
 type Step = { id: keyof OptimizeSteps; label: string; hint: string };
 
@@ -79,13 +79,13 @@ export function OptimizeButton() {
   useDismiss(!!at, () => setAt(null), [".optimize-menu", ".optimize-split"], { escape: false });
   return (
     <div className="split-btn optimize-split">
-      <button
-        className="btn ghost"
+      <Btn
+        variant="subtle"
         onClick={optimizeOrder}
         title="Reorder the sewing for fewer colour changes, jumps and trims — pick the steps from the arrow beside it; overlapping objects keep their stacking"
       >
         <SewOrder size={14} /> Optimise
-      </button>
+      </Btn>
       <button
         ref={caret}
         className={`btn ghost split-caret ${at ? "open" : ""}`}

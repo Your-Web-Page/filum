@@ -52,8 +52,8 @@ export const optimizeSteps = (p: Pick<Prefs, "optimize">, fabric?: Fabric): Opti
 /** Do these steps leave the order as it is (only the scope is ticked)? */
 export const optimizesNothing = (s: OptimizeSteps) => !s.colors && !s.travel && !s.centerOut && !s.foamLast && !s.ends && !s.links && !s.outlines;
 
-/** The app colour (the icon's violet). */
-export const APP_COLOR = "#7c3aed";
+/** The app colour (Windows 11 Fluent 2 blue). */
+export const APP_COLOR = "#0067c0";
 
 export const DEFAULT_PREFS: Prefs = {
   accent: APP_COLOR,
@@ -67,12 +67,12 @@ export const DEFAULT_PREFS: Prefs = {
 };
 
 export const ACCENTS: { color: string; label: string }[] = [
-  { color: APP_COLOR, label: "Filum violet" },
+  { color: APP_COLOR, label: "Windows Blue" },
+  { color: "#7c3aed", label: "Violet" },
   { color: "#b3203a", label: "Crimson" },
   { color: "#d9480f", label: "Orange" },
   { color: "#0f8a7e", label: "Teal" },
   { color: "#2b8a3e", label: "Green" },
-  { color: "#1971c2", label: "Blue" },
   { color: "#c2255c", label: "Raspberry" },
   { color: "#495057", label: "Graphite" },
 ];

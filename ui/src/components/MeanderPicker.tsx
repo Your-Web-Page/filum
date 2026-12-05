@@ -5,7 +5,7 @@
 import { ChevronDown, Search, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Grip, placeNear, useDismiss, useMovable } from "./ui";
+import { Grip, placeNear, useDismiss, useMovable, TextInput } from "./ui";
 import { engine } from "../engine/client";
 import type { MeanderPattern, MeanderTile } from "../types";
 
@@ -185,7 +185,7 @@ function MeanderMenu({
       <Grip grip={mv.grip} label="Meander pattern" />
       <label className="chart-search">
         <Search size={13} />
-        <input className="input" autoFocus placeholder={`Search ${tiles.length + LATTICES.length} patterns`} value={q} onChange={(e) => setQ(e.target.value)} />
+        <TextInput autoFocus placeholder={`Search ${tiles.length + LATTICES.length} patterns`} value={q} onChange={(e) => setQ(e.target.value)} />
         {q && (
           <button type="button" className="icon-btn" onClick={() => setQ("")} title="Clear search" aria-label="Clear search">
             <X size={12} />

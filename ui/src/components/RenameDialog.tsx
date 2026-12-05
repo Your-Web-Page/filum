@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { groupsOf, selectedUnits } from "../lib/groups";
 import { inSewingOrder, renamePlan, renamePreview, startingBase, type RenameUnit } from "../lib/rename";
 import { useStore } from "../store";
-import { Dialog, Row, Toggle } from "./ui";
+import { Btn, Dialog, Row, TextInput, Toggle } from "./ui";
 
 export function RenameDialog({ onClose }: { onClose: () => void }) {
   const doc = useStore((s) => s.doc);
@@ -47,34 +47,31 @@ export function RenameDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
-            Cancel
-          </button>
-          <button
-            className="btn primary"
+          <Btn onClick={onClose}>Cancel</Btn>
+          <Btn
+            variant="primary"
             onClick={apply}
             disabled={!units.length || !base.trim()}
             title={units.length ? undefined : "Select objects or groups first"}
           >
             Rename {units.length ? `${units.length} ${units.length === 1 ? "item" : "items"}` : ""}
-          </button>
+          </Btn>
         </>
       }
     >
       {units.length ? (
         <>
           <Row label="Name">
-            <input className="input" value={base} autoFocus onChange={(e) => setBase(e.target.value)} aria-label="New name" />
+            <TextInput value={base} autoFocus onChange={(e) => setBase(e.target.value)} aria-label="New name" />
           </Row>
           <Row label="Number them" title="Badge 1, Badge 2 … in the order the items sew; off, every item gets the same name">
             <Toggle on={number} onChange={setNumber} />
             {number && units.length > 1 && (
-              <input
-                className="input"
+              <TextInput
                 type="number"
                 min={0}
                 step={1}
-                value={start}
+                value={String(start)}
                 onChange={(e) => setStart(Number(e.target.value))}
                 style={{ width: 64 }}
                 aria-label="First number"

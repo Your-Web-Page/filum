@@ -5,62 +5,62 @@
    layers from their scales.
    ========================================================================== */
 
-/* ---- colour: light (the default) ---- */
+/* ---- colour: light (Windows 11 Fluent 2 Light) ---- */
 :root,
 [data-theme="light"] {
-  /* surfaces, back to front */
-  --bg: #e8e8e5;
-  --bg-2: #f1f1ee;
-  --bg-3: #fbfbf9;
-  --panel: #ececea;
-  --canvas: #efefec;
+  /* surfaces, back to front (Mica / Layer 0 -> Layer 1 -> Elevated Card) */
+  --bg: #f3f3f3;
+  --bg-2: #e9e9e9;
+  --bg-3: #ffffff;
+  --panel: #f9f9f9;
+  --canvas: #ececec;
   /* the hoop's fabric as the canvas draws it in the dark theme; the light theme
      shows the design's own fabric colour instead (canvas/render.ts) */
-  --fabric-canvas: #f4f1ea;
-  --border: #d2d2cc;
-  --border-strong: #bdbdb6;
+  --fabric-canvas: #f5f3ee;
+  --border: #e0e0e0;
+  --border-strong: #c8c8c8;
   /* text: primary, secondary (AA 4.5:1 on every surface), tertiary (3:1, units and indices) */
-  --text: #303231;
-  --muted: #646665;
-  --faint: #818381;
-  /* brand */
-  --accent: #7c3aed;
-  --accent-hover: #6a32cc;
-  --accent-soft: rgba(124, 58, 237, 0.1);
+  --text: #1a1a1a;
+  --muted: #5c5c5c;
+  --faint: #767676;
+  /* brand: Windows 11 Fluent 2 Blue */
+  --accent: #0067c0;
+  --accent-hover: #005a9e;
+  --accent-soft: rgba(0, 103, 192, 0.1);
   --accent-fg: #ffffff;
-  --accent-text: #7c3aed;
-  --select: #7c3aed;
-  /* status: base for fills, borders and icons; -text for words (AA); -strong for solid fills under white */
-  --success: #2e9d5b;
-  --success-text: #1e6f40;
-  --success-strong: #24704d;
+  --accent-text: #005a9e;
+  --select: #0067c0;
+  /* status: Fluent 2 semantic colours */
+  --success: #107c10;
+  --success-text: #0e6f0e;
+  --success-strong: #0b5a0b;
   --warning: #d98a1e;
   --warning-text: #8a5206;
-  --danger: #d0453a;
-  --danger-text: #b8352b;
-  --danger-strong: #a3192f;
-  --info: #3d93f0;
-  --info-text: #1d4fd8;
+  --danger: #c42b1c;
+  --danger-text: #b02518;
+  --danger-strong: #9e1e12;
+  --info: #0078d4;
+  --info-text: #005a9e;
   /* cut: stitching that is removed (hidden stitching, fabric pulled in) */
-  --cut: #d64020;
-  --cut-text: #b0390a;
+  --cut: #c42b1c;
+  --cut-text: #9e1e12;
   /* the digitizer's erase mask */
   --erase: #7a5cc9;
   /* paper: specimens drawn black on white (font previews) */
   --paper: #ffffff;
-  --paper-text: #222222;
+  --paper-text: #1a1a1a;
   /* canvas */
-  --hoop: #3f9a6e;
-  --grid: rgba(40, 40, 30, 0.07);
-  --grid-strong: rgba(40, 40, 30, 0.14);
-  --axis: rgba(40, 40, 30, 0.55);
-  --ruler: #e3e3df;
-  --ruler-text: #6d6f6e;
-  --ruler-line: #c2c2bb;
-  /* elevation */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.08);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.12);
-  --shadow-lg: 0 10px 30px rgba(30, 25, 20, 0.16), 0 2px 6px rgba(30, 25, 20, 0.08);
+  --hoop: #107c10;
+  --grid: rgba(0, 0, 0, 0.055);
+  --grid-strong: rgba(0, 0, 0, 0.12);
+  --axis: rgba(0, 0, 0, 0.45);
+  --ruler: #ededed;
+  --ruler-text: #5c5c5c;
+  --ruler-line: #cccccc;
+  /* elevation: Fluent 2 shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 0 1px rgba(0, 0, 0, 0.08);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.1), 0 0 1px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.14), 0 2px 6px rgba(0, 0, 0, 0.08);
   --shadow: var(--shadow-lg);
   /* the inverse surface's outline: none needed on a light page */
   --inverse-edge: transparent;
@@ -68,51 +68,51 @@
   color-scheme: light;
 }
 
-/* ---- colour: dark ---- */
+/* ---- colour: dark (Windows 11 Fluent 2 Dark) ---- */
 [data-theme="dark"] {
-  --bg: #252525;
-  --bg-2: #2e2e2e;
-  --bg-3: #353535;
-  --panel: #262626;
-  --canvas: #1c1c1c;
+  --bg: #202020;
+  --bg-2: #2d2d2d;
+  --bg-3: #2c2c2c;
+  --panel: #242424;
+  --canvas: #1a1a1a;
   /* pale grey, not black: the stitch colours stay readable on it */
   --fabric-canvas: #d6d6d0;
-  --border: #383838;
-  --border-strong: #4a4a4a;
-  --text: #dddddd;
-  --muted: #a0a0a0;
-  --faint: #808080;
-  --accent: #8a4fef;
-  --accent-hover: #7c3aed;
-  --accent-soft: rgba(124, 58, 237, 0.2);
+  --border: #363636;
+  --border-strong: #484848;
+  --text: #ffffff;
+  --muted: #cccccc;
+  --faint: #999999;
+  --accent: #4cc2ff;
+  --accent-hover: #0078d4;
+  --accent-soft: rgba(76, 194, 255, 0.18);
   --accent-fg: #ffffff;
-  --accent-text: #b08cf6;
-  --select: #a375f2;
-  --success: #3fb878;
-  --success-text: #6fd6a2;
-  --success-strong: #24704d;
-  --warning: #e0a106;
-  --warning-text: #f5c35a;
-  --danger: #e5534b;
-  --danger-text: #ff8a80;
-  --danger-strong: #a3192f;
-  --info: #60a5fa;
-  --info-text: #93c5fd;
-  --cut: #e8590c;
-  --cut-text: #fb923c;
+  --accent-text: #60cdff;
+  --select: #60cdff;
+  --success: #6ccb5f;
+  --success-text: #6ccb5f;
+  --success-strong: #107c10;
+  --warning: #fce100;
+  --warning-text: #fce100;
+  --danger: #ff99a4;
+  --danger-text: #ff99a4;
+  --danger-strong: #c42b1c;
+  --info: #60cdff;
+  --info-text: #60cdff;
+  --cut: #ff99a4;
+  --cut-text: #ff99a4;
   --erase: #a58bf0;
-  --paper: #1d1d1d;
-  --paper-text: #e6e6e6;
-  --hoop: #4caf7d;
+  --paper: #1e1e1e;
+  --paper-text: #f0f0f0;
+  --hoop: #6ccb5f;
   --grid: rgba(255, 255, 255, 0.045);
   --grid-strong: rgba(255, 255, 255, 0.1);
   --axis: rgba(255, 255, 255, 0.35);
-  --ruler: #232323;
-  --ruler-text: #8c8c8c;
+  --ruler: #242424;
+  --ruler-text: #999999;
   --ruler-line: #3d3d3d;
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 10px 30px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28), 0 0 1px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.36), 0 0 1px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 28px rgba(0, 0, 0, 0.52), 0 2px 6px rgba(0, 0, 0, 0.36);
   /* the inverse surface is dark too: a hairline keeps it off the panels */
   --inverse-edge: rgba(255, 255, 255, 0.16);
   --is-dark: 1;
@@ -121,8 +121,8 @@
 
 /* ---- type, space, shape, size, motion, layers (both themes) ---- */
 :root {
-  --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Inter, ui-sans-serif, system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   /* type ramp: body is md (13 px) */
   --fs-3xs: 9px;
   --fs-2xs: 10px;
@@ -148,19 +148,19 @@
   --sp-4-5: 18px;
   --sp-5: 20px;
   --sp-6: 24px;
-  /* corners */
+  /* corners (Microsoft boxy Fluent 2 desktop) */
   --r-2xs: 2px;
-  --r-xs: 3px;
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 10px;
+  --r-xs: 2px;
+  --r-sm: 2px;
+  --r-md: 4px;
+  --r-lg: 4px;
   --r-full: 999px;
   /* control heights */
   --control-sm: 22px;
   --control-md: 24px;
-  --control-lg: 26px;
-  /* motion: one curve; fast for hovers, base for things that move */
-  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --control-lg: 28px;
+  /* motion: Fluent 2 decelerate curve */
+  --ease: cubic-bezier(0.1, 0.9, 0.2, 1);
   --dur-instant: 80ms;
   --dur-fast: 120ms;
   --dur-base: 180ms;

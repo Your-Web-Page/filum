@@ -7,7 +7,7 @@ import { Menu } from "./MenuBar";
 import { zoomMenu } from "./menuModel";
 import { closePlayer, openPlayer, recordVideo, usePlayback } from "./StitchOut";
 import { useStore } from "../store";
-import { fmtTime, useDismiss } from "./ui";
+import { Btn, fmtTime, SelectBox, useDismiss } from "./ui";
 import { STITCH_COLORS, colorSequence, threadUsage } from "../lib/threads";
 import { threadTitle } from "./ThreadPicker";
 
@@ -77,8 +77,8 @@ export function BottomBar() {
         >
           <Focus size={15} />
         </button>
-        <select
-          className="select stitch-colors"
+        <SelectBox
+          className="stitch-colors"
           value={stitchColors}
           aria-label="Colour stitches by"
           title="Diagnostic view — colour stitches by thread, stitch length, sew order or object"
@@ -89,7 +89,7 @@ export function BottomBar() {
               {c.label}
             </option>
           ))}
-        </select>
+        </SelectBox>
         <button
           className="icon-btn"
           style={{ border: 0, width: 24 }}
@@ -108,9 +108,11 @@ export function BottomBar() {
         {stats && <span className="bb-more">{` · ${stats.width.toFixed(0)} × ${stats.height.toFixed(0)} mm · ${fmtTime(stats.seconds)}`}</span>}
       </span>
       <div className="spacer" />
-      <button
-        className={`btn sm ${playerOpen ? "primary" : ""}`}
+      <Btn
+        size="small"
+        variant={playerOpen ? "primary" : "secondary"}
         disabled={!total}
+        icon={<StitchOut size={14} />}
         onClick={() => (playerOpen ? closePlayer() : openPlayer())}
         aria-pressed={playerOpen}
         title={
@@ -121,16 +123,17 @@ export function BottomBar() {
               : "Open the stitch-out player — a timeline of the colour blocks and their objects; press Play to watch the machine sew it"
         }
       >
-        <StitchOut size={14} /> <span className="bb-label">Animate</span>
-      </button>
-      <button
-        className="btn sm"
+        <span className="bb-label">Animate</span>
+      </Btn>
+      <Btn
+        size="small"
+        icon={<Video size={14} />}
         onClick={recordVideo}
         disabled={!total}
         title={!total ? "Add stitches to record a stitch-out video" : "Record the stitch-out from the start and save it as a video file"}
       >
-        <Video size={14} /> <span className="bb-label">Video</span>
-      </button>
+        <span className="bb-label">Video</span>
+      </Btn>
     </div>
   );
 }
@@ -146,8 +149,10 @@ function ZoomButton() {
   useDismiss(!!at, () => setAt(null), [".menu", ".bb-zoom"]);
   return (
     <>
-      <button
-        className={`btn sm ghost bb-zoom ${at ? "open" : ""}`}
+      <Btn
+        size="small"
+        variant="subtle"
+        className={`bb-zoom ${at ? "open" : ""}`}
         aria-haspopup="menu"
         aria-expanded={!!at}
         aria-label={`Zoom ${pct}`}
@@ -160,7 +165,7 @@ function ZoomButton() {
       >
         {pct}
         <ChevronUp size={12} />
-      </button>
+      </Btn>
       {at && <Menu items={zoomMenu(true)} x={at.x} y={at.y} up onClose={() => setAt(null)} />}
     </>
   );

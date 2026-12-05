@@ -10,7 +10,7 @@ import { SPEEDS, blockAt, buildTimeline, playRate, speedLabel, tickStep, type Ti
 import { colorSequence } from "../lib/threads";
 import { useStore } from "../store";
 import { FLAG, NO_OBJECT, type DesignObject, type PlanData } from "../types";
-import { fmtTime, followPointer } from "./ui";
+import { fmtTime, followPointer, SelectBox } from "./ui";
 import { threadTitle } from "./ThreadPicker";
 import { safeSetItem } from "../lib/storage";
 
@@ -643,13 +643,13 @@ export function StitchOutPanel() {
         </div>
         <label className="so-speed" title="Playback speed (stitches per second)">
           <Gauge size={13} />
-          <select value={speed} onChange={(e) => set({ anim: { ...useStore.getState().anim, speed: +e.target.value } })}>
+          <SelectBox value={String(speed)} onChange={(e) => set({ anim: { ...useStore.getState().anim, speed: +e.target.value } })}>
             {SPEEDS.map((v) => (
               <option key={v} value={v}>
                 {speedLabel(v)}
               </option>
             ))}
-          </select>
+          </SelectBox>
         </label>
         <button
           className={`icon-btn so-tog ${following ? "on" : ""}`}

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useState } from "react";
 import { aiAsk, aiLabel, aiSetup, type AiSetup } from "../lib/ai";
 import { AI_SYSTEM, applyAiChanges, designBrief, parseAiReply, showValue, userPrompt, type AiChange } from "../lib/aiOptimize";
 import { useStore } from "../store";
-import { Dialog } from "./ui";
+import { CheckBox, Dialog, Btn } from "./ui";
 
 const keyOf = (c: AiChange) => `${c.objectId}:${c.key}`;
 
@@ -70,15 +70,15 @@ export function AiOptimizeDialog({ onClose }: { onClose: () => void }) {
       footer={
         ready ? (
           <>
-            <button className="btn sm ghost" onClick={() => void load()} title="Ask the model again — it may answer differently">
+            <Btn variant="subtle" size="small" onClick={() => void load()} title="Ask the model again — it may answer differently">
               Ask again
-            </button>
-            <button className="btn sm ghost" onClick={onClose}>
+            </Btn>
+            <Btn variant="subtle" size="small" onClick={onClose}>
               Cancel
-            </button>
-            <button className="btn sm primary" disabled={!picked.size} onClick={apply} title="Change the ticked settings; undo (Ctrl+Z) puts them back">
+            </Btn>
+            <Btn variant="primary" size="small" disabled={!picked.size} onClick={apply} title="Change the ticked settings; undo (Ctrl+Z) puts them back">
               {picked.size ? `Apply ${picked.size}` : "Apply"}
-            </button>
+            </Btn>
           </>
         ) : undefined
       }
@@ -90,13 +90,13 @@ export function AiOptimizeDialog({ onClose }: { onClose: () => void }) {
       ) : error ? (
         <>
           <p className="hint">{error}</p>
-          <button
-            className="btn sm"
+          <Btn
+            size="small"
             onClick={() => void load(true)}
             title="Ask again, and look again for a key added to the server's environment since this page loaded"
           >
             Try again
-          </button>
+          </Btn>
         </>
       ) : (
         <>
@@ -114,10 +114,9 @@ export function AiOptimizeDialog({ onClose }: { onClose: () => void }) {
                 const key = keyOf(c);
                 return (
                   <li key={key}>
-                    <input
-                      type="checkbox"
+                    <CheckBox
                       checked={picked.has(key)}
-                      onChange={(e) => toggle(key, e.target.checked)}
+                      onChange={(_, d) => toggle(key, !!d.checked)}
                       title="Apply this change"
                       aria-label={`${c.object}: ${c.label}`}
                     />

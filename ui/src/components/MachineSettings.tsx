@@ -10,7 +10,7 @@ import { currentPreset, MACHINES, presetById } from "../lib/machines";
 import { useStore } from "../store";
 import { LockPicker } from "./LockPicker";
 import { FrameButtons, SettingsPresetOptions } from "./MachineOptions";
-import { Num, Row, Section as DockSection, Toggle } from "./ui";
+import { Num, Row, Section as DockSection, Toggle, SelectBox, Btn } from "./ui";
 
 function Section({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
   return (
@@ -41,18 +41,18 @@ export function MachineSettings() {
       <Section title="Machine" hint={preset?.hint ?? "Your own settings — pick a preset to start from a machine."}>
         <Row label="Preset" title="Sets the stitch-out and time settings below; saved with the design">
           <span className="dz-inline">
-            <select className="select" value={preset?.id ?? "custom"} onChange={(e) => apply(e.target.value)}>
+            <SelectBox value={preset?.id ?? "custom"} onChange={(e) => apply(e.target.value)}>
               {!preset && <option value="custom">Custom</option>}
               <SettingsPresetOptions />
-            </select>
+            </SelectBox>
             {preset && modified && (
               <>
                 <span className="badge warn" title="Changed since the preset was applied">
                   edited
                 </span>
-                <button className="btn sm" onClick={() => apply(preset.id)} title={`Back to the ${preset.name} settings`}>
+                <Btn size="small" onClick={() => apply(preset.id)} title={`Back to the ${preset.name} settings`}>
                   <RotateCcw size={12} /> Reset
-                </button>
+                </Btn>
               </>
             )}
           </span>
@@ -137,8 +137,8 @@ export function MachineSettings() {
           <Num value={m.trimDistance} unit="mm" step={0.5} min={0.5} onChange={(v) => up({ trimDistance: v })} />
         </Row>
         <Row label="Thread cutter" title="Which jumps your machine cuts by itself — the rest show as loose threads in the preview and count as hand trims">
-          <select
-            className="select"
+          <SelectBox
+           
             value={cut.kind}
             onChange={(e) => {
               const kind = e.target.value as typeof cut.kind;
@@ -148,7 +148,7 @@ export function MachineSettings() {
             <option value="trims">Cuts every trim</option>
             <option value="jumps">Cuts longer jumps only</option>
             <option value="none">None: snip by hand</option>
-          </select>
+          </SelectBox>
         </Row>
         {cut.kind === "jumps" && (
           <Row

@@ -11,7 +11,7 @@ import { FABRICS, fabricInfo, fieldShape, fieldShapeRadius, THREAD_WEIGHTS, thre
 import { PILE } from "../lib/underlay";
 import { useStore } from "../store";
 import type { ThreadWeight } from "../types";
-import { Row } from "./ui";
+import { Row, SelectBox, Btn } from "./ui";
 
 /** Square corners, curved corners or round ends of the design's hoop. */
 export function HoopShapeRow() {
@@ -71,8 +71,8 @@ export function MaterialSection() {
     <>
       <Row label="Fabric" title="Sets stitch density and underlay for the whole design — pick a preset or calibrate the fabric to set pull compensation">
         <div className="mt-fabric">
-          <select
-            className="select"
+          <SelectBox
+           
             value={doc.fabric}
             onChange={(e) => {
               useStore.getState().setFabric(e.target.value as never);
@@ -84,7 +84,7 @@ export function MaterialSection() {
                 {f.label}
               </option>
             ))}
-          </select>
+          </SelectBox>
           <button
             className={`icon-btn ${calibrated ? "on" : ""}`}
             aria-label="Calibrate fabric"
@@ -104,13 +104,13 @@ export function MaterialSection() {
         title="Starting values for new satins and fills on this fabric — Ink/Stitch adds no pull compensation unless you calibrate the fabric"
       >
         <div className="mt-fabric">
-          <select className="select" value={preset ?? "none"} onChange={(e) => setPreset(e.target.value as PresetSet | "none")}>
+          <SelectBox value={preset ?? "none"} onChange={(e) => setPreset(e.target.value as PresetSet | "none")}>
             {PRESET_SETS.map((p) => (
               <option key={p.id} value={p.id} title={p.hint}>
                 {p.label}
               </option>
             ))}
-          </select>
+          </SelectBox>
         </div>
       </Row>
       {offered && <PresetSuggestion onDone={() => setOffered(false)} />}
@@ -200,13 +200,13 @@ function PresetSuggestion({ onDone }: { onDone: () => void }) {
         New objects start from these values. {satinsAndFills(n)} in this design {n === 1 ? "has" : "have"} others
         {kept ? ` — ${handValues(kept)} stay as they are.` : "."}
       </span>
-      <button className="btn sm primary" title={kept ? `Keeps the ${handValues(kept)}` : undefined} onClick={() => apply(false)}>
+      <Btn variant="primary" size="small" title={kept ? `Keeps the ${handValues(kept)}` : undefined} onClick={() => apply(false)}>
         {kept ? "Update, keep mine" : "Update them"}
-      </button>
+      </Btn>
       {kept > 0 && (
-        <button className="btn sm ghost" title={`Also puts the new values on the ${handValues(kept)} (Undo restores them)`} onClick={() => apply(true)}>
+        <Btn variant="subtle" size="small" title={`Also puts the new values on the ${handValues(kept)} (Undo restores them)`} onClick={() => apply(true)}>
           Update mine too
-        </button>
+        </Btn>
       )}
     </div>
   );
@@ -227,13 +227,13 @@ function KnockdownSuggestion() {
       ) : (
         <>
           <span>Pile fabric — a light knockdown net sewn first keeps stitches from sinking into the loops.</span>
-          <button
-            className="btn sm primary"
+          <Btn
+            variant="primary" size="small"
             title={"Stitches a light knockdown net first in the canvas fabric colour\nAdjust settings in Design ▸ Stitch processing"}
             onClick={turnOn}
           >
             Add knockdown
-          </button>
+          </Btn>
         </>
       )}
     </div>

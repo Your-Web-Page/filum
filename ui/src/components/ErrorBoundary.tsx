@@ -4,6 +4,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { discardAutosave, useStore } from "../store";
+import { Btn } from "./ui";
 
 export class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
@@ -35,19 +36,19 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
         <p>The editor ran into an error. Your design is still here: undo the last step, or try again.</p>
         <pre>{error.message}</pre>
         <div className="crash-actions">
-          <button className="btn primary" onClick={undo}>
+          <Btn variant="primary" onClick={undo}>
             Undo and continue
-          </button>
-          <button className="btn" onClick={retry}>
+          </Btn>
+          <Btn  onClick={retry}>
             Try again
-          </button>
-          <button
-            className="btn ghost"
+          </Btn>
+          <Btn
+            variant="subtle"
             onClick={fresh}
             title="Discards the autosaved copy of this design and reloads with an empty one — unsaved changes are lost"
           >
             Start afresh
-          </button>
+          </Btn>
         </div>
       </div>
     );

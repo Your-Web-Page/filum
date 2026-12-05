@@ -7,7 +7,7 @@ import { Jump, StitchRunning, StitchSatin } from "../icons/stitch";
 import { useMemo, useState } from "react";
 import { autoRouteSatins, autoRouteSelection, autoSatinOptions, jumpsToStrokes, setAutoSatinOptions } from "../lib/autoRoute";
 import { useStore } from "../store";
-import { Dialog, Num, Row, Toggle } from "./ui";
+import { Dialog, Num, Row, Toggle, Btn } from "./ui";
 import { loadMerged, safeSetItem } from "../lib/storage";
 
 export type RouteTab = "running" | "satin" | "jumps";
@@ -100,11 +100,11 @@ export function RouteDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="btn primary"
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={!canRun}
             title={
               canRun
@@ -116,7 +116,7 @@ export function RouteDialog({ onClose }: { onClose: () => void }) {
             onClick={run}
           >
             {tab === "jumps" ? "Convert jumps" : "Route"}
-          </button>
+          </Btn>
         </>
       }
     >

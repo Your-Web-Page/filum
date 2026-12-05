@@ -10,7 +10,7 @@ import { fabricInfo, threadWeightInfo } from "../lib/materials";
 import { openFile } from "../lib/platform";
 import { blockStats, duration, jobSeconds, PRINT_DEFAULTS, sheetHtml, type PrintSettings, type PrintView } from "../lib/printSheet";
 import { useStore } from "../store";
-import { Dialog, Num, Row, Section, Seg, Toggle } from "./ui";
+import { CheckBox, Dialog, Num, Row, Section, Seg, Toggle, Btn, TextArea, TextInput } from "./ui";
 import "../output.css";
 import { safeSetItem } from "../lib/storage";
 
@@ -177,12 +177,12 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
             {blocks.length} colour block{blocks.length === 1 ? "" : "s"} · {duration(jobSeconds(blocks, s))} at {s.spm} stitches/min
           </span>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Close
-          </button>
-          <button className="btn primary" disabled={!pages || !html} onClick={print} title={printTitle}>
+          </Btn>
+          <Btn variant="primary" disabled={!pages || !html} onClick={print} title={printTitle}>
             <Printer size={14} /> Print / Save as PDF
-          </button>
+          </Btn>
         </>
       }
     >
@@ -191,7 +191,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
           <Section title="Layouts">
             {VIEWS.map(([v, l, hint]) => (
               <label key={v} className="check" title={hint}>
-                <input type="checkbox" checked={s.views[v]} onChange={(e) => set({ views: { ...s.views, [v]: e.target.checked } })} />
+                <CheckBox checked={s.views[v]} onChange={(_, d) => set({ views: { ...s.views, [v]: !!d.checked } })} />
                 {l}
               </label>
             ))}
@@ -228,15 +228,15 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
           <Section title="Job">
             <label className="pr-field">
               <span className="stat">Title</span>
-              <input className="input" value={title} placeholder={doc.name || "Job title"} onChange={(e) => setTitle(e.target.value)} />
+              <TextInput value={title} placeholder={doc.name || "Job title"} onChange={(e) => setTitle(e.target.value)} />
             </label>
             <label className="pr-field">
               <span className="stat">Client</span>
-              <input className="input" value={client} placeholder="Client name" onChange={(e) => setClient(e.target.value)} />
+              <TextInput value={client} placeholder="Client name" onChange={(e) => setClient(e.target.value)} />
             </label>
             <label className="pr-field">
               <span className="stat">Purchase order #</span>
-              <input className="input" value={po} onChange={(e) => setPo(e.target.value)} />
+              <TextInput value={po} onChange={(e) => setPo(e.target.value)} />
             </label>
           </Section>
           {s.views.operatorDetailed && (
@@ -244,8 +244,8 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
               {blocks.map((b, i) => (
                 <label key={i} className="pr-note">
                   <i style={{ background: b.thread.color }} />
-                  <input
-                    className="input"
+                  <TextInput
+                   
                     value={notes[i] ?? ""}
                     placeholder={`${i + 1}. ${b.thread.name}`}
                     onChange={(e) => setNotes((n) => Object.assign([...n], { [i]: e.target.value }))}
@@ -284,25 +284,24 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
             <Row label="Logo" title="Studio or company logo printed in the header of each page">
               <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
                 {s.logo && <img src={s.logo} alt="" style={{ maxHeight: 24, maxWidth: 70 }} />}
-                <button className="btn sm" onClick={pickLogo} title="Choose a logo image to print in the page header">
+                <Btn size="small" onClick={pickLogo} title="Choose a logo image to print in the page header">
                   <FileImage size={12} /> Choose…
-                </button>
+                </Btn>
                 {s.logo && (
-                  <button className="btn sm ghost" onClick={() => set({ logo: "" })} title="Remove the header logo">
+                  <Btn variant="subtle" size="small" onClick={() => set({ logo: "" })} title="Remove the header logo">
                     Remove
-                  </button>
+                  </Btn>
                 )}
               </span>
             </Row>
             <Row label="Footer" title="Print a custom footer line (such as your website or contact details) at the bottom of each page">
               <Toggle on={s.showFooter} onChange={(v) => set({ showFooter: v })} />
             </Row>
-            {s.showFooter && <input className="input" value={s.footer} onChange={(e) => set({ footer: e.target.value })} placeholder="Contact, website…" />}
+            {s.showFooter && <TextInput value={s.footer} onChange={(e) => set({ footer: e.target.value })} placeholder="Contact, website…" />}
             {s.views.info && (
               <>
                 <span className="stat">Information sheet</span>
-                <textarea
-                  className="input"
+                <TextArea
                   value={s.infoText}
                   onChange={(e) => set({ infoText: e.target.value })}
                   placeholder="Care instructions, terms, contact…"

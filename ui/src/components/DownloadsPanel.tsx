@@ -9,7 +9,7 @@ import { Spool } from "../icons/stitch";
 import { formatBytes, installPack, removePack, useDownloads, type DownloadPack, type InstalledPack, type Progress } from "../lib/downloads";
 import { embroideryIndex } from "../lib/fonts";
 import { useStore } from "../store";
-import { ExtLink } from "./ui";
+import { ExtLink, Btn } from "./ui";
 
 type Job = { progress: Progress; abort: AbortController } | { error: string };
 
@@ -177,9 +177,9 @@ function PackCard({
             <span className="dl-prog">
               {running.progress.stage === "convert" ? "Installing…" : `${formatBytes(running.progress.done)} of ${formatBytes(running.progress.total)}`}
             </span>
-            <button className="btn sm ghost" onClick={() => running.abort.abort()} title="Cancel this download">
+            <Btn variant="subtle" size="small" onClick={() => running.abort.abort()} title="Cancel this download">
               <X size={13} /> Cancel
-            </button>
+            </Btn>
           </>
         ) : installed && !outdated ? (
           <>
@@ -189,9 +189,9 @@ function PackCard({
                 ? `Downloaded for your own use on ${new Date(installed.acceptedAt).toLocaleDateString()}`
                 : `You accepted ${installed.license} on ${new Date(installed.acceptedAt).toLocaleDateString()}`}
             </span>
-            <button className="btn sm ghost" onClick={onRemove} title={`Remove ${pack.title} from this device`}>
+            <Btn variant="subtle" size="small" onClick={onRemove} title={`Remove ${pack.title} from this device`}>
               <Trash2 size={13} /> Remove
-            </button>
+            </Btn>
           </>
         ) : (
           <>
@@ -207,14 +207,14 @@ function PackCard({
               )}
             </span>
             {installed && (
-              <button className="btn sm ghost" onClick={onRemove} title={`Remove ${pack.title} from this device`}>
+              <Btn variant="subtle" size="small" onClick={onRemove} title={`Remove ${pack.title} from this device`}>
                 <Trash2 size={13} /> Remove
-              </button>
+              </Btn>
             )}
-            <button className="btn primary" disabled={!online} title={!online ? "Connect to the internet to download this pack" : undefined} onClick={onStart}>
+            <Btn variant="primary" disabled={!online} title={!online ? "Connect to the internet to download this pack" : undefined} onClick={onStart}>
               {installed ? <RefreshCw size={14} /> : <Download size={14} />}
               {failed ? "Try again" : installed ? (unlicensed ? "Update" : "Accept & update") : unlicensed ? "Agree & download" : "Accept & download"}
-            </button>
+            </Btn>
           </>
         )}
       </footer>

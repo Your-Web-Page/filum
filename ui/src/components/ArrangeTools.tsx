@@ -34,7 +34,7 @@ import { centerInHoop } from "../lib/actions";
 import { applyMat, objectBounds, unionBoxes } from "../lib/geometry";
 import { useStore } from "../store";
 import type { DesignObject, Vec2 } from "../types";
-import { Dialog, Num, Row, Seg, Toggle } from "./ui";
+import { Dialog, Num, Row, Seg, Toggle, Btn } from "./ui";
 import { loadMerged, safeSetItem } from "../lib/storage";
 
 /** Align / distribute / mirror buttons for the context bar. */
@@ -202,11 +202,11 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
               : `${total} objects in total (including the original)`}
           </span>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="btn primary"
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={!box || (grid && tooMany)}
             title={!box ? "Select one or more objects first" : grid && tooMany ? `Choose between 2 and ${MAX_PIECES} pieces` : "Create the repeated copies"}
             onClick={() => {
@@ -216,7 +216,7 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
             }}
           >
             Create
-          </button>
+          </Btn>
         </>
       }
     >
@@ -445,17 +445,17 @@ export function OutlineDialog({ onClose }: { onClose: () => void }) {
         <>
           <span className="stat">{ids.length ? (pieces ? `${pieces} outline${pieces > 1 ? "s" : ""}` : "Computing…") : ""}</span>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="btn primary"
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={!ids.length || busy || !preview}
             title={!ids.length ? "Select one or more objects first" : !preview ? "Waiting for outline preview…" : "Create the outline"}
             onClick={create}
           >
             {busy ? "Working…" : "Create"}
-          </button>
+          </Btn>
         </>
       }
     >

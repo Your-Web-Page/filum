@@ -22,7 +22,7 @@ import { HoopShapeRow, MaterialSection } from "./MaterialPanel";
 import { hoopIndex, hoopOf } from "../lib/hoops";
 import { useHoopList } from "../lib/useHoops";
 import { fitHoopToDesign } from "../lib/actions";
-import { Num, PatternInput, Row, Section, Toggle } from "./ui";
+import { Num, PatternInput, Row, Section, Toggle, SelectBox, Btn } from "./ui";
 import { formatPattern, parsePattern } from "../lib/patterns";
 import { guidePair, withRippleGuide } from "../lib/rippleGuide";
 import { clonesOf, unlinkClone } from "../lib/clones";
@@ -49,8 +49,8 @@ export function ScenePanel() {
     <div className="props">
       <Section title="Hoop">
         <Row label="Preset" title="Choose a standard embroidery hoop size, or enter custom dimensions below">
-          <select
-            className="select"
+          <SelectBox
+           
             style={{ width: "100%" }}
             value={hoopIndex(doc.hoop)}
             onChange={(e) => {
@@ -60,7 +60,7 @@ export function ScenePanel() {
           >
             <option value={-1}>Custom</option>
             <HoopOptions hoops={hoops} />
-          </select>
+          </SelectBox>
         </Row>
         <div className="grid2">
           <div className="row" title="Hoop sewing area width in mm">
@@ -87,8 +87,8 @@ export function ScenePanel() {
         <HoopShapeRow />
         <Row label="Custom size" title="Any frame: type its width and height above, or fit a hoop round the whole design">
           <div className="dz-inline">
-            <button
-              className="btn sm ghost"
+            <Btn
+              variant="subtle" size="small"
               title={
                 doc.objects.length
                   ? "A custom hoop round the whole design with a 10 mm margin, the design centred in it"
@@ -98,14 +98,14 @@ export function ScenePanel() {
               disabled={!doc.objects.length}
             >
               Fit to design
-            </button>
-            <button
-              className="btn sm ghost"
+            </Btn>
+            <Btn
+              variant="subtle" size="small"
               title="Add your own hoops and groups to the picker, remove the ones you don't use, or reset to the bundled ones"
               onClick={() => useStore.getState().setDialog("hoops")}
             >
               Manage hoops…
-            </button>
+            </Btn>
           </div>
         </Row>
         <Row label="Fabric inside" title="Fill the hoop with the fabric colour in the vector and stitch views. Off: the hoop is shown as an outline only">
@@ -133,11 +133,11 @@ function DesignOptionsSection() {
   return (
     <Section title="Stitch processing">
       <Row label="Basting" title="Long stitches sewn first to hold fabric and stabiliser together (floating, hard-to-hoop items)">
-        <select className="select" style={{ width: "100%" }} value={o.basting} onChange={(e) => set({ basting: e.target.value as DesignOptions["basting"] })}>
+        <SelectBox style={{ width: "100%" }} value={o.basting} onChange={(e) => set({ basting: e.target.value as DesignOptions["basting"] })}>
           <option value="none">None</option>
           <option value="box">Box around the design</option>
           <option value="contour">Following the design</option>
-        </select>
+        </SelectBox>
       </Row>
       {o.basting !== "none" && (
         <>
@@ -179,13 +179,13 @@ function KnockdownRow({ o, set }: { o: DesignOptions; set: (p: Partial<DesignOpt
             {(o.knockdownLayers ?? 2) === 2 ? "crossed" : "single"} · {o.knockdownSpacing ?? 2} mm
           </span>
         )}
-        <button
-          className="btn sm ghost"
+        <Btn
+          variant="subtle" size="small"
           title="Open knockdown stitch settings for the whole design or selected objects"
           onClick={() => openKnockdown("design")}
         >
           Edit…
-        </button>
+        </Btn>
       </span>
     </Row>
   );
@@ -212,8 +212,8 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
               {pair.guide.stitch.type === "satin" && pair.guide.paths.length >= 2 ? ", fitted between its rails" : ""}. The guide object is absorbed into the
               ripple.
             </p>
-            <button
-              className="btn primary sm"
+            <Btn
+              variant="primary" size="small"
               title="Attach the selected guide object to this ripple so copies follow its path"
               onClick={() => {
                 useStore.getState().commit((d) => withRippleGuide(d, pair.ripple.id, pair.guide.id));
@@ -221,7 +221,7 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
               }}
             >
               Use as ripple guide
-            </button>
+            </Btn>
           </Section>
         );
       })()}
@@ -233,8 +233,8 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
             <p className="hint" style={{ margin: "2px 0 6px" }}>
               Apply over “{pair.target.name}”: lines add a needle drop wherever stitches cross them, and closed shapes omit needle drops inside them.
             </p>
-            <button
-              className="btn sm"
+            <Btn
+              size="small"
               title="Attach the selected shapes as a stitch pattern on the target object"
               onClick={() => {
                 useStore.getState().commit((d) =>
@@ -248,7 +248,7 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
               }}
             >
               Use {pair.patterns.length > 1 ? `these ${pair.patterns.length}` : "it"} as stitch pattern
-            </button>
+            </Btn>
           </Section>
         );
       })()}
@@ -425,17 +425,17 @@ function CloneInfo({ o }: { o: DesignObject }) {
       )}
       <div className="dz-inline" style={{ marginTop: 6 }}>
         {src && (
-          <button className="btn sm" title="Select the original object that this clone follows" onClick={() => useStore.getState().select([src.id])}>
+          <Btn size="small" title="Select the original object that this clone follows" onClick={() => useStore.getState().select([src.id])}>
             Select original
-          </button>
+          </Btn>
         )}
-        <button
-          className="btn sm ghost"
+        <Btn
+          variant="subtle" size="small"
           title="Turn this into an independent copy that no longer follows the original"
           onClick={() => useStore.getState().commit((d) => mapObjects(d, o.id, (x) => unlinkClone(x)))}
         >
           Unlink
-        </button>
+        </Btn>
       </div>
     </>
   );
@@ -499,9 +499,9 @@ function PatternList({ o }: { o: DesignObject }) {
               </span>
             </Row>
           )}
-          <button className="btn sm ghost" title="Remove this stitch pattern from the object" onClick={() => set(k, null)}>
+          <Btn variant="subtle" size="small" title="Remove this stitch pattern from the object" onClick={() => set(k, null)}>
             Remove pattern
-          </button>
+          </Btn>
         </div>
       ))}
     </>

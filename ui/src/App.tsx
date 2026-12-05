@@ -6,7 +6,8 @@ import { is2D, removeNodes, selectedGradient } from "./lib/gradient";
 import { TextEditorOverlay } from "./components/Lettering";
 import { Box, Mountain, Scissors, Spline, Type, Upload } from "lucide-react";
 import { Digitize, StitchRunning } from "./icons/stitch";
-import { useEffect } from "react";
+import { FluentProvider } from "@fluentui/react-components";
+import { useEffect, useMemo } from "react";
 import { Canvas } from "./canvas/Canvas";
 import { BottomBar } from "./components/BottomBar";
 import { StitchOutPanel, seek, stepBlock, stepStitch } from "./components/StitchOut";
@@ -23,6 +24,7 @@ import { useStore } from "./store";
 import { nodeToolKey } from "./lib/nodeActions";
 import { referenceKey } from "./lib/references";
 import { applyAccent } from "./lib/prefs";
+import { applyFluentTheme, getFluentTheme } from "./lib/fluentTheme";
 import { StatusHints } from "./components/StatusHints";
 import { TooltipHost } from "./components/TooltipHost";
 import type { Tool } from "./types";
@@ -329,37 +331,41 @@ export default function App() {
   const theme = useStore((s) => s.theme);
   useShortcuts();
   const accent = useStore((s) => s.prefs.accent);
+  const fluentTheme = useMemo(() => getFluentTheme(theme, accent), [theme, accent]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     applyAccent(accent, theme);
+    applyFluentTheme(theme, accent);
   }, [theme, accent]);
   return (
-    <div className="app">
-      <MenuBar />
-      <TitleBar />
-      <DesignTabs />
-      <ContextBar />
-      <Workspace
-        rail={<ToolRail />}
-        center={
-          <div className="center">
-            <div style={{ position: "relative", minHeight: 0, display: "grid" }}>
-              <Canvas />
-              <TextEditorOverlay />
-              <ViewModes />
-              <DensityLegend />
-              <PlanningIndicator />
-              <EmptyHint />
+    <FluentProvider theme={fluentTheme} style={{ height: "100%" }}>
+      <div className="app">
+        <MenuBar />
+        <TitleBar />
+        <DesignTabs />
+        <ContextBar />
+        <Workspace
+          rail={<ToolRail />}
+          center={
+            <div className="center">
+              <div style={{ position: "relative", minHeight: 0, display: "grid" }}>
+                <Canvas />
+                <TextEditorOverlay />
+                <ViewModes />
+                <DensityLegend />
+                <PlanningIndicator />
+                <EmptyHint />
+              </div>
+              <StitchOutPanel />
+              <BottomBar />
             </div>
-            <StitchOutPanel />
-            <BottomBar />
-          </div>
-        }
-      />
-      <StatusHints />
-      <Dialogs />
-      <Toasts />
-      <TooltipHost />
-    </div>
+          }
+        />
+        <StatusHints />
+        <Dialogs />
+        <Toasts />
+        <TooltipHost />
+      </div>
+    </FluentProvider>
   );
 }

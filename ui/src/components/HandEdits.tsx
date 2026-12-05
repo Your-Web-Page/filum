@@ -9,6 +9,7 @@ import { handEditsOffPreset, presetSetOf, resetHandEdits } from "../lib/fabricPr
 import { settingText, valueText } from "../lib/stitchDefaults";
 import { useStore } from "../store";
 import type { DesignObject } from "../types";
+import { Btn } from "./ui";
 
 /** "0.35 mm", "on": a preset setting's value (its numbers are all lengths). */
 const valueMm = (v: unknown) => (typeof v === "number" ? `${valueText(v)} mm` : valueText(v));
@@ -68,8 +69,8 @@ export function HandEditsLine({ targets }: { targets: string[] }) {
     <div className="hand-line">
       <span className="hand-dot" aria-hidden />
       <span title={`Kept when you change the fabric or preset:\n${list.join(", ")}`}>{values(n)} set by hand</span>
-      <button
-        className="btn sm ghost"
+      <Btn
+        variant="subtle" size="small"
         title={`Put the ${source(preset)} values back on ${n === 1 ? "this setting" : `these ${n} settings`} (Undo restores them)`}
         onClick={() => {
           reset(targets);
@@ -77,7 +78,7 @@ export function HandEditsLine({ targets }: { targets: string[] }) {
         }}
       >
         Reset
-      </button>
+      </Btn>
     </div>
   );
 }

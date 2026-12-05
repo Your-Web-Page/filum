@@ -13,7 +13,7 @@ import { ConvertDialog } from "./ConvertTools";
 import { useMemo, useState } from "react";
 import { CommandPalette } from "./CommandPalette";
 import { useStore } from "../store";
-import { Dialog } from "./ui";
+import { Btn, Dialog, TextInput } from "./ui";
 import { DigitizeDialog } from "./DigitizeDialog";
 import { ThreadListDialog } from "./ThreadListDialog";
 import { RebuildShapesDialog } from "./RebuildShapes";
@@ -186,8 +186,8 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   const groups = shortcuts.map((g) => ({ ...g, rows: g.rows.filter(match) })).filter((g) => g.rows.length);
   return (
     <Dialog wide title="Keyboard shortcuts" onClose={onClose}>
-      <input
-        className="input"
+      <TextInput
+       
         style={{ width: "100%", marginBottom: 10 }}
         placeholder="Filter shortcuts…"
         value={q}
@@ -216,9 +216,9 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
         {!groups.length && (
           <div className="hint" style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span>No shortcut matches “{q.trim()}”.</span>
-            <button className="btn sm ghost" onClick={() => setQ("")}>
+            <Btn variant="subtle" size="small" onClick={() => setQ("")}>
               Clear search
-            </button>
+            </Btn>
           </div>
         )}
       </div>
@@ -228,7 +228,7 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
 
 export function AboutDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog title="Filum" onClose={onClose}>
+    <Dialog title="Your Embroidery Software" onClose={onClose}>
       <p>
         A modern machine-embroidery editor with a fast built-in stitch engine. Built on embroidery algorithms from Ink/Stitch, extended with extra fill styles
         (sunburst, maze, stipple and more), image auto-digitizing, fabric-aware pull compensation, and smart stitch-order optimisation.
@@ -237,13 +237,13 @@ export function AboutDialog({ onClose }: { onClose: () => void }) {
         GPL-3.0-or-later. Ink/Stitch © its authors (GPL-3.0). Machine file encoders adapted from Ink/Stitch's pystitch (MIT). Includes the Ink/Stitch
         embroidery-font collection and the Nunito, Bebas Neue and Pacifico fonts (each under its own licence, mostly SIL OFL 1.1).
       </p>
-      <button
-        className="btn sm"
+      <Btn
+        size="small"
         onClick={() => useStore.getState().setDialog("licenses")}
-        title="View Filum's licence and all third-party font and library licences"
+        title="View Your Embroidery Software's licence and all third-party font and library licences"
       >
         Open-source licences…
-      </button>
+      </Btn>
     </Dialog>
   );
 }

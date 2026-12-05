@@ -12,7 +12,7 @@ import { uniqueNames } from "../lib/zip";
 import { safeSetItem } from "../lib/storage";
 import { useStore } from "../store";
 import type { FormatInfo } from "../types";
-import { Dialog } from "./ui";
+import { Dialog, Btn, SelectBox } from "./ui";
 
 export function GroupExportDialog({ onClose }: { onClose: () => void }) {
   const doc = useStore((s) => s.doc);
@@ -44,12 +44,12 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button className="btn primary" disabled={none || !machine.length} onClick={doExport} title={none ? "The design has no groups to split" : undefined}>
+          </Btn>
+          <Btn variant="primary" disabled={none || !machine.length} onClick={doExport} title={none ? "The design has no groups to split" : undefined}>
             <FileArchive size={14} /> Export {none ? "" : `${sections.length} file${sections.length === 1 ? "" : "s"}`}
-          </button>
+          </Btn>
         </>
       }
     >
@@ -60,15 +60,15 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
             groups each one; grouping objects by hand (<b>Object ▸ Group</b>) works too.
           </p>
           <p className="hint">Each group then becomes a stitch file of its own in the ZIP, named after the group.</p>
-          <button
-            className="btn"
+          <Btn
+            
             onClick={() => {
               onClose();
               useStore.getState().setDialog("hoopsplit");
             }}
           >
             Divide for hoops…
-          </button>
+          </Btn>
         </div>
       ) : (
         <>
@@ -83,13 +83,13 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
             <label className="grow" htmlFor="ge-format">
               Format
             </label>
-            <select id="ge-format" className="select" value={fmt} onChange={(e) => setFmt(e.target.value)}>
+            <SelectBox id="ge-format" value={fmt} onChange={(e) => setFmt(e.target.value)}>
               {machine.map((f) => (
                 <option key={f.extension} value={f.extension}>
                   .{f.extension.toUpperCase()} — {f.name}
                 </option>
               ))}
-            </select>
+            </SelectBox>
           </div>
           <div className="hint" style={{ marginBottom: 4 }}>
             Saved as <b>{name}_groups.zip</b>:

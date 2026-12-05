@@ -1,3 +1,4 @@
+import { Button as FluentButton } from "@fluentui/react-components";
 import { MoveHorizontal, Route, SlidersHorizontal } from "lucide-react";
 import {
   Digitize,
@@ -33,7 +34,7 @@ import { useHoopList } from "../lib/useHoops";
 import { useStore } from "../store";
 import type { Fabric, StitchType, Tool } from "../types";
 import { stitchesPerObject } from "../lib/planPerObject";
-import { Num } from "./ui";
+import { Btn, Num, SelectBox } from "./ui";
 
 /** Hoop presets grouped by brand (option values are indices into the list). */
 export function HoopOptions({ hoops = HOOPS }: { hoops?: HoopPreset[] }) {
@@ -83,8 +84,7 @@ export function TitleBar() {
         title="Fabric preset — tunes stitch density and underlay for this fabric; calibrate it with a sewn swatch to set pull compensation"
       >
         <FabricIcon size={14} />
-        <select
-          className="select"
+        <SelectBox
           aria-label="Fabric preset"
           title="Fabric preset — tunes stitch density and underlay for this fabric; calibrate it with a sewn swatch to set pull compensation"
           value={doc.fabric}
@@ -95,15 +95,14 @@ export function TitleBar() {
               {f.label}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </label>
       <label className="sel-icon" title={`Hoop: ${doc.hoop.name} (${doc.hoop.width} × ${doc.hoop.height} mm) — your design must fit inside this sewing area`}>
         <Hoop size={14} />
-        <select
-          className="select"
+        <SelectBox
           aria-label="Hoop"
           title={`Hoop: ${doc.hoop.name} (${doc.hoop.width} × ${doc.hoop.height} mm) — your design must fit inside this sewing area`}
-          value={hoopIdx >= 0 ? hoopIdx : "custom"}
+          value={String(hoopIdx >= 0 ? hoopIdx : "custom")}
           onChange={(e) => {
             if (e.target.value === "fit") return fitHoopToDesign();
             if (e.target.value === "manage") return setDialog("hoops");
@@ -119,13 +118,13 @@ export function TitleBar() {
             </option>
             <option value="manage">Manage hoops…</option>
           </optgroup>
-        </select>
+        </SelectBox>
       </label>
       <div className="spacer" />
       <OptimizeButton />
-      <button className="btn primary" onClick={() => setDialog("export")} title="Run pre-flight checks and export stitch files for your embroidery machine">
+      <FluentButton appearance="primary" size="small" onClick={() => setDialog("export")} title="Run pre-flight checks and export stitch files for your embroidery machine">
         Export
-      </button>
+      </FluentButton>
     </div>
   );
 }
@@ -177,33 +176,35 @@ export function ContextBar() {
         <div className="vsep" />
         {sel.some((o) => o.text) && sel.some((o) => !o.text) && (
           <>
-            <button
-              className="btn sm"
+            <Btn
+              size="small"
               title="Curve the selected lettering so it follows along the selected line"
               onClick={() => {
                 void textOnPath().then((err) => err && useStore.getState().toast(err, "error"));
               }}
             >
               Text on path
-            </button>
+            </Btn>
             <div className="vsep" />
           </>
         )}
         {sel.some((o) => o.stitch.type === "satin") && sel.every((o) => o.stitch.type === "satin" || o.stitch.type === "running") && <AutoSatinBar />}
         {sel.every((o) => o.stitch.type === "running") && (
           <>
-            <button
-              className="btn sm"
+            <Btn
+              size="small"
+              icon={<Route size={13} />}
               title="Join the selected lines into as few continuous paths as possible, retracing already-sewn lines to avoid jump stitches"
               onClick={() => {
                 const err = autoRouteSelection();
                 if (err) useStore.getState().toast(err, "error");
               }}
             >
-              <Route size={13} /> Auto-route
-            </button>
-            <button
-              className="btn sm ghost"
+              Auto-route
+            </Btn>
+            <Btn
+              size="small"
+              variant="subtle"
               title="Out-and-back (redwork): sews every line twice in one continuous path without jumps, ending where it started"
               onClick={() => {
                 const err = autoRouteSelection(true);
@@ -211,7 +212,7 @@ export function ContextBar() {
               }}
             >
               Out &amp; back
-            </button>
+            </Btn>
             <div className="vsep" />
           </>
         )}
@@ -434,8 +435,8 @@ export function ToolRail() {
 function AutoSatinBar() {
   return (
     <>
-      <button
-        className="btn sm"
+      <Btn
+        size="small"
         title="Plan one continuous sewing order through the selected satin columns, hiding connecting travel lines underneath instead of leaving jumps (include running lines to guide where it travels)"
         onClick={() => {
           const err = autoRouteSatins();
@@ -443,7 +444,7 @@ function AutoSatinBar() {
         }}
       >
         <Route size={13} /> Auto-route satins
-      </button>
+      </Btn>
       <button
         className="icon-btn"
         aria-label="Auto-route options"

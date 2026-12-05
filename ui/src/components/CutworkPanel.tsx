@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CUTWORK_SECTORS, cutworkSegmentation, type CutworkSector } from "../lib/cutwork";
 import { useStore } from "../store";
 import type { DesignObject } from "../types";
-import { Num, Row, Section, Toggle } from "./ui";
+import { Num, Row, Section, Toggle, Btn } from "./ui";
 import { loadMerged, safeSetItem } from "../lib/storage";
 
 const KEY = "filum.cutwork";
@@ -107,9 +107,9 @@ export function CutworkSection({ o }: { o: DesignObject }) {
       <Row label="Keep original" title="Keep a hidden copy of the original line so you can adjust needle angles and split it again">
         <Toggle on={cfg.keepOriginals} onChange={(v) => save({ ...cfg, keepOriginals: v })} />
       </Row>
-      <button className="btn sm" disabled={!activeNeedles} title={splitTitle} onClick={() => runCutwork(targetIds)}>
+      <Btn size="small" disabled={!activeNeedles} title={splitTitle} onClick={() => runCutwork(targetIds)}>
         {count === 1 ? "Split line for cutwork" : `Split ${count} lines for cutwork`}
-      </button>
+      </Btn>
     </Section>
   );
 }

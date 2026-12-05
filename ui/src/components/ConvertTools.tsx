@@ -11,7 +11,7 @@ import type { DesignObject, SubPath, Vec2 } from "../types";
 import { flattenSubPath } from "../lib/bezier";
 import { patternSatin, SATIN_PATTERNS, type SatinPattern, type ZigzagPattern } from "../lib/convert";
 import { applies, applyPlan, DEFAULT_CONVERT, planConversion, UNDERLAYS, type ConvertId, type ConvertOptions, type ConvertPlan } from "../lib/convertActions";
-import { Dialog, Num, Row, Seg, Slider, Toggle, useDismiss } from "./ui";
+import { Dialog, Num, Row, Seg, Slider, Toggle, useDismiss, Btn } from "./ui";
 import { safeSetItem } from "../lib/storage";
 
 const KEY = "filum.convert";
@@ -310,17 +310,17 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
           </label>
           <span className="stat">{busy ? "Working…" : error ? "" : plan?.summary}</span>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button
-            className="btn primary"
+          </Btn>
+          <Btn
+            variant="primary"
             disabled={!plan || busy}
             title={!plan ? (error ?? "Select compatible objects first") : "Apply this conversion (one undo step)"}
             onClick={apply}
           >
             Apply
-          </button>
+          </Btn>
         </>
       }
     >
@@ -592,8 +592,8 @@ export function ConvertMenuButton({ objects }: { objects: DesignObject[] }) {
   if (!items.length) return null;
   return (
     <>
-      <button
-        className="btn sm ghost convert-btn"
+      <Btn
+        variant="subtle" size="small" className="convert-btn"
         title="Convert the selection — fill ↔ satin, centre lines, editable rails, patterned satins or repair"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
@@ -601,7 +601,7 @@ export function ConvertMenuButton({ objects }: { objects: DesignObject[] }) {
         }}
       >
         <ArrowRightLeft size={13} /> Convert <ChevronDown size={11} />
-      </button>
+      </Btn>
       {at && (
         <div className="menu convert-menu" style={{ left: at.x, top: at.y }}>
           {items.map((c) => (

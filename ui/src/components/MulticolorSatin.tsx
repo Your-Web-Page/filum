@@ -7,7 +7,7 @@ import { splitSatin, type Stripe } from "../lib/multicolorSatin";
 import { useStore } from "../store";
 import type { DesignObject } from "../types";
 import { ThreadPicker } from "./ThreadPicker";
-import { Num, Row } from "./ui";
+import { Num, Row, Btn } from "./ui";
 
 export function MulticolorSatin({ o }: { o: DesignObject }) {
   const threads = useStore((s) => s.doc.threads);
@@ -47,35 +47,35 @@ export function MulticolorSatin({ o }: { o: DesignObject }) {
             <Num value={st.width} step={0.5} min={0.1} max={10} digits={1} unit="×" onChange={(v) => set(i, { width: v })} />
           </span>
           {stripes.length > 2 && (
-            <button
-              className="btn sm ghost"
+            <Btn
+              variant="subtle" size="small"
               title="Remove this stripe"
               aria-label="Remove stripe"
               onClick={() => setStripes(stripes.filter((_, k) => k !== i))}
             >
               <Trash2 size={12} />
-            </button>
+            </Btn>
           )}
         </div>
       ))}
       <div className="mc-actions">
-        <button
-          className="btn sm ghost"
+        <Btn
+          variant="subtle" size="small"
           title="Add another colour stripe across the satin column"
           onClick={() => setStripes([...stripes, { thread: threads[(stripes.length + 1) % Math.max(1, threads.length)]?.id ?? o.thread, width: 1 }])}
         >
           <Plus size={12} /> Stripe
-        </button>
+        </Btn>
         <Row label="Overlap" title="How far each stripe tucks under its neighbour so no gap opens between colours on fabric">
           <Num value={overlap} step={0.1} min={0} max={1.5} unit="mm" onChange={setOverlap} />
         </Row>
-        <button
-          className="btn sm primary"
+        <Btn
+          variant="primary" size="small"
           onClick={split}
           title="Replace this column with one satin column per stripe (the first keeps the underlay; Undo restores the single column)"
         >
           Split into stripes
-        </button>
+        </Btn>
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ import { anchorIn, anchorOf, PIN_ANCHORS, type PinAnchor } from "../lib/pins";
 import { useStore } from "../store";
 import { setLinkChoice } from "./linkMenu";
 import type { DesignObject } from "../types";
-import { Num, Row, Section, Seg, Toggle } from "./ui";
+import { Num, Row, Section, Seg, Toggle, Btn } from "./ui";
 
 /** A value of the object's own, or the design default (shown dimmed) until set. */
 export function OwnValue({
@@ -40,9 +40,9 @@ export function OwnValue({
           <Num value={value ?? fallback} step={0.1} min={0} max={20} unit="mm" onChange={(v) => onChange(v)} />
         </span>
         {value != null && (
-          <button className="btn sm ghost" title="Clear this override and use the design default from Design ▸ Stitch-out" onClick={() => onChange(undefined)}>
+          <Btn variant="subtle" size="small" title="Clear this override and use the design default from Design ▸ Stitch-out" onClick={() => onChange(undefined)}>
             Default
-          </button>
+          </Btn>
         )}
       </span>
     </Row>
@@ -125,13 +125,13 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
               />
               <span className="stat">{target?.[k] ? `${target[k]![0].toFixed(1)}, ${target[k]![1].toFixed(1)} mm` : "auto"}</span>
               {objects.some((o) => o[k]) && (
-                <button
-                  className="btn sm ghost"
+                <Btn
+                  variant="subtle" size="small"
                   title={k === "start" ? "Back to automatic: the nearest point to the previous object" : "Back to automatic: where the engine ends it"}
                   onClick={() => all(k === "start" ? { start: undefined } : { end: undefined })}
                 >
                   Auto
-                </button>
+                </Btn>
               )}
             </span>
           </Row>

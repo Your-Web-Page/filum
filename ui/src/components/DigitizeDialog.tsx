@@ -79,7 +79,7 @@ import {
 import { ChartSelect } from "./ThreadPicker";
 import { RegionEditor, regionAt } from "./RegionEditor";
 import { chartLabel, loadChart } from "../lib/threads";
-import { Dialog, fmtTime, Num, Row, Seg, Slider, Toggle } from "./ui";
+import { CheckBox, Dialog, fmtTime, Num, Row, Seg, Slider, Toggle, Btn, SelectBox } from "./ui";
 import { loadMerged, safeSetItem } from "../lib/storage";
 
 type Rgb = [number, number, number];
@@ -1224,15 +1224,15 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={pick} title="Open a PNG, JPG, WebP, BMP or GIF image from your computer">
+          <Btn  onClick={pick} title="Open a PNG, JPG, WebP, BMP or GIF image from your computer">
             <ImageUp size={14} /> Choose image…
-          </button>
-          <button className="btn ghost" onClick={pasteFromClipboard} title={`Paste an image from the clipboard (${PASTE_KEY} works too)`}>
+          </Btn>
+          <Btn variant="subtle" onClick={pasteFromClipboard} title={`Paste an image from the clipboard (${PASTE_KEY} works too)`}>
             <Clipboard size={14} /> Paste
-          </button>
+          </Btn>
           <div className="spacer" />
-          <select
-            className="select"
+          <SelectBox
+           
             value={placement}
             onChange={(e) => setPlacement(e.target.value as "add" | "replace")}
             aria-label="Placement"
@@ -1240,13 +1240,13 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
           >
             <option value="add">Add to design (centred)</option>
             <option value="replace">Replace current design</option>
-          </select>
-          <button className="btn" onClick={onClose}>
+          </SelectBox>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button className="btn primary" disabled={addDisabled} title={addTitle} onClick={add}>
+          </Btn>
+          <Btn variant="primary" disabled={addDisabled} title={addTitle} onClick={add}>
             {placement === "replace" ? "Replace design" : "Add to design"}
-          </button>
+          </Btn>
         </>
       }
     >
@@ -1282,13 +1282,13 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="dz-side-foot">
-            <button className="btn sm ghost" disabled={!paneChanges(pane)} onClick={() => resetPane(pane)} title="Reset settings on this tab back to defaults">
+            <Btn variant="subtle" size="small" disabled={!paneChanges(pane)} onClick={() => resetPane(pane)} title="Reset settings on this tab back to defaults">
               <RotateCcw size={12} /> Reset {PANES.find((p) => p.id === pane)?.label.toLowerCase()}
-            </button>
+            </Btn>
             <div className="spacer" />
-            <button className="btn sm ghost" onClick={() => setSettings(presetSettings("logo"))} title="Reset all digitizer settings back to defaults">
+            <Btn variant="subtle" size="small" onClick={() => setSettings(presetSettings("logo"))} title="Reset all digitizer settings back to defaults">
               Reset all
-            </button>
+            </Btn>
           </div>
         </div>
 
@@ -1318,9 +1318,9 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
             {pickRole && img && (tab === "original" || tab === "colours") && (
               <div className="dz-pickbar">
                 <Pipette size={13} /> Click colours to make them <b>{ROLES.find((r) => r.id === pickRole)?.label.toLowerCase()}</b>
-                <button className="btn sm" onClick={() => setPickRole(null)}>
+                <Btn size="small" onClick={() => setPickRole(null)}>
                   Done
-                </button>
+                </Btn>
               </div>
             )}
             {!img ? (
@@ -1333,12 +1333,12 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
               <div className="hint" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, padding: 16, textAlign: "center" }}>
                 <span style={{ color: "var(--accent)" }}>{error}</span>
                 <span style={{ display: "flex", gap: 6 }}>
-                  <button className="btn sm" onClick={() => (setError(null), setRetryKey((k) => k + 1))}>
+                  <Btn size="small" onClick={() => (setError(null), setRetryKey((k) => k + 1))}>
                     Try again
-                  </button>
-                  <button className="btn sm ghost" onClick={() => setError(null)}>
+                  </Btn>
+                  <Btn variant="subtle" size="small" onClick={() => setError(null)}>
                     Dismiss
-                  </button>
+                  </Btn>
                 </span>
               </div>
             ) : tab === "original" && samMode && bmp ? (
@@ -1601,14 +1601,14 @@ function StylePane({ v }: { v: Digitize }) {
             <span>H</span>
             <Num value={heightMm} unit="mm" step={5} min={10} max={1000} digits={1} onChange={(v) => setWidthMm(v / Math.max(aspect, 1e-6))} />
           </label>
-          <button
-            className="btn sm"
+          <Btn
+            size="small"
             onClick={fitHoop}
             disabled={!preview}
             title={!preview ? "Load an image first" : `Scale to 90% of the ${doc.hoop.name} hoop`}
           >
             <Maximize2 size={12} /> Fit hoop
-          </button>
+          </Btn>
         </div>
       </Group>
     </>
@@ -1715,9 +1715,9 @@ function ColoursPane({ v }: { v: Digitize }) {
               <Eye size={12} /> Review
             </button>
             {regionEdits.length > 0 && (
-              <button className="btn sm ghost" onClick={() => setRegionEdits([])} title="Forget the areas you clicked">
+              <Btn variant="subtle" size="small" onClick={() => setRegionEdits([])} title="Forget the areas you clicked">
                 Clear
-              </button>
+              </Btn>
             )}
           </div>
         </div>
@@ -1828,9 +1828,9 @@ function ColoursPane({ v }: { v: Digitize }) {
           hint="First sewn first: a later colour lies on top. Each colour's fills, lines and edges are sewn together."
           extra={
             colorOrder.length ? (
-              <button className="btn sm ghost" onClick={() => setColorOrder([])} title="Back to the digitizer's order (largest colour first)">
+              <Btn variant="subtle" size="small" onClick={() => setColorOrder([])} title="Back to the digitizer's order (largest colour first)">
                 <RotateCcw size={12} /> Auto
-              </button>
+              </Btn>
             ) : undefined
           }
         >
@@ -2251,14 +2251,14 @@ function AiPane({ v }: { v: Digitize }) {
                   {label}
                 </button>
               ))}
-              <button
-                className="btn sm ghost"
+              <Btn
+                variant="subtle" size="small"
                 disabled={!samPts.length}
                 onClick={() => (setSamPts([]), setCurMask(null))}
                 title="Clear current selection points"
               >
                 Clear
-              </button>
+              </Btn>
             </div>
           </>
         )}
@@ -2276,20 +2276,20 @@ function AiPane({ v }: { v: Digitize }) {
         )}
       </Group>
       <Group title="Text" hint="Ticked text lines are erased from the picture and added as real editable lettering.">
-        <button
-          className="btn sm"
+        <Btn
+          size="small"
           style={{ width: "100%" }}
           disabled={!img || !!busy}
           title={!img ? "Load an image first to find text" : busy ? busy : "Detect text in the picture so you can replace it with crisp embroidery lettering"}
           onClick={runOcr}
         >
           <ScanText size={13} /> {textLines ? "Find text again" : "Find text"}
-        </button>
+        </Btn>
         {textLines && textLines.length > 0 && (
           <div className="dz-text">
             {textLines.map((l, i) => (
               <label key={i} className="dz-textline" title={`${Math.round(l.confidence)}% confidence`}>
-                <input type="checkbox" checked={!!textPick[i]} onChange={(e) => setTextPick(textPick.map((v, k) => (k === i ? e.target.checked : v)))} />
+                <CheckBox checked={!!textPick[i]} onChange={(_, d) => setTextPick(textPick.map((v, k) => (k === i ? !!d.checked : v)))} />
                 <span>{l.text}</span>
                 <i className="stat">{Math.round(l.confidence)}%</i>
               </label>

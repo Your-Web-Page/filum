@@ -13,7 +13,7 @@ import { ACCENTS, APP_COLOR, DEFAULT_PREFS } from "../lib/prefs";
 import { loadMatchOptions, saveMatchOptions, useMyThreads } from "../lib/threads";
 import { MATCH_PRESETS } from "../lib/threadMatch";
 import { DEFAULT_TOOL_OPTIONS, useStore } from "../store";
-import { Dialog, Num, Row, Seg, Toggle } from "./ui";
+import { Btn, Dialog, Num, Row, Seg, SelectBox, Toggle } from "./ui";
 import { safeSetItem } from "../lib/storage";
 import { dpiOf, pxPerMm, validCalibration } from "../lib/screen";
 
@@ -125,7 +125,7 @@ function Appearance() {
           />
         </Row>
       </Section>
-      <Section title="Highlight colour" hint="Selections, active tools, buttons and handles. The default is the Filum colour.">
+      <Section title="Highlight colour" hint="Selections, active tools, buttons and handles. The default is Windows Blue.">
         <div className="st-accents">
           {ACCENTS.map((a) => (
             <button
@@ -136,7 +136,7 @@ function Appearance() {
               onClick={() => setPrefs({ accent: a.color })}
             >
               <i />
-              <span>{a.color === APP_COLOR ? "Filum" : a.label}</span>
+              <span>{a.color === APP_COLOR ? "Windows Blue" : a.label}</span>
             </button>
           ))}
           <label className={`st-custom ${custom ? "on" : ""}`} title="Choose a custom highlight colour">
@@ -175,9 +175,9 @@ function CanvasPrefs() {
         <Row label="Actual size" title="Calibrate so 100% matches real millimetres — browsers assume 96 dpi, which few screens are">
           <span className="dz-inline">
             <span className="stat">{validCalibration(p.screenPxPerMm) ? `Calibrated: ${dpiOf(pxPerMm(p.screenPxPerMm))} dpi` : "Not calibrated (96 dpi)"}</span>
-            <button className="btn sm" onClick={() => s.setDialog("screen")}>
+            <Btn size="small" onClick={() => s.setDialog("screen")}>
               Calibrate…
-            </button>
+            </Btn>
           </span>
         </Row>
       </Section>
@@ -198,8 +198,8 @@ function CanvasPrefs() {
         </Row>
       </Section>
       <Section title="Drawing tools" hint="Each tool remembers its settings from the context bar.">
-        <button
-          className="btn sm"
+        <Btn
+          size="small"
           title="Restore default widths, stitch types and drawing options for all tools"
           onClick={() => {
             for (const k of Object.keys(DEFAULT_TOOL_OPTIONS) as (keyof typeof DEFAULT_TOOL_OPTIONS)[]) s.setToolOptions(k, DEFAULT_TOOL_OPTIONS[k]);
@@ -207,7 +207,7 @@ function CanvasPrefs() {
           }}
         >
           Reset every tool's settings
-        </button>
+        </Btn>
       </Section>
     </>
   );
@@ -223,13 +223,13 @@ function ExportPrefs() {
     <>
       <Section title="Export" hint="The export dialog starts with this format and remembers what you choose there.">
         <Row label="Format" title="Default file format selected when you open the Export dialog">
-          <select className="select" value={fmt} onChange={(e) => setFmt(e.target.value)}>
+          <SelectBox value={fmt} onChange={(e) => setFmt(e.target.value)}>
             {EXPORT_FORMATS.map(([f, label]) => (
               <option key={f} value={f}>
                 {label}
               </option>
             ))}
-          </select>
+          </SelectBox>
         </Row>
         <Row label="PES version" title="Which PES format version to write for Brother and Baby Lock machines">
           <Seg
@@ -247,8 +247,7 @@ function ExportPrefs() {
         hint="Each design keeps its own machine and hoop (Design ▸ Machine); changing the machine in Export updates the current design."
       >
         <Row label="Default machine" title="The machine new designs start with (each design keeps its own in Design ▸ Machine)">
-          <select
-            className="select"
+          <SelectBox
             value={mid}
             onChange={(e) => {
               setMid(e.target.value);
@@ -256,18 +255,18 @@ function ExportPrefs() {
             }}
           >
             <MachineOptions />
-          </select>
+          </SelectBox>
         </Row>
         {machine.frames.length > 0 && (
           <Row label="Hoop" title="The frame new designs start in">
-            <select className="select" value={frame} onChange={(e) => setFrame(e.target.value)}>
+            <SelectBox value={frame} onChange={(e) => setFrame(e.target.value)}>
               <option value="">Default (100 × 100 mm)</option>
               {machine.frames.map((f) => (
                 <option key={f.id} value={f.id}>
                   {f.name}
                 </option>
               ))}
-            </select>
+            </SelectBox>
           </Row>
         )}
         <p className="hint">{machine.models}</p>
@@ -283,8 +282,7 @@ function ThreadPrefs() {
     <>
       <Section title="Matching" hint={MATCH_PRESETS.find((p) => p.id === match.preset)?.hint ?? "Your own settings (Thread colours ▸ matching options)."}>
         <Row label="Fit threads" title="Default matching strategy when fitting design colours to a thread chart or My threads">
-          <select
-            className="select"
+          <SelectBox
             value={match.preset}
             onChange={(e) => {
               const p = MATCH_PRESETS.find((x) => x.id === e.target.value);
@@ -300,16 +298,16 @@ function ThreadPrefs() {
               </option>
             ))}
             {match.preset === "custom" && <option value="custom">Custom</option>}
-          </select>
+          </SelectBox>
         </Row>
       </Section>
       <Section title="My threads" hint="The spools you own — fit any design to them in Thread colours.">
         <Row label="Spools">
           <span className="dz-inline">
             <b>{mine.length}</b>
-            <button className="btn sm" onClick={() => useStore.getState().setDialog("threads")} title="Manage your spool inventory and match design threads">
+            <Btn size="small" onClick={() => useStore.getState().setDialog("threads")} title="Manage your spool inventory and match design threads">
               Thread colours…
-            </button>
+            </Btn>
           </span>
         </Row>
       </Section>
@@ -322,8 +320,8 @@ function DigitizerPrefs() {
   return (
     <>
       <Section title="Settings" hint="Auto-digitize remembers its settings between pictures.">
-        <button
-          className="btn sm"
+        <Btn
+          size="small"
           disabled={done}
           title={done ? "Digitizer settings are already back to defaults" : "Restore all auto-digitizer controls to their default values"}
           onClick={() => {
@@ -334,7 +332,7 @@ function DigitizerPrefs() {
           }}
         >
           {done ? "Back to the defaults" : "Reset digitizer settings"}
-        </button>
+        </Btn>
       </Section>
       <Section title="On-device AI" hint="Bundled with Filum and run locally on this computer — nothing is uploaded.">
         <ul className="st-list">
@@ -397,13 +395,13 @@ function RemoteAi() {
           </p>
         </>
       )}
-      <button
-        className="btn sm"
+      <Btn
+        size="small"
         onClick={() => useStore.getState().setDialog("ai")}
         title="Ask the model which stitch settings this design would sew better with"
       >
         <Sparkles size={13} /> AI optimise…
-      </button>
+      </Btn>
     </Section>
   );
 }
@@ -420,8 +418,8 @@ function FilePrefs() {
         <Row label="Autosave" title="Automatically save a recovery copy in app storage as you edit">
           <Toggle on={prefs.autosave} onChange={(v) => useStore.getState().setPrefs({ autosave: v })} />
         </Row>
-        <button
-          className="btn sm"
+        <Btn
+          size="small"
           disabled={cleared}
           title={cleared ? "The autosaved recovery copy has been cleared" : "Delete the locally stored recovery copy of your design"}
           onClick={() => {
@@ -432,11 +430,11 @@ function FilePrefs() {
           }}
         >
           {cleared ? "Autosave cleared" : "Clear the autosaved design"}
-        </button>
+        </Btn>
       </Section>
       <Section title="Reset" hint="Restores appearance, hints, snapping and arrow-key steps to defaults (your designs, threads and My threads stay untouched).">
-        <button
-          className="btn sm"
+        <Btn
+          size="small"
           title="Reset appearance, snapping, hints and arrow-key preferences to defaults"
           onClick={() => {
             if (!confirm("Reset appearance, hints, snapping and arrow-key preferences to defaults? Your designs and My threads won't be touched.")) return;
@@ -445,7 +443,7 @@ function FilePrefs() {
           }}
         >
           Reset preferences
-        </button>
+        </Btn>
       </Section>
     </>
   );
@@ -460,12 +458,12 @@ function KeyPrefs() {
         <Toggle on={p.hints} onChange={(v) => s.setPrefs({ hints: v })} />
       </Row>
       <span className="dz-inline">
-        <button className="btn sm" onClick={() => s.setDialog("shortcuts")} title="Open the searchable list of keyboard shortcuts">
+        <Btn size="small" onClick={() => s.setDialog("shortcuts")} title="Open the searchable list of keyboard shortcuts">
           All keyboard shortcuts…
-        </button>
-        <button className="btn sm ghost" onClick={() => s.setDialog("palette")} title={`Search and run any command by name (${MOD_LABEL}K)`}>
+        </Btn>
+        <Btn variant="subtle" size="small" onClick={() => s.setDialog("palette")} title={`Search and run any command by name (${MOD_LABEL}K)`}>
           Command palette…
-        </button>
+        </Btn>
       </span>
     </Section>
   );

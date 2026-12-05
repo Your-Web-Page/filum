@@ -9,6 +9,7 @@ import { pruneGroups } from "../lib/layerRows";
 import { useStore } from "../store";
 import { focus } from "../lib/focus";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Btn } from "./ui";
 
 /** How bad an issue is: a shape of its own per level (never colour alone). */
 const SEVERITY: Record<Issue["level"], LucideIcon> = { error: OctagonAlert, warning: TriangleAlert, info: Info };
@@ -64,8 +65,8 @@ export function IssuesPanel() {
         <b>{tiny.length}</b> tiny or empty object{tiny.length > 1 ? "s" : ""} (fills under {DEFAULT_CLEANUP.minFillArea} mm², lines under{" "}
         {DEFAULT_CLEANUP.minLength} mm)
       </span>
-      <button
-        className="btn sm"
+      <Btn
+        size="small"
         title="Remove all tiny or empty objects in one step — they sew as lumps or not at all (Undo brings them back)"
         onClick={() => {
           const s = useStore.getState();
@@ -74,7 +75,7 @@ export function IssuesPanel() {
         }}
       >
         Clean up
-      </button>
+      </Btn>
     </div>
   ) : null;
   if (!issues.length)
@@ -118,8 +119,8 @@ export function IssuesPanel() {
               </span>
             </div>
             {i.fix && (o || i.fix.doc) && (
-              <button
-                className="btn sm"
+              <Btn
+                size="small"
                 title={`Apply the suggested fix: ${i.fix.label}`}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -140,7 +141,7 @@ export function IssuesPanel() {
                 }}
               >
                 {i.fix.label}
-              </button>
+              </Btn>
             )}
           </div>
         );

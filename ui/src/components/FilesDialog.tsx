@@ -9,7 +9,7 @@ import { useEffect, useMemo, useState } from "react";
 import { answerFiles, filesRequest } from "../lib/filesDialog";
 import { pickLocalFile } from "../lib/platform";
 import { readStored, storedFiles, type StoredFile } from "../lib/serverFiles";
-import { Dialog } from "./ui";
+import { Btn, Dialog, TextInput } from "./ui";
 
 const size = (b: number) => (b >= 1024 * 1024 ? `${(b / 1048576).toFixed(1)} MB` : b >= 1024 ? `${Math.round(b / 1024)} kB` : `${b} B`);
 
@@ -87,40 +87,38 @@ export function FilesDialog() {
   return (
     <Dialog
       wide
-      title={saving ? "Save in Filum's folder" : "Open from Filum's folder"}
+      title={saving ? "Save in Your Embroidery Software's folder" : "Open from Your Embroidery Software's folder"}
       onClose={close}
       footer={
         <>
-          <button
-            className="btn"
+          <Btn
             disabled={busy}
+            icon={<MonitorDown size={14} />}
             title={saving ? "Save this file on this computer instead" : "Open a file on this computer instead"}
             onClick={() => void local()}
           >
-            <MonitorDown size={14} /> This computer…
-          </button>
+            This computer…
+          </Btn>
           <div className="spacer" />
-          <button className="btn" onClick={close}>
-            Cancel
-          </button>
+          <Btn onClick={close}>Cancel</Btn>
           {saving && (
-            <button className="btn primary" disabled={busy || !name.trim()} title={`Save ${chosen} in the folder`} onClick={save}>
+            <Btn variant="primary" disabled={busy || !name.trim()} title={`Save ${chosen} in the folder`} onClick={save}>
               {replaces ? "Replace" : "Save"}
-            </button>
+            </Btn>
           )}
         </>
       }
     >
       <p className="hint" style={{ marginTop: 0 }}>
         {saving
-          ? "Saved beside the editor, in the folder given to the container: it is still there after Filum is updated or rebuilt."
+          ? "Saved beside the editor, in the folder given to the container: it is still there after Your Embroidery Software is updated or rebuilt."
           : "You can also drop a file into that folder from your computer, and open it here."}
       </p>
       {saving && (
         <label className="field">
           <span>File name</span>
-          <input
-            className="input"
+          <TextInput
+           
             autoFocus
             value={name}
             placeholder={`design.${suffix}`}

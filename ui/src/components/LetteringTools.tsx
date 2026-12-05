@@ -16,7 +16,7 @@ import { makeZip } from "../lib/zip";
 import { emptyDoc, useStore } from "../store";
 import type { DesignObject, FormatInfo, Thread } from "../types";
 import { DesignView } from "../canvas/DesignView";
-import { Dialog, Num, Row, Section, Seg, Toggle } from "./ui";
+import { Dialog, Num, Row, Section, Seg, Toggle, SelectBox, Btn, TextArea, TextInput } from "./ui";
 import { safeSetItem } from "../lib/storage";
 
 /** Stitch directions of embroidery font variants. */
@@ -103,8 +103,7 @@ export function BatchSection({ group, spec }: { group: string; spec: TextSpec })
         Export one stitch file per text — ideal for names, numbers or team lists. Each entry replaces this lettering using its font, size, spacing, colours
         {spec.path ? " and path" : ""}; the rest of the design is included.
       </p>
-      <textarea
-        className="input"
+      <TextArea
         aria-label="Texts for batch lettering"
         style={{ width: "100%", height: 84, fontSize: "var(--fs-md)" }}
         placeholder={state.separator ? `Anna${state.separator}Ben${state.separator}Cleo` : "Anna\nBen\nCleo"}
@@ -115,13 +114,13 @@ export function BatchSection({ group, spec }: { group: string; spec: TextSpec })
         label="Separator"
         title="How entries in the list are separated. When using a character other than New line, type \n inside an entry to insert a line break"
       >
-        <select className="select" style={{ width: "100%" }} value={state.separator} onChange={(e) => patch({ separator: e.target.value })}>
+        <SelectBox style={{ width: "100%" }} value={state.separator} onChange={(e) => patch({ separator: e.target.value })}>
           {SEPARATORS.map(([v, l]) => (
             <option key={v} value={v}>
               {l}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </Row>
       <Row label="Formats" title="Every text entry is exported in each selected format">
         <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
@@ -143,8 +142,8 @@ export function BatchSection({ group, spec }: { group: string; spec: TextSpec })
               </button>
             ))}
           {others.length > 0 && (
-            <select
-              className="select"
+            <SelectBox
+             
               value=""
               onChange={(e) => e.target.value && toggle(e.target.value)}
               title="Add another embroidery format"
@@ -158,18 +157,18 @@ export function BatchSection({ group, spec }: { group: string; spec: TextSpec })
                     {f.extension.toUpperCase()} · {f.name}
                   </option>
                 ))}
-            </select>
+            </SelectBox>
           )}
         </div>
       </Row>
-      <button className="btn sm" style={{ width: "100%", marginTop: 6 }} disabled={!total || busy !== null} onClick={run} title={exportTitle}>
+      <Btn size="small" style={{ width: "100%", marginTop: 6 }} disabled={!total || busy !== null} onClick={run} title={exportTitle}>
         <FileArchive size={13} />
         {busy !== null
           ? ` Exporting ${busy}…`
           : total
             ? ` Export ${texts.length} text${texts.length === 1 ? "" : "s"} (${total} file${total === 1 ? "" : "s"})`
             : " Add texts and a format"}
-      </button>
+      </Btn>
     </Section>
   );
 }
@@ -220,15 +219,15 @@ export function FontSection({ group, spec, font }: { group: string; spec: TextSp
         <Num value={width} unit="mm" step={10} min={20} max={1000} digits={0} onChange={setWidth} />
       </Row>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <button
-          className="btn sm"
+        <Btn
+          size="small"
           onClick={sample}
           title="Insert every character of this font as a new lettering at this size to check letters, spacing and kerning"
         >
           <LayoutGrid size={12} /> Insert sample sheet
-        </button>
-        <button
-          className="btn sm"
+        </Btn>
+        <Btn
+          size="small"
           onClick={edit}
           title={
             installed
@@ -237,7 +236,7 @@ export function FontSection({ group, spec, font }: { group: string; spec: TextSp
           }
         >
           <PencilRuler size={12} /> {installed ? "Edit font info…" : "Edit a copy…"}
-        </button>
+        </Btn>
       </div>
       {editing && createPortal(<FontInfoDialog fontKey={editing} onClose={() => setEditing(null)} />, document.body)}
     </Section>
@@ -363,9 +362,9 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
     <label className="field" title={title}>
       <span>{label}</span>
       {area ? (
-        <textarea className="input" style={{ width: "100%", height: 54 }} value={str(info[k])} onChange={(e) => set(k, e.target.value)} />
+        <TextArea style={{ width: "100%", height: 54 }} value={str(info[k])} onChange={(e) => set(k, e.target.value)} />
       ) : (
-        <input className="input" value={str(info[k])} onChange={(e) => set(k, e.target.value)} />
+        <TextInput value={str(info[k])} onChange={(e) => set(k, e.target.value)} />
       )}
     </label>
   );
@@ -413,19 +412,19 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
       onClose={onClose}
       footer={
         <>
-          <button className="btn" onClick={exportJson} title="Save a font.json file with these settings to place alongside the font's SVG files">
+          <Btn  onClick={exportJson} title="Save a font.json file with these settings to place alongside the font's SVG files">
             <FileJson size={13} /> Export font.json…
-          </button>
-          <button className="btn ghost" onClick={remove} title="Remove this font from your installed fonts">
+          </Btn>
+          <Btn variant="subtle" onClick={remove} title="Remove this font from your installed fonts">
             <Trash2 size={13} /> Remove font
-          </button>
+          </Btn>
           <div className="spacer" />
-          <button className="btn" onClick={onClose}>
+          <Btn  onClick={onClose}>
             Cancel
-          </button>
-          <button className="btn primary" onClick={apply} title="Save these changes and update every lettering using this font">
+          </Btn>
+          <Btn variant="primary" onClick={apply} title="Save these changes and update every lettering using this font">
             Apply
-          </button>
+          </Btn>
         </>
       }
     >
@@ -451,8 +450,8 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
               {field("Licence", "font_license", "Licence terms shown in the font picker and licence list")}
               <label className="field" title="Comma-separated tags used as quick filter chips in the font picker">
                 <span>Keywords</span>
-                <input
-                  className="input"
+                <TextInput
+                 
                   value={Array.isArray(info.keywords) ? (info.keywords as string[]).join(", ") : str(info.keywords)}
                   onChange={(e) =>
                     set(
@@ -487,8 +486,8 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                 </span>
               </Row>
               <Row label="Default direction" title="Stitching direction used by default unless a lettering selects another">
-                <select
-                  className="select"
+                <SelectBox
+                 
                   style={{ width: "100%" }}
                   value={str(info.default_variant, "ltr")}
                   onChange={(e) => set("default_variant", e.target.value)}
@@ -498,7 +497,7 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                       {VARIANT_LABELS[v]?.arrow} {VARIANT_LABELS[v]?.name ?? v}
                     </option>
                   ))}
-                </select>
+                </SelectBox>
               </Row>
               <Row label="Text direction" title="Reading direction of the script — right to left for Arabic, Hebrew and similar scripts">
                 {seg("text_direction", [
@@ -517,8 +516,8 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                 label="Default character"
                 title="Fallback character shown when typed text includes a character missing from this font (a space leaves a blank gap)"
               >
-                <input
-                  className="input"
+                <TextInput
+                 
                   style={{ width: 60 }}
                   value={str(info.default_glyph, "\uFFFD")}
                   onChange={(e) => set("default_glyph", e.target.value)}
@@ -560,8 +559,8 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                 </div>
               </Row>
               <p className="hint">Per-character advances — 0 px uses the default. Enter a value to override a character's spacing.</p>
-              <input
-                className="input"
+              <TextInput
+               
                 placeholder="Filter characters"
                 title="Filter the character list by typing one or more letters"
                 value={filter}
@@ -608,8 +607,8 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                   })}
               </div>
               <div style={{ display: "flex", gap: 6, margin: "8px 0", alignItems: "center" }}>
-                <input
-                  className="input"
+                <TextInput
+                 
                   style={{ width: 44 }}
                   placeholder="A"
                   aria-label="Left character"
@@ -617,8 +616,8 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                   value={pair[0]}
                   onChange={(e) => setPair([e.target.value, pair[1]])}
                 />
-                <input
-                  className="input"
+                <TextInput
+                 
                   style={{ width: 44 }}
                   placeholder="V"
                   aria-label="Right character"
@@ -626,8 +625,8 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                   value={pair[1]}
                   onChange={(e) => setPair([pair[0], e.target.value])}
                 />
-                <button
-                  className="btn sm"
+                <Btn
+                  size="small"
                   disabled={!pair[0] || !pair[1]}
                   title={
                     !pair[0] || !pair[1] ? "Enter both a left and right character to add a kerning pair" : `Add kerning adjustment for “${pair[0]}${pair[1]}”`
@@ -639,9 +638,9 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                   }}
                 >
                   Add pair
-                </button>
-                <input
-                  className="input"
+                </Btn>
+                <TextInput
+                 
                   placeholder="Filter pairs"
                   title="Filter saved kerning pairs by character"
                   value={filter}
@@ -662,7 +661,7 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
         <div>
           <label className="field" title="Type sample words or letter pairs to inspect spacing and kerning live">
             <span>Preview</span>
-            <textarea className="input" style={{ width: "100%", height: 48 }} value={text} onChange={(e) => setText(e.target.value)} />
+            <TextArea style={{ width: "100%", height: 48 }} value={text} onChange={(e) => setText(e.target.value)} />
           </label>
           <div style={{ height: 224, borderRadius: "var(--r-md)", border: "1px solid var(--border)" }}>
             <DesignView doc={previewDoc} plan={null} mode="vector" fabricColor="#ffffff" pad={10} />

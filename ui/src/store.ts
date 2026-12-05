@@ -180,7 +180,7 @@ export interface State {
   /** The Layers tab shows a second line per object: stitches, locks, what follows it, stop. */
   layerDetails: boolean;
   /** The properties panel: the selection, or the design (follows the selection). */
-  inspectorTab: "selection" | "design";
+  inspectorTab: "selection" | "design" | "ai";
   /** Panel sizes and placement. */
   layout: Layout;
   showDensity: boolean;

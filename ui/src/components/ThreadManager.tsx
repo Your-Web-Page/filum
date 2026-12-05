@@ -79,7 +79,7 @@ import {
 import { useStore } from "../store";
 import type { Thread, ThreadSource } from "../types";
 import { ChartBrowser, lastChart, setLastChart, threadTitle, useChart } from "./ThreadPicker";
-import { Dialog, Num } from "./ui";
+import { Dialog, Num, TextInput, SelectBox, Btn } from "./ui";
 import { safeSetItem } from "../lib/storage";
 
 /** A thread's own shortest stitch to choose from (mm): 1 mm is the usual safe minimum, 2–3 mm metallics. */
@@ -222,15 +222,15 @@ function ThreadRow({
       </button>
       <div className="tm-main">
         <div className="tm-head">
-          <input
-            className="input tm-name"
+          <TextInput
+            className="tm-name"
             defaultValue={t.name}
             key={t.name}
             onBlur={(e) => e.target.value !== t.name && updateThread(t.id, { name: e.target.value })}
           />
-          <select
-            className="input tm-weight"
-            value={t.weight ?? ""}
+          <SelectBox
+            className="tm-weight"
+            value={String(t.weight ?? "")}
             title={`Thread weight for this colour (higher number = finer thread). “wt”: the design's ${defaultWeight} wt; another weight adjusts its spacing and density map`}
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => updateThread(t.id, { weight: e.target.value ? Number(e.target.value) : undefined })}
@@ -241,10 +241,10 @@ function ThreadRow({
                 {w.weight}
               </option>
             ))}
-          </select>
-          <select
-            className="input tm-min"
-            value={t.minStitch ?? ""}
+          </SelectBox>
+          <SelectBox
+            className="tm-min"
+            value={String(t.minStitch ?? "")}
             title="Shortest stitch for this thread (mm): shorter ones are left out. Metallics fray on short stitches: try 2 mm smooth, 3 mm twisted. “min”: the machine's setting"
             onClick={(e) => e.stopPropagation()}
             onChange={(e) => updateThread(t.id, { minStitch: e.target.value ? Number(e.target.value) : undefined })}
@@ -255,11 +255,11 @@ function ThreadRow({
                 {m}
               </option>
             ))}
-          </select>
+          </SelectBox>
         </div>
         <div className="tm-meta">
-          <input
-            className="input mono tm-hex"
+          <TextInput
+            className="mono tm-hex"
             value={hex}
             spellCheck={false}
             title="Hex colour code (#RRGGBB)"
@@ -271,15 +271,15 @@ function ThreadRow({
             }}
             onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
           />
-          <input
-            className="input tm-brand"
+          <TextInput
+            className="tm-brand"
             placeholder="Brand"
             defaultValue={t.brand}
             key={`b${t.brand}`}
             onBlur={(e) => e.target.value !== t.brand && updateThread(t.id, { brand: e.target.value })}
           />
-          <input
-            className="input tm-code"
+          <TextInput
+            className="tm-code"
             placeholder="Code"
             defaultValue={t.code}
             key={`c${t.code}`}
@@ -405,8 +405,8 @@ function ThreadRow({
         >
           <Copy size={14} />
         </button>
-        <select
-          className="select tm-merge"
+        <SelectBox
+          className="tm-merge"
           value=""
           title={!others.length ? "Add another thread before merging" : "Merge into another thread — all objects using this thread switch to the chosen thread"}
           disabled={!others.length}
@@ -418,7 +418,7 @@ function ThreadRow({
               {o.name}
             </option>
           ))}
-        </select>
+        </SelectBox>
         <button
           type="button"
           className="icon-btn"
@@ -516,11 +516,11 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
           <b>No spools yet</b>
           <span>Add the threads you own, then fit any design to them.</span>
           <div className="dz-inline">
-            <button className="btn sm primary" onClick={() => setMode("add")}>
+            <Btn variant="primary" size="small" onClick={() => setMode("add")}>
               <ListPlus size={13} /> Add from charts
-            </button>
-            <button
-              className="btn sm"
+            </Btn>
+            <Btn
+              size="small"
               disabled={!doc.threads.length}
               title={!doc.threads.length ? "No threads in this design yet" : "Add all threads from this design into My threads"}
               onClick={() => {
@@ -529,10 +529,10 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
               }}
             >
               Add the design's threads
-            </button>
-            <button className="btn sm" title="Import spools from a Thread palette (.gpl) file" onClick={doImportMine}>
+            </Btn>
+            <Btn size="small" title="Import spools from a Thread palette (.gpl) file" onClick={doImportMine}>
               Import palette (.gpl)
-            </button>
+            </Btn>
           </div>
         </div>
       ) : (
@@ -561,7 +561,7 @@ function MyThreadsPanel({ selected }: { selected: Thread | null }) {
           )}
           <label className="chart-search">
             <Search size={13} />
-            <input className="input" placeholder={`Search ${mine.length} spools`} value={q} onChange={(e) => setQ(e.target.value)} />
+            <TextInput placeholder={`Search ${mine.length} spools`} value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
           <div className="mine-list">
             {groups.map(([brand, list]) => (
@@ -719,14 +719,14 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
             className="tm-similar"
             title="Merge threads whose colour difference (ΔE) is smaller than this threshold — < 1 is invisible, 2–3 is barely noticeable in thread"
           >
-            <button className="btn" onClick={mergeSimilarColours}>
+            <Btn  onClick={mergeSimilarColours}>
               Merge similar
-            </button>
+            </Btn>
             <span className="stat">ΔE &lt;</span>
             <Num value={similar} min={1} max={30} step={1} digits={0} onChange={setSimilar} />
           </span>
-          <button
-            className="btn"
+          <Btn
+            
             title="Remove threads that aren't used by any object in the design"
             onClick={() => {
               const n = removeUnused();
@@ -734,7 +734,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
             }}
           >
             Remove unused
-          </button>
+          </Btn>
           <div className="spacer" />
           <button
             className="icon-btn"
@@ -749,9 +749,9 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           <button className="icon-btn" title="Export this design's threads as a Thread palette (.gpl) file" onClick={() => exportPalette()}>
             <Download size={15} />
           </button>
-          <button className="btn primary" onClick={onClose}>
+          <Btn variant="primary" onClick={onClose}>
             Done
-          </button>
+          </Btn>
         </>
       }
     >
@@ -775,22 +775,22 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
             </span>
           )}
         </div>
-        <button className="btn sm" title="Reorder objects to minimise colour changes and jumps while preserving stacking order" onClick={optimizeOrder}>
+        <Btn size="small" title="Reorder objects to minimise colour changes and jumps while preserving stacking order" onClick={optimizeOrder}>
           <SewOrder size={13} /> Optimise stitch order
-        </button>
-        <button
-          className="btn sm ghost"
+        </Btn>
+        <Btn
+          variant="subtle" size="small"
           title="Sort the thread list below in the order colours are sewn (does not alter stitch order)"
           onClick={sortBySewOrder}
         >
           <ArrowDownUp size={13} /> Sort by sew order
-        </button>
+        </Btn>
       </div>
       <FitStrip active={sel} onPick={setSel} />
       <div className="tm-fitbar">
         <span className="tm-fit-label">Fit threads to</span>
-        <select
-          className="select"
+        <SelectBox
+         
           value={target}
           onChange={(e) => setTarget(e.target.value)}
           title="Fit to all your spools, one brand or product line in My threads, or the chart open on the right"
@@ -814,10 +814,10 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           <optgroup label="Chart">
             <option value="chart:">{chartLabel(chart)} (chart on the right)</option>
           </optgroup>
-        </select>
+        </SelectBox>
         <MatchButton target={fitTarget} opts={match} set={setMatch} />
-        <button
-          className="btn sm primary"
+        <Btn
+          variant="primary" size="small"
           disabled={!doc.threads.length}
           onClick={() => runFit()}
           title={
@@ -827,15 +827,15 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           }
         >
           <Replace size={13} /> Fit all
-        </button>
-        <button
-          className="btn sm"
+        </Btn>
+        <Btn
+          size="small"
           disabled={!selected}
           onClick={() => selected && runFit([selected.id])}
           title={!selected ? "Select a thread in the list below to fit just that thread" : `Fit only “${selected.name}” using the active matching options`}
         >
           Fit selected
-        </button>
+        </Btn>
         <div className="spacer" />
         {quality && (
           <span
@@ -845,8 +845,8 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
             ΔE avg <b>{quality.mean.toFixed(1)}</b> · worst <b className={quality.worst > 6 ? "far" : ""}>{quality.worst.toFixed(1)}</b>
           </span>
         )}
-        <button
-          className="btn sm ghost"
+        <Btn
+          variant="subtle" size="small"
           disabled={!fittedIds.length}
           onClick={() => (revertFit(), setReport(null))}
           title={
@@ -854,7 +854,7 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           }
         >
           <RotateCcw size={13} /> Revert all{fittedIds.length ? ` (${fittedIds.length})` : ""}
-        </button>
+        </Btn>
       </div>
       {report && (
         <div className={`tm-report ${report.far.length ? "warn" : ""}`}>
