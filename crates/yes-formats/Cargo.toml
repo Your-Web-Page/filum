@@ -1,0 +1,11 @@
+[package]
+name = "yes-formats"
+description = "Machine embroidery file readers/writers (DST, PES, JEF, EXP, VP3, ...) for Yes. Encoders ported from Ink/Stitch's pystitch (MIT)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

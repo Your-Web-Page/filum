@@ -209,7 +209,7 @@ export async function recordVideo() {
 // ---------------------------------------------------------------------------
 // The panel
 
-const HEIGHT_KEY = "filum.playerHeight";
+const HEIGHT_KEY = "yes.playerHeight";
 const ROW = 30;
 /** Height of a block's bar: room for its objects' names. */
 const BAR = 16;

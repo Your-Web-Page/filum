@@ -286,7 +286,7 @@ const letter = (id: string, x: number, p: Partial<DesignObject> = {}, t?: TextSp
   check(historyJump(now, st(d0, [], [d1])), "undo is a jump");
   check(historyJump(st(d0, [], [d1]), st(d1, [d0], [])), "redo is a jump");
   check(historyJump(now, st(d1, [])), "the history cleared (a design opened) is a jump");
-  check(historyJump(now, st(d2, [...p0, d1], [], "other.filum")), "another file is a jump");
+  check(historyJump(now, st(d2, [...p0, d1], [], "other.yes")), "another file is a jump");
 }
 
 console.log(failed ? `${failed} FAILED` : "all passed");

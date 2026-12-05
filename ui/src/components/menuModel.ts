@@ -273,7 +273,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
   return {
     File: [
       { label: "New design", icon: FilePlus, kbd: `${mod}N`, run: newDocument, hint: "Start a blank design in the default hoop" },
-      { label: "Open…", icon: FolderOpen, kbd: `${mod}O`, run: openDocument, hint: "Open a saved .filum project or embroidery file" },
+      { label: "Open…", icon: FolderOpen, kbd: `${mod}O`, run: openDocument, hint: "Open a saved .yes project or embroidery file" },
       { label: "Load sample design", icon: Mountain, run: loadSample, hint: "Open the mountain badge example to explore stitch settings" },
       "-",
       {
@@ -297,7 +297,7 @@ export function buildMenus(): Record<string, MenuItem[]> {
         hint: "Place a picture on the canvas to trace over — never stitched",
       },
       "-",
-      { label: "Save", kbd: `${mod}S`, run: () => saveDocument(), hint: "Save the current editable .filum project" },
+      { label: "Save", kbd: `${mod}S`, run: () => saveDocument(), hint: "Save the current editable .yes project" },
       { label: "Save as…", kbd: `${mod}⇧S`, run: () => saveDocument(true), hint: "Save a copy under a new file name" },
       "-",
       {

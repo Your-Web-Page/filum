@@ -96,7 +96,7 @@ if (-not $signtool -or -not (Test-Path -LiteralPath $signtool)) {
 
 $exePath = (Resolve-Path -LiteralPath $Exe).Path
 Write-Host "Signing $exePath"
-& $signtool sign /fd SHA256 /f $Pfx /p $Password /tr $TimestampUrl /td SHA256 /d "Filum" $exePath
+& $signtool sign /fd SHA256 /f $Pfx /p $Password /tr $TimestampUrl /td SHA256 /d "Yes" $exePath
 if ($LASTEXITCODE -ne 0) { Stop-Build "signtool sign failed (exit $LASTEXITCODE); nothing is published unsigned." }
 
 Write-Host "Verifying the signature"
@@ -124,30 +124,30 @@ $out = [IO.Path]::GetFullPath($OutDir)
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 # the workflow uploads these exact names: never leave an older run's files behind
 Get-ChildItem -LiteralPath $out -File -ErrorAction SilentlyContinue |
-  Where-Object { $_.Name -eq "SHA256SUMS.txt" -or $_.Name -match '^Filum-.*-windows-x64-portable\.zip$' } |
+  Where-Object { $_.Name -eq "SHA256SUMS.txt" -or $_.Name -match '^Yes-.*-windows-x64-portable\.zip$' } |
   Remove-Item -Force
 $tempRoot = if ([string]::IsNullOrWhiteSpace($env:RUNNER_TEMP)) { [IO.Path]::GetTempPath() } else { $env:RUNNER_TEMP }
-$stage = Join-Path $tempRoot ("filum-stage-" + [Guid]::NewGuid().ToString("N"))
-$check = Join-Path $tempRoot ("filum-check-" + [Guid]::NewGuid().ToString("N"))
-$zip = Join-Path $out "Filum-$fileVersion-windows-x64-portable.zip"
+$stage = Join-Path $tempRoot ("yes-stage-" + [Guid]::NewGuid().ToString("N"))
+$check = Join-Path $tempRoot ("yes-check-" + [Guid]::NewGuid().ToString("N"))
+$zip = Join-Path $out "Yes-$fileVersion-windows-x64-portable.zip"
 
 try {
   New-Item -ItemType Directory -Force -Path $stage | Out-Null
-  Copy-Item -LiteralPath $exePath -Destination (Join-Path $stage "Filum.exe")
+  Copy-Item -LiteralPath $exePath -Destination (Join-Path $stage "Yes.exe")
   Copy-Item -LiteralPath "LICENSE" -Destination (Join-Path $stage "LICENSE")
   $readme = @"
-Filum $Version — portable Windows build
+Yes $Version — portable Windows build
 
-Run Filum.exe — there is no installer.
+Run Yes.exe — there is no installer.
 
 Requires Windows 10 or 11 with the WebView2 runtime: Windows 11 includes it;
 on older versions install the Evergreen runtime.
 
 The executable was signed and verified before this archive was written. Check it
 again with:
-  signtool verify /pa Filum.exe
+  signtool verify /pa Yes.exe
 or in PowerShell:
-  Get-AuthenticodeSignature .\Filum.exe
+  Get-AuthenticodeSignature .\Yes.exe
 
 Signature: $($signature.SignerCertificate.Subject)
 "@
@@ -157,7 +157,7 @@ Signature: $($signature.SignerCertificate.Subject)
 
   # the copy inside the archive is the one people run: verify it too
   Expand-Archive -LiteralPath $zip -DestinationPath $check -Force
-  $packed = Join-Path $check "Filum.exe"
+  $packed = Join-Path $check "Yes.exe"
   & $signtool verify /pa /all $packed
   if ($LASTEXITCODE -ne 0) { Stop-Build "The packaged executable no longer verifies." }
   $packedSignature = Get-AuthenticodeSignature -LiteralPath $packed
@@ -169,7 +169,7 @@ Signature: $($signature.SignerCertificate.Subject)
   $exeHash = (Get-FileHash -LiteralPath $packed -Algorithm SHA256).Hash.ToLowerInvariant()
   # LF, so `sha256sum -c SHA256SUMS.txt` works on Linux and macOS too
   $sumsPath = Join-Path $out "SHA256SUMS.txt"
-  [IO.File]::WriteAllText($sumsPath, "$zipHash  $(Split-Path -Path $zip -Leaf)`n$exeHash  Filum.exe`n", [Text.Encoding]::ASCII)
+  [IO.File]::WriteAllText($sumsPath, "$zipHash  $(Split-Path -Path $zip -Leaf)`n$exeHash  Yes.exe`n", [Text.Encoding]::ASCII)
 
   Write-Host "Portable archive: $zip"
   Write-Host "SHA-256: $zipHash"

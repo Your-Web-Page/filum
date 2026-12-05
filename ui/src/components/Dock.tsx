@@ -50,7 +50,6 @@ export function ScenePanel() {
       <Section title="Hoop">
         <Row label="Preset" title="Choose a standard embroidery hoop size, or enter custom dimensions below">
           <SelectBox
-           
             style={{ width: "100%" }}
             value={hoopIndex(doc.hoop)}
             onChange={(e) => {
@@ -88,7 +87,8 @@ export function ScenePanel() {
         <Row label="Custom size" title="Any frame: type its width and height above, or fit a hoop round the whole design">
           <div className="dz-inline">
             <Btn
-              variant="subtle" size="small"
+              variant="subtle"
+              size="small"
               title={
                 doc.objects.length
                   ? "A custom hoop round the whole design with a 10 mm margin, the design centred in it"
@@ -100,7 +100,8 @@ export function ScenePanel() {
               Fit to design
             </Btn>
             <Btn
-              variant="subtle" size="small"
+              variant="subtle"
+              size="small"
               title="Add your own hoops and groups to the picker, remove the ones you don't use, or reset to the bundled ones"
               onClick={() => useStore.getState().setDialog("hoops")}
             >
@@ -180,7 +181,8 @@ function KnockdownRow({ o, set }: { o: DesignOptions; set: (p: Partial<DesignOpt
           </span>
         )}
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           title="Open knockdown stitch settings for the whole design or selected objects"
           onClick={() => openKnockdown("design")}
         >
@@ -213,7 +215,8 @@ function MultiProperties({ objects }: { objects: DesignObject[] }) {
               ripple.
             </p>
             <Btn
-              variant="primary" size="small"
+              variant="primary"
+              size="small"
               title="Attach the selected guide object to this ripple so copies follow its path"
               onClick={() => {
                 useStore.getState().commit((d) => withRippleGuide(d, pair.ripple.id, pair.guide.id));
@@ -430,7 +433,8 @@ function CloneInfo({ o }: { o: DesignObject }) {
           </Btn>
         )}
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           title="Turn this into an independent copy that no longer follows the original"
           onClick={() => useStore.getState().commit((d) => mapObjects(d, o.id, (x) => unlinkClone(x)))}
         >

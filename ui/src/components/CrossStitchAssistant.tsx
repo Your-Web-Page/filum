@@ -95,9 +95,7 @@ export function CrossStitchDialog({ onClose }: { onClose: () => void }) {
             <ImageUp size={14} /> From a picture…
           </Btn>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn
             variant="primary"
             disabled={!fills.length}

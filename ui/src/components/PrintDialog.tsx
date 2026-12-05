@@ -14,7 +14,7 @@ import { CheckBox, Dialog, Num, Row, Section, Seg, Toggle, Btn, TextArea, TextIn
 import "../output.css";
 import { safeSetItem } from "../lib/storage";
 
-const KEY = "filum.print";
+const KEY = "yes.print";
 const VIEWS: [PrintView, string, string][] = [
   ["clientOverview", "Client overview", "The design, its colours and a line for the client's signature"],
   ["clientDetailed", "Client detailed view", "One page per colour"],
@@ -177,9 +177,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
             {blocks.length} colour block{blocks.length === 1 ? "" : "s"} · {duration(jobSeconds(blocks, s))} at {s.spm} stitches/min
           </span>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Close
-          </Btn>
+          <Btn onClick={onClose}>Close</Btn>
           <Btn variant="primary" disabled={!pages || !html} onClick={print} title={printTitle}>
             <Printer size={14} /> Print / Save as PDF
           </Btn>
@@ -245,7 +243,6 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
                 <label key={i} className="pr-note">
                   <i style={{ background: b.thread.color }} />
                   <TextInput
-                   
                     value={notes[i] ?? ""}
                     placeholder={`${i + 1}. ${b.thread.name}`}
                     onChange={(e) => setNotes((n) => Object.assign([...n], { [i]: e.target.value }))}
@@ -301,11 +298,7 @@ export function PrintDialog({ onClose }: { onClose: () => void }) {
             {s.views.info && (
               <>
                 <span className="stat">Information sheet</span>
-                <TextArea
-                  value={s.infoText}
-                  onChange={(e) => set({ infoText: e.target.value })}
-                  placeholder="Care instructions, terms, contact…"
-                />
+                <TextArea value={s.infoText} onChange={(e) => set({ infoText: e.target.value })} placeholder="Care instructions, terms, contact…" />
               </>
             )}
           </Section>

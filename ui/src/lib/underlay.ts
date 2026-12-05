@@ -1,4 +1,4 @@
-// Auto underlay: what the engine chooses (crates/core/src/stitches/underlay.rs),
+// Auto underlay: what the engine chooses (crates/yes/src/stitches/underlay.rs),
 // described for the panel. The widths and fabric kinds come from the engine
 // (generated/engine.ts).
 
@@ -15,7 +15,7 @@ export const PILE: Fabric[] = ["towel", "fleece"];
 
 const mm = (v: number) => `${v} mm`;
 
-/** Automatic fill underlay on a fabric (crates/core/src/stitches/underlay.rs): none under the first width (mm), an edge run only under the second. */
+/** Automatic fill underlay on a fabric (crates/yes/src/stitches/underlay.rs): none under the first width (mm), an edge run only under the second. */
 export function autoFillWidths(fabric: Fabric): [number, number] {
   const [none, edge] = FABRICS[fabric].autoFill;
   return [none, edge];

@@ -62,7 +62,7 @@ try {
   /* not a git checkout */
 }
 
-/** May the font be shipped inside Filum? Not under a non-commercial licence. */
+/** May the font be shipped inside Yes? Not under a non-commercial licence. */
 const redistributable = (license) => !/\bNC\b|non.?commercial/i.test(license ?? "");
 const LICENSE_URLS = { "CC BY-NC-SA 4.0": "https://creativecommons.org/licenses/by-nc-sa/4.0/" };
 const downloads = [];
@@ -218,7 +218,7 @@ fs.writeFileSync(
       id: "nc-fonts",
       kind: "fonts",
       title: "Non-commercial embroidery fonts",
-      summary: `${downloads.length} more fonts from the Ink/Stitch community collection (${downloads.map((d) => d.name).join(", ")}). Their authors allow only non-commercial use, so Filum doesn't include them.`,
+      summary: `${downloads.length} more fonts from the Ink/Stitch community collection (${downloads.map((d) => d.name).join(", ")}). Their authors allow only non-commercial use, so Yes doesn't include them.`,
       license: {
         name: licenses.join(" / "),
         url: LICENSE_URLS[licenses[0]] ?? "https://github.com/inkstitch/embroidery-fonts",

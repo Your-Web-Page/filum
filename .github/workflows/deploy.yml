@@ -1,9 +1,9 @@
-# Every push to main builds Filum four ways at the same time — in the browser,
+# Every push to main builds Yes four ways at the same time — in the browser,
 # as a Windows MSI (WiX), as a Windows setup .exe (NSIS) and as a container
 # image — pushes the image to GitHub Container Registry and asks Dokploy to
 # deploy it. Nothing waits for a tag.
 #
-# The image is ghcr.io/<owner>/filum:latest (and :main, and :sha-<short>), and
+# The image is ghcr.io/<owner>/your-embroidery-software:latest (and :main, and :sha-<short>), and
 # Dokploy runs it as a Docker Image service: that image, container port 80, a
 # volume for the folder and DATA_DIR=/data. A :sha-<short> tag pins one commit.
 #
@@ -69,14 +69,14 @@ jobs:
 
       # the static files, ready for any web host that sends the two headers in ui/vite.config.ts
       - name: Pack it
-        run: cd ui/dist && zip -qr "$RUNNER_TEMP/filum-web.zip" .
+        run: cd ui/dist && zip -qr "$RUNNER_TEMP/yes-web.zip" .
 
       - name: Upload it to this run
         uses: actions/upload-artifact@v4
         with:
-          name: filum-web
+          name: yes-web
           if-no-files-found: error
-          path: ${{ runner.temp }}/filum-web.zip
+          path: ${{ runner.temp }}/yes-web.zip
 
   msi:
     name: Windows MSI
@@ -120,7 +120,7 @@ jobs:
       - name: Upload the MSI to this run
         uses: actions/upload-artifact@v4
         with:
-          name: filum-msi
+          name: yes-msi
           if-no-files-found: error
           # the workspace's target directory, and src-tauri's if it builds on its own
           path: |
@@ -168,7 +168,7 @@ jobs:
       - name: Upload the setup to this run
         uses: actions/upload-artifact@v4
         with:
-          name: filum-nsis
+          name: yes-nsis
           if-no-files-found: error
           path: |
             target/release/bundle/nsis/*.exe
@@ -194,7 +194,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # the registry wants lower case; this is ghcr.io/<owner>/filum
+      # the registry wants lower case; this is ghcr.io/<owner>/your-embroidery-software
       - name: Image name
         id: image
         run: echo "name=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"

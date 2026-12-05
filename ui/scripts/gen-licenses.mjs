@@ -1,4 +1,4 @@
-// Collect the licences of everything Filum ships into
+// Collect the licences of everything Yes ships into
 // ui/public/licenses/third-party.json (shown in Help → Licences).
 //
 //   node ui/scripts/gen-licenses.mjs

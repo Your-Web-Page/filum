@@ -1,5 +1,5 @@
 // Lock stitch styles with small previews drawn from the same shapes
-// the engine uses (crates/core/src/locks.rs).
+// the engine uses (crates/yes/src/locks.rs).
 
 import type { LockStyle } from "../types";
 

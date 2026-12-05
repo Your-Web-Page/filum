@@ -22,17 +22,17 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
     engine.formats().then(setFormats);
   }, []);
   const machine = formats.filter((f) => f.canWrite && isMachineFormat(f.extension));
-  const [fmt, setFmt] = useState(() => localStorage.getItem("filum.format") ?? "pes");
+  const [fmt, setFmt] = useState(() => localStorage.getItem("yes.format") ?? "pes");
   useEffect(() => {
     if (machine.length && !machine.some((f) => f.extension === fmt)) setFmt(machine[0].extension);
   }, [machine, fmt]);
-  const pesVersion = localStorage.getItem("filum.pesVersion") === "6" ? 6 : 1;
+  const pesVersion = localStorage.getItem("yes.pesVersion") === "6" ? 6 : 1;
   const name = doc.name || "design";
   // the ZIP's own naming, so the list shows exactly the files it writes
   const files = useMemo(() => uniqueNames(sections.map((s) => sectionFileBase(name, s))).map((base) => `${base}.${fmt}`), [sections, name, fmt]);
   const none = !sections.length;
   const doExport = () => {
-    safeSetItem("filum.format", fmt);
+    safeSetItem("yes.format", fmt);
     onClose();
     void exportSections(fmt, { pesVersion }, name);
   };
@@ -44,9 +44,7 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" disabled={none || !machine.length} onClick={doExport} title={none ? "The design has no groups to split" : undefined}>
             <FileArchive size={14} /> Export {none ? "" : `${sections.length} file${sections.length === 1 ? "" : "s"}`}
           </Btn>
@@ -61,7 +59,6 @@ export function GroupExportDialog({ onClose }: { onClose: () => void }) {
           </p>
           <p className="hint">Each group then becomes a stitch file of its own in the ZIP, named after the group.</p>
           <Btn
-            
             onClick={() => {
               onClose();
               useStore.getState().setDialog("hoopsplit");

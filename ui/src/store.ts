@@ -13,7 +13,7 @@ import { followGuides } from "./lib/satinSides";
 import { followPins } from "./lib/pins";
 import { repairLayers } from "./lib/fillLayers";
 import { HISTORY_LIMIT } from "./lib/history";
-import { loadJson, safeSetItem } from "./lib/storage";
+import { loadJson, safeRemoveItem, safeSetItem } from "./lib/storage";
 import { checkDoc, DOC_VERSION } from "./lib/docCheck";
 import { INKSTITCH_DEFAULTS } from "./lib/machines";
 import type {
@@ -69,6 +69,7 @@ export type DialogName =
   | "files"
   | "history"
   | "docs"
+  | "cloud"
   | "groupexport"
   | "rename"
   | null;
@@ -109,7 +110,7 @@ export interface ToolOptions {
   /** Shape Builder: drag merges or deletes regions. */
   builder: { mode: "merge" | "delete" };
 }
-const TOOL_OPTS_KEY = "filum.toolOptions";
+const TOOL_OPTS_KEY = "yes.toolOptions";
 export const DEFAULT_TOOL_OPTIONS: ToolOptions = {
   pen: { stitch: "running", length: 2.5, closed: "run" },
   freehand: { smoothing: 0.5, output: "running", width: 3, closed: "run", corners: 65, lines: true },
@@ -121,7 +122,7 @@ export const DEFAULT_TOOL_OPTIONS: ToolOptions = {
 function loadToolOptions(): ToolOptions {
   try {
     const raw = JSON.parse(localStorage.getItem(TOOL_OPTS_KEY) ?? "{}");
-    const legacyWidth = parseFloat(localStorage.getItem("filum.satinWidth") ?? "");
+    const legacyWidth = parseFloat(localStorage.getItem("yes.satinWidth") ?? "");
     return {
       pen: { ...DEFAULT_TOOL_OPTIONS.pen, ...raw.pen },
       freehand: { ...DEFAULT_TOOL_OPTIONS.freehand, ...raw.freehand },
@@ -283,7 +284,7 @@ function settled(next: StitchDocument, prev: StitchDocument): StitchDocument {
   return followPins(followGuides(settleTexts(syncClones(next, prev), prev)), prev);
 }
 
-const THEME_KEY = "filum.theme";
+const THEME_KEY = "yes.theme";
 /** The last checkpoint, so a drag that changed nothing can take it back. */
 let pendingCheckpoint: { doc: StitchDocument; future: StitchDocument[]; saved: boolean; historyTrimmed: boolean } | null = null;
 
@@ -298,7 +299,7 @@ const nextPast = (s: Pick<State, "past" | "historyTrimmed">, doc: StitchDocument
   historyTrimmed: s.historyTrimmed || trims(s.past),
 });
 /** View toggles remembered between sessions. */
-const VIEW_KEY = "filum.view";
+const VIEW_KEY = "yes.view";
 const VIEW_FIELDS = [
   "showGrid",
   "showJumps",
@@ -317,10 +318,19 @@ const VIEW_FIELDS = [
   "layerDetails",
 ] as const;
 const savedView: Partial<Pick<State, (typeof VIEW_FIELDS)[number]>> = loadJson(VIEW_KEY, {});
-const DOC_KEY = "filum.autosave";
-const DIRTY_KEY = "filum.autosave.dirty";
+const DOC_KEY = "yes.autosave";
+const DIRTY_KEY = "yes.autosave.dirty";
+// The recovery copy belongs to the signed-in account, so two people sharing a
+// browser do not open each other's tabs. Set before loadAutosave/flushAutosave.
+let autosaveOwner = "";
+export function setAutosaveOwner(id: string | null): void {
+  const clean = id ? id.replace(/[^a-zA-Z0-9_-]/g, "_") : "";
+  autosaveOwner = clean ? `.${clean}` : "";
+}
+const docKey = () => `${DOC_KEY}${autosaveOwner}`;
+const dirtyKey = () => `${DIRTY_KEY}${autosaveOwner}`;
 /** The stitch-out player's speed and follow setting, remembered between sessions. */
-const PLAYER_KEY = "filum.player";
+const PLAYER_KEY = "yes.player";
 function playerPrefs(): { speed: number; follow: boolean } {
   try {
     const p = JSON.parse(localStorage.getItem(PLAYER_KEY) ?? "{}");
@@ -556,6 +566,8 @@ export const useStore = create<State>((set, get) => ({
     const tabs = s.tabs.filter((t) => t !== id);
     if (id !== s.activeTab) {
       set({ tabs });
+      // the open tabs are part of the recovery copy, and the document didn't change
+      flushAutosave();
       return;
     }
     // the shown tab closes into a fresh design, or its neighbour shows
@@ -891,14 +903,15 @@ useStore.subscribe((s, prev) => {
   if (VIEW_FIELDS.some((k) => s[k] !== prev[k])) safeSetItem(VIEW_KEY, JSON.stringify(Object.fromEntries(VIEW_FIELDS.map((k) => [k, s[k]]))));
   if (!s.prefs.autosave) return;
   // whether a design in the autosave has changes not in a file (asked about before it's replaced)
-  if ((s.saved !== prev.saved || s.activeTab !== prev.activeTab) && !autosaveDiscarded)
-    safeSetItem(DIRTY_KEY, s.tabs.every((id) => itemSaved(s, id)) ? "0" : "1");
+  if ((s.saved !== prev.saved || s.activeTab !== prev.activeTab) && !autosaveDiscarded && autosaveOwner)
+    safeSetItem(dirtyKey(), s.tabs.every((id) => itemSaved(s, id)) ? "0" : "1");
   if (s.doc === prev.doc) return;
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = setTimeout(() => void flushAutosave(), 600);
 });
 
 let autosaveWarned = false;
+let autosaveTrimmed = false;
 /** Write the autosave now (also when the window closes). */
 /**
  * Write the autosave now (also when the window closes). True when the whole
@@ -909,15 +922,31 @@ export function flushAutosave(): boolean {
   if (saveTimer) clearTimeout(saveTimer);
   saveTimer = null;
   const s = useStore.getState();
-  if (!s.prefs.autosave || autosaveDiscarded) return false;
-  safeSetItem(DIRTY_KEY, s.tabs.every((id) => itemSaved(s, id)) ? "0" : "1");
+  // No owner: the sign-in screen, where there is no account's copy to keep.
+  if (!s.prefs.autosave || autosaveDiscarded || !autosaveOwner) return false;
+  safeSetItem(dirtyKey(), s.tabs.every((id) => itemSaved(s, id)) ? "0" : "1");
   const tabs = tabsToSave(s);
-  if (safeSetItem(DOC_KEY, JSON.stringify({ active: s.activeTab, tabs }))) return true;
+  if (safeSetItem(docKey(), JSON.stringify({ active: s.activeTab, tabs }))) {
+    autosaveTrimmed = false;
+    return true;
+  }
   // quota: keep the designs, drop the reference pictures from the autosave
+  const dropped = tabs.reduce((n, t) => n + (t.doc.references?.length ?? 0), 0);
   const lean = tabs.map((t) => ({ ...t, doc: { ...t.doc, references: undefined } }));
-  if (safeSetItem(DOC_KEY, JSON.stringify({ active: s.activeTab, tabs: lean }))) return tabs.every((t) => !t.doc.references?.length);
+  if (safeSetItem(docKey(), JSON.stringify({ active: s.activeTab, tabs: lean }))) {
+    if (dropped && !autosaveTrimmed) {
+      autosaveTrimmed = true;
+      s.toast(
+        dropped === 1
+          ? "A reference picture was too big for the recovery copy and was left out — save the design to keep it."
+          : "Reference pictures were too big for the recovery copy and were left out — save the design to keep them.",
+        "info",
+      );
+    }
+    return tabs.every((t) => !t.doc.references?.length);
+  }
   // not even that: an old autosave must not come back in its place
-  localStorage.removeItem(DOC_KEY);
+  safeRemoveItem(docKey());
   if (!autosaveWarned) {
     autosaveWarned = true;
     s.toast("The design is too big to autosave — save it to a file so your changes aren't lost", "error");
@@ -926,26 +955,30 @@ export function flushAutosave(): boolean {
 }
 
 let autosaveDiscarded = false;
+/** Remove the current owner's recovery copy (without turning autosave off). */
+export function clearAutosave() {
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = null;
+  safeRemoveItem(docKey());
+  safeRemoveItem(dirtyKey());
+}
 /** Forget the autosave for good in this session (the error screen's "Start afresh" reloads after it). */
 export function discardAutosave() {
   autosaveDiscarded = true;
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = null;
-  localStorage.removeItem(DOC_KEY);
-  localStorage.removeItem(DIRTY_KEY);
+  clearAutosave();
 }
 
 /** The autosaved designs (checked), and which one was shown. */
 export function loadAutosave(): { tabs: TabSave[]; active: string | null } | null {
   try {
-    const raw = localStorage.getItem(DOC_KEY);
+    const raw = localStorage.getItem(docKey());
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     const held = parsed && typeof parsed === "object" && Array.isArray((parsed as { tabs?: unknown }).tabs);
     // an autosave from when one design was kept on its own
     const saved: { id?: unknown; doc?: unknown; dirty?: unknown }[] = held
       ? (parsed as { tabs: { id?: unknown; doc?: unknown; dirty?: unknown }[] }).tabs
-      : [{ doc: parsed, dirty: localStorage.getItem(DIRTY_KEY) === "1" }];
+      : [{ doc: parsed, dirty: localStorage.getItem(dirtyKey()) === "1" }];
     const tabs: TabSave[] = [];
     for (const t of saved) {
       const checked = checkDoc(t.doc, emptyDoc());

@@ -7,7 +7,7 @@
 // - patternSatin           (stroke_to_lpe_satin.py, Inkscape's pattern-along-path baked)
 //
 // Polygon work (fill → satin, centre lines, break apart, knockdown) runs in
-// the Rust engine: crates/core/src/convert.rs.
+// the Rust engine: crates/yes/src/convert.rs.
 
 import type { PathNode, SubPath, Vec2 } from "../types";
 import { cubicAt, fitPath, flattenSubPath, segmentOf, vdist } from "./bezier";

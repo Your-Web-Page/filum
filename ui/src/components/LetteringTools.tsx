@@ -30,7 +30,7 @@ export const VARIANT_LABELS: Record<string, { arrow: string; name: string }> = {
 // ---------------------------------------------------------------------------
 // Batch lettering
 
-const BATCH_KEY = "filum.batchLettering";
+const BATCH_KEY = "yes.batchLettering";
 const QUICK_FORMATS = ["pes", "dst", "jef", "exp", "vp3", "hus", "xxx", "svg"];
 const SEPARATORS: [string, string][] = [
   ["", "New line"],
@@ -45,7 +45,7 @@ function loadBatch(): { text: string; separator: string; formats: string[] } {
     return {
       text: v.text ?? "",
       separator: v.separator ?? "",
-      formats: Array.isArray(v.formats) && v.formats.length ? v.formats : [localStorage.getItem("filum.format") ?? "pes"],
+      formats: Array.isArray(v.formats) && v.formats.length ? v.formats : [localStorage.getItem("yes.format") ?? "pes"],
     };
   } catch {
     return { text: "", separator: "", formats: ["pes"] };
@@ -60,7 +60,7 @@ export function BatchSection({ group, spec }: { group: string; spec: TextSpec })
   useEffect(() => {
     engine
       .formats()
-      .then((f) => setFormats(f.filter((x) => x.canWrite && x.extension !== "filum" && x.extension !== "json")))
+      .then((f) => setFormats(f.filter((x) => x.canWrite && x.extension !== "yes" && x.extension !== "json")))
       .catch(() => {});
   }, []);
   const patch = (p: Partial<typeof state>) => {
@@ -142,13 +142,7 @@ export function BatchSection({ group, spec }: { group: string; spec: TextSpec })
               </button>
             ))}
           {others.length > 0 && (
-            <SelectBox
-             
-              value=""
-              onChange={(e) => e.target.value && toggle(e.target.value)}
-              title="Add another embroidery format"
-              style={{ width: 70 }}
-            >
+            <SelectBox value="" onChange={(e) => e.target.value && toggle(e.target.value)} title="Add another embroidery format" style={{ width: 70 }}>
               <option value="">More…</option>
               {others
                 .filter((f) => !state.formats.includes(f.extension))
@@ -178,11 +172,11 @@ export function BatchSection({ group, spec }: { group: string; spec: TextSpec })
 
 /** The Font section of an embroidery-font lettering. */
 export function FontSection({ group, spec, font }: { group: string; spec: TextSpec; font: EmbroideryFont | null }) {
-  const [width, setWidth] = useState(() => Number(localStorage.getItem("filum.sampleWidth")) || 180);
+  const [width, setWidth] = useState(() => Number(localStorage.getItem("yes.sampleWidth")) || 180);
   const [editing, setEditing] = useState<string | null>(null);
   const installed = spec.font.startsWith("inkfont:");
   const sample = async () => {
-    safeSetItem("filum.sampleWidth", String(width));
+    safeSetItem("yes.sampleWidth", String(width));
     const g = await insertFontSample(spec.font, { size: spec.size, maxWidth: width, variant: spec.variant });
     if (g) {
       selectGroup(g);
@@ -219,11 +213,7 @@ export function FontSection({ group, spec, font }: { group: string; spec: TextSp
         <Num value={width} unit="mm" step={10} min={20} max={1000} digits={0} onChange={setWidth} />
       </Row>
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-        <Btn
-          size="small"
-          onClick={sample}
-          title="Insert every character of this font as a new lettering at this size to check letters, spacing and kerning"
-        >
+        <Btn size="small" onClick={sample} title="Insert every character of this font as a new lettering at this size to check letters, spacing and kerning">
           <LayoutGrid size={12} /> Insert sample sheet
         </Btn>
         <Btn
@@ -412,16 +402,14 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
       onClose={onClose}
       footer={
         <>
-          <Btn  onClick={exportJson} title="Save a font.json file with these settings to place alongside the font's SVG files">
+          <Btn onClick={exportJson} title="Save a font.json file with these settings to place alongside the font's SVG files">
             <FileJson size={13} /> Export font.json…
           </Btn>
           <Btn variant="subtle" onClick={remove} title="Remove this font from your installed fonts">
             <Trash2 size={13} /> Remove font
           </Btn>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" onClick={apply} title="Save these changes and update every lettering using this font">
             Apply
           </Btn>
@@ -451,7 +439,6 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
               <label className="field" title="Comma-separated tags used as quick filter chips in the font picker">
                 <span>Keywords</span>
                 <TextInput
-                 
                   value={Array.isArray(info.keywords) ? (info.keywords as string[]).join(", ") : str(info.keywords)}
                   onChange={(e) =>
                     set(
@@ -486,12 +473,7 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                 </span>
               </Row>
               <Row label="Default direction" title="Stitching direction used by default unless a lettering selects another">
-                <SelectBox
-                 
-                  style={{ width: "100%" }}
-                  value={str(info.default_variant, "ltr")}
-                  onChange={(e) => set("default_variant", e.target.value)}
-                >
+                <SelectBox style={{ width: "100%" }} value={str(info.default_variant, "ltr")} onChange={(e) => set("default_variant", e.target.value)}>
                   {(font?.variants ?? ["ltr"]).map((v) => (
                     <option key={v} value={v}>
                       {VARIANT_LABELS[v]?.arrow} {VARIANT_LABELS[v]?.name ?? v}
@@ -516,12 +498,7 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                 label="Default character"
                 title="Fallback character shown when typed text includes a character missing from this font (a space leaves a blank gap)"
               >
-                <TextInput
-                 
-                  style={{ width: 60 }}
-                  value={str(info.default_glyph, "\uFFFD")}
-                  onChange={(e) => set("default_glyph", e.target.value)}
-                />
+                <TextInput style={{ width: 60 }} value={str(info.default_glyph, "\uFFFD")} onChange={(e) => set("default_glyph", e.target.value)} />
               </Row>
               <Row label="Back and forth" title="Allow letterings to stitch every second line in reverse to reduce travel stitches">
                 <Toggle on={info.reversible !== false} onChange={(v) => set("reversible", v)} />
@@ -560,7 +537,6 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
               </Row>
               <p className="hint">Per-character advances — 0 px uses the default. Enter a value to override a character's spacing.</p>
               <TextInput
-               
                 placeholder="Filter characters"
                 title="Filter the character list by typing one or more letters"
                 value={filter}
@@ -608,7 +584,6 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
               </div>
               <div style={{ display: "flex", gap: 6, margin: "8px 0", alignItems: "center" }}>
                 <TextInput
-                 
                   style={{ width: 44 }}
                   placeholder="A"
                   aria-label="Left character"
@@ -617,7 +592,6 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                   onChange={(e) => setPair([e.target.value, pair[1]])}
                 />
                 <TextInput
-                 
                   style={{ width: 44 }}
                   placeholder="V"
                   aria-label="Right character"
@@ -640,7 +614,6 @@ export function FontInfoDialog({ fontKey, onClose }: { fontKey: string; onClose:
                   Add pair
                 </Btn>
                 <TextInput
-                 
                   placeholder="Filter pairs"
                   title="Filter saved kerning pairs by character"
                   value={filter}

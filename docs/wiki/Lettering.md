@@ -6,10 +6,10 @@ Press <kbd>T</kbd> (or pick the **Lettering** card on an empty design), click wh
 
 ## Fonts
 
-Click the font name in the context bar (**Choose font**) to open the **Fonts** dialog. It has three tabs:
+Click the font name in the context bar (**Choose font**) to open the **Fonts** dialog. It has four tabs:
 
-- **Embroidery fonts**: **134** pre-digitized fonts from the Ink/Stitch community collection are bundled, and 8 more are an optional download (see below). Every letter was digitized by hand with its own satin columns and underlay, so these give the best results. Each font is designed for a range of sizes (for example 18–37 mm), and Filum warns you if you go outside it. The collection includes right-to-left and multi-colour fonts, and everything works offline.
-- **Outline fonts**: TTF/OTF fonts, stitched by Filum as a fill, a satin edge, a fill with an edge, or a triple-run outline. Nunito, Bebas Neue and Pacifico come bundled.
+- **Embroidery fonts**: **134** pre-digitized fonts from the Ink/Stitch community collection are bundled, and 8 more are an optional download (see below). Every letter was digitized by hand with its own satin columns and underlay, so these give the best results. Each font is designed for a range of sizes (for example 18–37 mm), and Yes warns you if you go outside it. The collection includes right-to-left and multi-colour fonts, and everything works offline.
+- **Outline fonts**: TTF/OTF fonts, stitched by Yes as a fill, a satin edge, a fill with an edge, or a triple-run outline. Nunito, Bebas Neue and Pacifico come bundled.
 - **Google fonts**: the Google Fonts collection. Pick a family and it downloads to this device once (from Google's repository, under its own licence) and stitches as an outline font from then on.
 - **System fonts**: the fonts installed on your computer, in browsers that can list them.
 
@@ -21,7 +21,7 @@ Click the font name in the context bar (**Choose font**) to open the **Fonts** d
 
 ### Non-commercial fonts: an optional download
 
-Eight fonts (Flowery Crosses, Flowery Crosses Multicolor, Handkerchief, Ladie's present, Magic Crosses, Nautical, Priscilla and Very crossy) are licensed for **non-commercial use only** (CC BY-NC-SA 4.0), so Filum doesn't include them. They appear in the font picker as **Optional download**. Click one, or open **Preferences ▸ Downloads** (also **Help ▸ Optional downloads…**), read the licence and click **Accept & download**. Filum fetches them from the Ink/Stitch font repository (about 15 MB) and keeps them on your device. They then work like every other font. Designs that use one keep their stitches either way; to change their text, download the font.
+Eight fonts (Flowery Crosses, Flowery Crosses Multicolor, Handkerchief, Ladie's present, Magic Crosses, Nautical, Priscilla and Very crossy) are licensed for **non-commercial use only** (CC BY-NC-SA 4.0), so Yes doesn't include them. They appear in the font picker as **Optional download**. Click one, or open **Preferences ▸ Downloads** (also **Help ▸ Optional downloads…**), read the licence and click **Accept & download**. Yes fetches them from the Ink/Stitch font repository (about 15 MB) and keeps them on your device. They then work like every other font. Designs that use one keep their stitches either way; to change their text, download the font.
 
 ![Preferences ▸ Downloads](images/downloads.webp)
 
@@ -42,11 +42,11 @@ Select a lettering object and a line, and the context bar offers **Text on path*
 
 ## Stitches and colours
 
-The **Stitches** section sets whether the machine sews **back and forth** along a line, and when it **trims**: *Never*, between *Letters*, between *Words* or between *Lines*. For multi-colour fonts, **Colour order** can sew each colour in one go within the whole **Text**, each **Line** or each **Word**, which means fewer colour changes. **As drawn** keeps the font's own order.
+The **Stitches** section sets whether the machine sews **back and forth** along a line, and when it **trims**: _Never_, between _Letters_, between _Words_ or between _Lines_. For multi-colour fonts, **Colour order** can sew each colour in one go within the whole **Text**, each **Line** or each **Word**, which means fewer colour changes. **As drawn** keeps the font's own order.
 
 ## Batch lettering
 
-**Batch lettering** turns one design into many files with different text, like a set of name tags. Type the names (split by a separator you choose), pick the file formats, and Filum exports one file per name in a ZIP.
+**Batch lettering** turns one design into many files with different text, like a set of name tags. Type the names (split by a separator you choose), pick the file formats, and Yes exports one file per name in a ZIP.
 
 ## Tips
 

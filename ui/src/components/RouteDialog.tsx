@@ -19,7 +19,7 @@ export function openRoute(tab: RouteTab) {
   useStore.getState().setDialog("route");
 }
 
-const KEY = "filum.route";
+const KEY = "yes.route";
 interface RouteOptions {
   redwork: boolean;
   jumpMin: number;
@@ -100,9 +100,7 @@ export function RouteDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn
             variant="primary"
             disabled={!canRun}

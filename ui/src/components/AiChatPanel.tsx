@@ -217,10 +217,7 @@ export function AiChatPanel() {
         const local = localCommandFallback(prompt);
         if (local) {
           const summary = await applyActions(local.actions);
-          setMessages((m) => [
-            ...m,
-            { id: uid(), role: "assistant", text: `${local.text}\n${summary}`, actions: local.actions, applied: true },
-          ]);
+          setMessages((m) => [...m, { id: uid(), role: "assistant", text: `${local.text}\n${summary}`, actions: local.actions, applied: true }]);
           return;
         }
       }
@@ -241,10 +238,7 @@ export function AiChatPanel() {
       const userPrompt = `Current design context: ${JSON.stringify(ctx)}${history ? `\n\nRecent conversation:\n${history}` : ""}\n\nUser request: ${prompt}`;
       const raw = await aiAsk({ system: SYSTEM_PROMPT, user: userPrompt });
       const { cleanText, actions } = extractActions(raw);
-      setMessages((m) => [
-        ...m,
-        { id: uid(), role: "assistant", text: cleanText || "Ready to apply.", actions: actions.length ? actions : undefined },
-      ]);
+      setMessages((m) => [...m, { id: uid(), role: "assistant", text: cleanText || "Ready to apply.", actions: actions.length ? actions : undefined }]);
     } catch (e) {
       setMessages((m) => [...m, { id: uid(), role: "assistant", text: (e as Error).message, error: true }]);
     } finally {
@@ -261,7 +255,10 @@ export function AiChatPanel() {
   return (
     <div className="ai-chat">
       <div className="ai-head">
-        <span className="ai-provider" title={setup ? `Connected to ${aiLabel(setup)}` : "Local agent commands active; configure an API key in Preferences for full chat"}>
+        <span
+          className="ai-provider"
+          title={setup ? `Connected to ${aiLabel(setup)}` : "Local agent commands active; configure an API key in Preferences for full chat"}
+        >
           <Sparkles size={13} />
           {setup === undefined ? "Checking AI…" : setup ? aiLabel(setup) : "Local Agent (no API key)"}
         </span>
@@ -276,9 +273,7 @@ export function AiChatPanel() {
         {messages.length === 0 ? (
           <div className="ai-welcome">
             <h4>Embroidery AI Agent</h4>
-            <p>
-              Ask the agent to build shapes, lettering, or badges, check density &amp; fabric, or optimise your stitch order.
-            </p>
+            <p>Ask the agent to build shapes, lettering, or badges, check density &amp; fabric, or optimise your stitch order.</p>
             <div className="ai-prompts">
               {QUICK_PROMPTS.map((q) => (
                 <Btn key={q.label} size="small" icon={<Wand2 size={12} />} onClick={() => void send(q.prompt)}>

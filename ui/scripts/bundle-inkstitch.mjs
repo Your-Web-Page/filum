@@ -11,10 +11,10 @@
 //                                         corel-swatches XML from the author's repository
 //                                         (pinned commit) when the user asks for them in
 //                                         Preferences ▸ Downloads and converts them there
-//   crates/core/src/stitches/meander_tiles.json
+//   crates/yes-core/src/stitches/meander_tiles.json
 //                                         Ink/Stitch meander tiles (tiles/*/tile.svg) as
 //                                         line segments + repeat vectors, in mm
-//   crates/core/assets/inkstitch/*.svg    Ink/Stitch command symbols and markers,
+//   crates/yes-core/assets/inkstitch/*.svg    Ink/Stitch command symbols and markers,
 //                                         embedded in exported SVGs
 //
 //   node ui/scripts/bundle-inkstitch.mjs
@@ -199,7 +199,7 @@ async function palettes(ink, en) {
       name: "No licence stated",
       url: `https://github.com/${EN}`,
       terms:
-        "The author offers these charts as a free download for embroiderers but has not published a licence, so Filum can't include them. Filum downloads them from the author's repository to this device, for your own use. Brand and colour names belong to their owners.",
+        "The author offers these charts as a free download for embroiderers but has not published a licence, so Yes can't include them. Yes downloads them from the author's repository to this device, for your own use. Brand and colour names belong to their owners.",
     },
     source: { label: `${EN} (corel-swatches)`, url: `https://github.com/${EN}/tree/${en.sha}/corel-swatches` },
     base: `https://raw.githubusercontent.com/${EN}/${en.sha}/`,
@@ -436,13 +436,13 @@ async function tiles(ink) {
     if (dead) console.warn(`  tile ${id}: ${dead} dead ends near the centre (pruned, as in Ink/Stitch)`);
     return { id: meta.id ?? id, name: meta.name ?? id, ...t };
   });
-  const file = path.join(root, "crates/core/src/stitches/meander_tiles.json");
+  const file = path.join(root, "crates/yes-core/src/stitches/meander_tiles.json");
   fs.writeFileSync(file, JSON.stringify({ source: `https://github.com/${INK}/tree/${ink.sha}/tiles`, license: "GPL-3.0-or-later", tiles: out }) + "\n");
   console.log(`tiles: ${out.length}, ${out.reduce((a, t) => a + t.lines.length, 0)} segments → ${path.relative(root, file)}`);
 }
 
 async function symbols(ink) {
-  const dir = path.join(root, "crates/core/assets/inkstitch");
+  const dir = path.join(root, "crates/yes-core/assets/inkstitch");
   fs.mkdirSync(dir, { recursive: true });
   for (const f of ["symbols/inkstitch.svg", "symbols/marker.svg"])
     fs.writeFileSync(path.join(dir, path.basename(f)), (await get(raw(INK, ink.sha, f))).replace(/\r\n/g, "\n"));

@@ -6,7 +6,7 @@
 import { createElement, type MouseEvent, type ReactNode } from "react";
 
 export interface InlineCtx {
-  onPage: (id: string) => void;
+  onPage: (id: string, anchor?: string) => void;
   hasPage: (id: string) => boolean;
   image: (src: string) => string;
   external: (url: string) => void;
@@ -40,19 +40,19 @@ function atom(m: string, ctx: InlineCtx, key: string): ReactNode {
   const href = link[2];
   const label = inline(link[1], ctx, `${key}-l`);
   if (/\.md(#.*)?$/i.test(href)) {
-    const page = href
-      .replace(/^.*\//, "")
-      .replace(/\.md.*$/i, "")
-      .toLowerCase();
+    const hash = href.indexOf("#");
+    const file = hash >= 0 ? href.slice(0, hash) : href;
+    const anchor = hash >= 0 ? href.slice(hash + 1) : undefined;
+    const page = file.replace(/^.*\//, "").replace(/\.md$/i, "").toLowerCase();
     return ctx.hasPage(page)
       ? createElement(
           "a",
           {
             key,
-            href: `#doc-${page}`,
+            href: anchor ? `#doc-${page}-${anchor}` : `#doc-${page}`,
             onClick: (e: MouseEvent) => {
               e.preventDefault();
-              ctx.onPage(page);
+              ctx.onPage(page, anchor);
             },
           },
           ...label,

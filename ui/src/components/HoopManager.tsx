@@ -111,7 +111,6 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <Btn
-            
             title="Put the bundled hoops and groups back and drop the ones you added or changed"
             onClick={() => {
               resetHoops();
@@ -124,9 +123,7 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
             <RotateCcw size={13} /> Reset to default
           </Btn>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Close
-          </Btn>
+          <Btn onClick={onClose}>Close</Btn>
         </>
       }
     >
@@ -260,7 +257,7 @@ export function HoopManagerDialog({ onClose }: { onClose: () => void }) {
             aria-label="New group name"
           />
         </label>
-        <Btn  onClick={addG} disabled={!newGroup.trim()} title="Add a group of your own to file hoops under">
+        <Btn onClick={addG} disabled={!newGroup.trim()} title="Add a group of your own to file hoops under">
           <Plus size={13} /> Add group
         </Btn>
       </div>

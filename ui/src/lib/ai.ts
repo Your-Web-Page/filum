@@ -3,21 +3,23 @@
 //
 // Two kinds of provider answer, and the key lives in one of two places:
 //
-// - The server's environment, when the page is served by Filum's own server
+// - The server's environment, when the page is served by Yes's own server
 //   (server/main.mjs, /api/ai). AI_API_KEY with AI_BASE_URL and AI_MODEL for
-//   any OpenAI-compatible endpoint, or GEMINI_API_KEY with GEMINI_MODEL. The
-//   key stays on the server; the page never sees it.
+//   any OpenAI-compatible endpoint, GEMINI_API_KEY with GEMINI_MODEL, or
+//   NVIDIA_API_KEY with NVIDIA_MODEL for NVIDIA Nemotron. The key stays on the
+//   server; the page never sees it.
 // - This build's environment otherwise: VITE_OPENAI_KEY, VITE_OPENAI_URL,
-//   VITE_OPENAI_MODEL, VITE_GEMINI_KEY, VITE_GEMINI_MODEL and VITE_AI_PROVIDER.
-//   Vite bakes those into the page, so use them for a local or trusted
-//   endpoint only.
+//   VITE_OPENAI_MODEL, VITE_GEMINI_KEY, VITE_GEMINI_MODEL, VITE_NVIDIA_KEY,
+//   VITE_NVIDIA_URL, VITE_NVIDIA_MODEL and VITE_AI_PROVIDER. Vite bakes those
+//   into the page, so use them for a local or trusted endpoint only.
 //
 // Nothing runs until someone asks for it (Optimise ▸ AI optimise, which sends
 // the design's settings — no pictures, no stitches).
 
+import { storedCloudToken } from "./cloudAuth";
 import { serverAvailable } from "./serverFiles";
 
-export type AiProvider = "openai" | "gemini";
+export type AiProvider = "openai" | "gemini" | "nvidia";
 
 export interface AiSetup {
   provider: AiProvider;
@@ -37,9 +39,15 @@ export interface AiPrompt {
 
 /** What to tell someone with no provider set up. */
 export const AI_NOT_SET_UP =
-  "No AI is set up. Put AI_API_KEY (with AI_BASE_URL and AI_MODEL) or GEMINI_API_KEY in the server's environment — Preferences ▸ Digitizer ▸ AI optimise shows how — and ask again.";
+  "No AI is set up. Put AI_API_KEY (with AI_BASE_URL and AI_MODEL), GEMINI_API_KEY or NVIDIA_API_KEY in the server's environment — Preferences ▸ Digitizer ▸ AI optimise shows how — and ask again.";
 
 const api = (path: string) => new URL(`api/${path}`, document.baseURI);
+
+/** The server's AI is behind the same sign-in as the server folder. */
+const authHeaders = (): Record<string, string> => {
+  const token = storedCloudToken();
+  return token ? { Authorization: `JWT ${token}` } : {};
+};
 
 /** A provider from this build's env, or null when it has no key. */
 function envSetup(): AiSetup | null {
@@ -57,10 +65,20 @@ function envSetup(): AiSetup | null {
   const gemini: AiSetup | null = str(env.VITE_GEMINI_KEY)
     ? { provider: "gemini", model: str(env.VITE_GEMINI_MODEL) || "gemini-2.0-flash", via: "env", key: str(env.VITE_GEMINI_KEY) }
     : null;
+  const nvidia: AiSetup | null = str(env.VITE_NVIDIA_KEY)
+    ? {
+        provider: "nvidia",
+        model: str(env.VITE_NVIDIA_MODEL) || "nvidia/nemotron-3.5-lightning-30b-a3b",
+        via: "env",
+        baseUrl: str(env.VITE_NVIDIA_URL) || "https://integrate.api.nvidia.com/v1",
+        key: str(env.VITE_NVIDIA_KEY),
+      }
+    : null;
   const want = str(env.VITE_AI_PROVIDER).toLowerCase();
-  if (want === "gemini") return gemini ?? openai;
-  if (want === "openai") return openai ?? gemini;
-  return openai ?? gemini;
+  if (want === "gemini") return gemini ?? openai ?? nvidia;
+  if (want === "nvidia") return nvidia ?? openai ?? gemini;
+  if (want === "openai") return openai ?? gemini ?? nvidia;
+  return openai ?? gemini ?? nvidia;
 }
 
 let found: Promise<AiSetup | null> | null = null;
@@ -68,24 +86,33 @@ let found: Promise<AiSetup | null> | null = null;
 /** The provider this page may use, or null. Asked once (the server first, then the build's env). */
 export function aiSetup(refresh = false): Promise<AiSetup | null> {
   if (refresh) found = null;
-  found ??= (async () => {
+  const asked = (found ??= (async () => {
     if (await serverAvailable()) {
       try {
-        const r = await fetch(api("ai"), { headers: { Accept: "application/json" } });
+        const r = await fetch(api("ai"), { headers: { Accept: "application/json", ...authHeaders() } });
         const body = (await r.json().catch(() => null)) as { provider?: unknown; model?: unknown } | null;
-        if (body?.provider === "openai" || body?.provider === "gemini")
+        if (body?.provider === "openai" || body?.provider === "gemini" || body?.provider === "nvidia")
           return { provider: body.provider, model: typeof body.model === "string" ? body.model : "", via: "server" };
       } catch {
         // the API could not answer: a key from this build's own env is all there is
       }
     }
     return envSetup();
-  })();
-  return found;
+  })());
+  return asked.then((setup) => {
+    // A miss (signed out, or no key yet) is asked again next time: signing in
+    // or adding a key should not need a reload.
+    if (!setup) found = null;
+    return setup;
+  });
 }
 
-/** What the provider is called in the interface: "OpenAI-compatible gpt-4o-mini", "Gemini gemini-2.0-flash". */
-export const aiLabel = (s: AiSetup) => [s.provider === "gemini" ? "Gemini" : "OpenAI-compatible", s.model].filter(Boolean).join(" ");
+/**
+ * What the provider is called in the interface: "OpenAI-compatible gpt-4o-mini",
+ * "Gemini gemini-2.0-flash", "NVIDIA Nemotron nvidia/nemotron-3.5-lightning-30b-a3b".
+ */
+export const aiLabel = (s: AiSetup) =>
+  [s.provider === "gemini" ? "Gemini" : s.provider === "nvidia" ? "NVIDIA Nemotron" : "OpenAI-compatible", s.model].filter(Boolean).join(" ");
 
 /** The text in a provider's error answer, or "". */
 function providerError(body: unknown): string {
@@ -109,7 +136,7 @@ function textOf(content: unknown): string {
 async function askServer(p: AiPrompt, signal: AbortSignal): Promise<string> {
   const r = await fetch(api("ai"), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...authHeaders() },
     body: JSON.stringify(p),
     signal,
   });

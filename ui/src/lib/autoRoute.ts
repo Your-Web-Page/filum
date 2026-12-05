@@ -156,7 +156,7 @@ export function jumpsToStrokes(min = 1, max = 15): string | null {
 // ---------------------------------------------------------------------------
 // Auto-route satin columns (see ./autoSatin)
 
-const SATIN_OPTS = "filum.autoSatin";
+const SATIN_OPTS = "yes.autoSatin";
 
 /** The remembered options of Auto-route satins. */
 export function autoSatinOptions(): { trim: boolean; preserveOrder: boolean; keepOriginals: boolean } {

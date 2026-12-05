@@ -1,4 +1,4 @@
-// Preferences ▸ Downloads: what Filum includes (and under which
+// Preferences ▸ Downloads: what Yes includes (and under which
 // licences), and the optional packs it may not include — each with its
 // licence, a one-click "Accept & download" and its progress, removal and
 // updates. The packs come from public/downloads/*.json (lib/downloads.ts).
@@ -71,7 +71,7 @@ export function DownloadsPanel() {
       <section className="st-sec">
         <h4>Optional downloads</h4>
         <p className="dl-intro">
-          Filum includes only what it may share with everyone. Some fonts and thread charts have licences that don't allow redistribution, so you can download
+          Yes includes only what it may share with everyone. Some fonts and thread charts have licences that don't allow redistribution, so you can download
           them yourself here: read the licence, then click <b>Accept &amp; download</b>. They come straight from their authors' repositories and stay on this
           device.
         </p>
@@ -79,7 +79,7 @@ export function DownloadsPanel() {
       {packs === null ? (
         <p className="hint">Loading available downloads…</p>
       ) : !packs.length ? (
-        <p className="hint">This version of Filum offers no optional downloads.</p>
+        <p className="hint">This version of Yes offers no optional downloads.</p>
       ) : (
         packs.map((p) => (
           <PackCard key={p.id} pack={p} installed={installed.get(p.id)} job={jobs[p.id]} online={online} onStart={() => start(p)} onRemove={() => remove(p)} />
@@ -222,7 +222,7 @@ function PackCard({
   );
 }
 
-/** What ships with Filum, by licence. */
+/** What ships with Yes, by licence. */
 function Included() {
   const [fonts, setFonts] = useState<{ n: number; licences: string[] } | null>(null);
   const [charts, setCharts] = useState<number | null>(null);
@@ -242,7 +242,7 @@ function Included() {
   }, []);
   return (
     <section className="st-sec">
-      <h4>Included with Filum</h4>
+      <h4>Included with Yes</h4>
       <ul className="dl-included">
         <li>
           <Type size={13} />
@@ -266,7 +266,7 @@ function Included() {
         </li>
       </ul>
       <p className="hint">
-        Filum itself is free software under the GPL-3.0-or-later.{" "}
+        Yes itself is free software under the GPL-3.0-or-later.{" "}
         <button className="link" onClick={() => useStore.getState().setDialog("licenses")}>
           Every licence and its full text…
         </button>

@@ -1,4 +1,4 @@
-// The bytes of a .filum project. Numbers are written with at most six decimals
+// The bytes of a .yes project. Numbers are written with at most six decimals
 // (11.399999999999999 → 11.4): a millionth of a millimetre or of a degree is far
 // below anything a machine sews, and the file gets smaller and readable.
 

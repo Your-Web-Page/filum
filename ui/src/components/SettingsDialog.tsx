@@ -39,7 +39,7 @@ const EXPORT_FORMATS: [string, string][] = [
   ["edr", ".EDR — Thread colours (EDR)"],
   ["inf", ".INF — Thread colours (Viking, Pfaff)"],
   ["svg", ".SVG — Ink/Stitch SVG"],
-  ["filum", ".FILUM — Filum project"],
+  ["yes", ".YES — Your Embroidery Software project"],
 ];
 
 type Tab = "appearance" | "canvas" | "export" | "threads" | "digitizer" | "downloads" | "files" | "keys";
@@ -214,10 +214,10 @@ function CanvasPrefs() {
 }
 
 function ExportPrefs() {
-  const [fmt, setFmt] = useStored("filum.format", "pes");
-  const [pes, setPes] = useStored("filum.pesVersion", "1");
-  const [mid, setMid] = useStored("filum.machine", "doc");
-  const [frame, setFrame] = useStored("filum.frame", "");
+  const [fmt, setFmt] = useStored("yes.format", "pes");
+  const [pes, setPes] = useStored("yes.pesVersion", "1");
+  const [mid, setMid] = useStored("yes.machine", "doc");
+  const [frame, setFrame] = useStored("yes.frame", "");
   const machine = machineById(mid);
   return (
     <>
@@ -325,8 +325,8 @@ function DigitizerPrefs() {
           disabled={done}
           title={done ? "Digitizer settings are already back to defaults" : "Restore all auto-digitizer controls to their default values"}
           onClick={() => {
-            localStorage.removeItem("filum.digitize.v2");
-            localStorage.removeItem("filum.digitize.pane");
+            localStorage.removeItem("yes.digitize.v2");
+            localStorage.removeItem("yes.digitize.pane");
             setDone(true);
             useStore.getState().toast("Digitizer settings reset to defaults", "success");
           }}
@@ -334,7 +334,7 @@ function DigitizerPrefs() {
           {done ? "Back to the defaults" : "Reset digitizer settings"}
         </Btn>
       </Section>
-      <Section title="On-device AI" hint="Bundled with Filum and run locally on this computer — nothing is uploaded.">
+      <Section title="On-device AI" hint="Bundled with Your Embroidery Software and run locally on this computer — nothing is uploaded.">
         <ul className="st-list">
           <li>
             <Cpu size={13} /> Object selection — click to isolate, remove or separate objects in a picture
@@ -395,11 +395,7 @@ function RemoteAi() {
           </p>
         </>
       )}
-      <Btn
-        size="small"
-        onClick={() => useStore.getState().setDialog("ai")}
-        title="Ask the model which stitch settings this design would sew better with"
-      >
+      <Btn size="small" onClick={() => useStore.getState().setDialog("ai")} title="Ask the model which stitch settings this design would sew better with">
         <Sparkles size={13} /> AI optimise…
       </Btn>
     </Section>
@@ -424,7 +420,7 @@ function FilePrefs() {
           title={cleared ? "The autosaved recovery copy has been cleared" : "Delete the locally stored recovery copy of your design"}
           onClick={() => {
             if (!confirm("Clear the autosaved design from this device? Unsaved work from your last session won't be restored.")) return;
-            localStorage.removeItem("filum.autosave");
+            localStorage.removeItem("yes.autosave");
             setCleared(true);
             useStore.getState().toast("Autosaved design cleared", "success");
           }}

@@ -16,7 +16,7 @@ export const PNG_TARGETS = ["png_realistic", "png_simple"] as const;
 export const isPicture = (t: string) => (PNG_TARGETS as readonly string[]).includes(t);
 
 /** Formats that are not a machine file: projects, data files and pictures. */
-const NOT_MACHINE = new Set(["filum", "svg", "csv", "txt", "col", "edr", "inf", "threadlist", ...PNG_TARGETS]);
+const NOT_MACHINE = new Set(["yes", "yes", "svg", "csv", "txt", "col", "edr", "inf", "threadlist", ...PNG_TARGETS]);
 
 /** A format an embroidery machine reads. */
 export const isMachineFormat = (ext: string) => !NOT_MACHINE.has(ext);
@@ -66,7 +66,7 @@ export async function targetBytes(doc: StitchDocument, t: string, opts: ExportOp
       threadWeight: doc.options?.threadWeight,
     });
   }
-  if (t === "filum") return projectBytes(doc);
+  if (t === "yes" || t === "yes") return projectBytes(doc);
   return engine.export(doc, t, opts);
 }
 

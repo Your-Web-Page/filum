@@ -2,7 +2,7 @@
 
 Run inside Blender (Text Editor > Run Script, the Blender MCP, or
 `blender --background --python assets/icons/stitchout_icons.py`). It builds a
-"Filum Icons" scene with one Grease Pencil object per icon, renders a review
+"Yes Icons" scene with one Grease Pencil object per icon, renders a review
 sheet next to this file (stitchout-icons.png) and writes each icon's SVG to
 ui/src/icons/svg. The same shapes go into ui/src/icons/stitch.ts (printed at
 the end, ready to paste). Other scenes in the file are not touched.
@@ -248,7 +248,7 @@ GAP = 32  # px between icon centres on the sheet
 
 
 def build_scene():
-    scene = bpy.data.scenes.get("Filum Icons") or bpy.data.scenes.new("Filum Icons")
+    scene = bpy.data.scenes.get("Yes Icons") or bpy.data.scenes.new("Yes Icons")
     coll = scene.collection
     names = list(ICONS)
     for k, name in enumerate(names):

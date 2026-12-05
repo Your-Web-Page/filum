@@ -1,4 +1,4 @@
-// Fabric presets: off by default, Filum's and NOVAstitch's values per fabric,
+// Fabric presets: off by default, Yes's and NOVAstitch's values per fabric,
 // the calibration on top, putting them on a design's objects, and the values
 // set by hand that stay (npm run test:match).
 
@@ -30,7 +30,7 @@ const satin = (width: number): StitchParams => ({ type: "satin", method: "satin"
 const tatami = (): StitchParams => ({ type: "fill", method: "tatami", angle: 0, ...INK_TATAMI }) as StitchParams;
 const obj = (id: string, stitch: StitchParams, extra: Partial<DesignObject> = {}): DesignObject =>
   ({ id, name: id, thread: "t", visible: true, locked: false, paths: [line], stitch, trimAfter: false, stopAfter: false, ...extra }) as DesignObject;
-const docOf = (fabric: Fabric, presetSet?: "filum" | "nova", objects: DesignObject[] = []) =>
+const docOf = (fabric: Fabric, presetSet?: "yes" | "nova", objects: DesignObject[] = []) =>
   ({
     version: 1,
     objects,
@@ -44,12 +44,12 @@ const docOf = (fabric: Fabric, presetSet?: "filum" | "nova", objects: DesignObje
 check(JSON.stringify(newObjectDefaults(docOf("knit"), {})) === "{}", "no preset: new objects keep Ink/Stitch's values");
 check(near(newObjectDefaults(docOf("knit"), { satin: { pullComp: 0.3 } }).satin?.pullComp, 0.3), "no preset: a calibration still gives its pull compensation");
 
-// Filum
-const f = newObjectDefaults(docOf("knit", "filum"), {});
-check(near(f.satin?.pullComp, 0.35) && f.satin?.centerWalk === true, "Filum on knit: satins 0.35 mm pull compensation, centre-walk underlay");
-check(near(f.fill?.pullComp, 0.15) && near(f.fill?.rowSpacing, 0.4), "Filum on knit: fills 0.15 mm, 0.4 mm rows");
-check(near(newObjectDefaults(docOf("cotton", "filum"), {}).satin?.pullComp, 0.2), "Filum on cotton: 0.2 mm on satins");
-check(!("rowSpacing" in presetValues("filum", "cotton", { ...tatami(), method: "contour" } as StitchParams)), "Filum: row spacing only on tatami");
+// Yes
+const f = newObjectDefaults(docOf("knit", "yes"), {});
+check(near(f.satin?.pullComp, 0.35) && f.satin?.centerWalk === true, "Yes on knit: satins 0.35 mm pull compensation, centre-walk underlay");
+check(near(f.fill?.pullComp, 0.15) && near(f.fill?.rowSpacing, 0.4), "Yes on knit: fills 0.15 mm, 0.4 mm rows");
+check(near(newObjectDefaults(docOf("cotton", "yes"), {}).satin?.pullComp, 0.2), "Yes on cotton: 0.2 mm on satins");
+check(!("rowSpacing" in presetValues("yes", "cotton", { ...tatami(), method: "contour" } as StitchParams)), "Yes: row spacing only on tatami");
 
 // NOVAstitch
 const n = newObjectDefaults(docOf("knit", "nova"), {});
@@ -88,7 +88,7 @@ check(
 );
 
 // values set by hand stay
-const handDoc = (presetSet: "filum" | "nova", fabric: Fabric = "pique") => {
+const handDoc = (presetSet: "yes" | "nova", fabric: Fabric = "pique") => {
   const s = byHand({ ...obj("s", satin(3)), stitch: { ...satin(3), pullComp: 0.6, centerWalk: true } as StitchParams }, ["pullComp", "centerWalk", "width"]);
   return docOf(fabric, presetSet, [s, obj("s2", satin(3)), obj("t", tatami())]);
 };

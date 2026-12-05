@@ -7,6 +7,16 @@ import { mirrorSetting } from "./serverSettings";
 
 let warned = false;
 
+/** `localStorage.removeItem`; the folder's copy follows too (see lib/serverSettings). */
+export function safeRemoveItem(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // a blocked storage: nothing was kept there either
+  }
+  mirrorSetting(key);
+}
+
 /** `localStorage.setItem`; false when it could not be stored. */
 export function safeSetItem(key: string, value: string): boolean {
   try {
@@ -16,7 +26,7 @@ export function safeSetItem(key: string, value: string): boolean {
   } catch {
     if (!warned) {
       warned = true;
-      console.warn(`Filum: local storage is full or blocked; "${key}" was not saved`);
+      console.warn(`Yes: local storage is full or blocked; "${key}" was not saved`);
     }
     return false;
   }

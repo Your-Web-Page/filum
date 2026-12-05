@@ -34,11 +34,11 @@ import { useStore } from "../store";
 import type { Thread } from "../types";
 import { loadJson, safeSetItem } from "../lib/storage";
 
-const CHART_KEY = "filum.chart";
+const CHART_KEY = "yes.chart";
 export const lastChart = () => localStorage.getItem(CHART_KEY) ?? DEFAULT_CHART;
 export const setLastChart = (c: string) => safeSetItem(CHART_KEY, c);
 
-const RECENT_CHARTS_KEY = "filum.recentCharts";
+const RECENT_CHARTS_KEY = "yes.recentCharts";
 function recentCharts(): string[] {
   return loadJson(RECENT_CHARTS_KEY, []);
 }
@@ -170,7 +170,7 @@ function ChartMenu({
         <Search size={13} />
         <TextInput
           ref={input}
-         
+
           placeholder={`Search ${total} charts — brand, line, collection`}
           value={q}
           onChange={(e) => setQ(e.target.value)}
@@ -356,7 +356,6 @@ export function ChartBrowser({
         <label className="chart-search">
           <Search size={13} />
           <TextInput
-           
             placeholder="Name, code or #hex"
             title="Search by colour name, catalogue code or hex colour (#RRGGBB)"
             value={q}
@@ -487,7 +486,8 @@ function ThreadPopover({ anchor, current, onPick, onClose }: { anchor: HTMLEleme
         />
         <Btn
           type="button"
-          variant="primary" size="small"
+          variant="primary"
+          size="small"
           title={`Apply custom colour ${custom.toUpperCase()} to this thread`}
           onClick={() => pick({ name: custom.toUpperCase(), color: custom, brand: "", code: "" })}
         >

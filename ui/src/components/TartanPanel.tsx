@@ -77,7 +77,6 @@ export function TartanSection({ t }: { t: TartanParams }) {
               />
             </span>
             <SelectBox
-             
               value={s.render}
               title="Choose whether this stripe is sewn, left open so fabric shows through, or sewn in the previous stripe's colour"
               onChange={(e) => setStripes(stripes.map((x, k) => (k === i ? { ...x, render: Number(e.target.value) as 0 | 1 | 2 } : x)))}
@@ -98,7 +97,8 @@ export function TartanSection({ t }: { t: TartanParams }) {
           </div>
         ))}
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           title="Add another stripe to the pattern"
           onClick={() => setStripes([...stripes, { color: stripes[stripes.length - 1]?.color ?? "#000000", width: 2, render: 1 }])}
         >
@@ -138,7 +138,6 @@ export function TartanSection({ t }: { t: TartanParams }) {
         </Row>
         <Row label="Pattern code" title="Compact stripe code (colour/width pairs) — edit or paste a tartan pattern code">
           <TextInput
-           
             style={{ width: "100%", fontSize: "var(--fs-xs)" }}
             placeholder="#cc2222/6 #114422/4"
             defaultValue={t.palette}

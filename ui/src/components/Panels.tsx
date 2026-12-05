@@ -432,73 +432,78 @@ function Inspector({ mainRef, stacked }: { mainRef: MainRef; stacked?: boolean }
       ) : (
         <>
           <div className="insp-search">
-        <Search size={13} aria-hidden />
-        <input
-          ref={searchRef}
-          type="search"
-          placeholder="Search properties…"
-          aria-label="Search properties"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Escape") {
-              setQuery("");
-              e.currentTarget.blur();
-            }
-          }}
-        />
-        {query ? (
-          <button className="icon-btn" aria-label="Clear search" title="Clear search (Esc)" onClick={() => setQuery("")}>
-            <X size={13} />
-          </button>
-        ) : (
-          <kbd className="insp-kbd">{isMac ? "⌘F" : "Ctrl+F"}</kbd>
-        )}
-      </div>
-      <div className="insp">
-        <nav className="sec-rail" aria-label="Sections">
-          {sections.list.map((s) => {
-            const Icon = icons[s.title.replace(/ \(\d+\)$/, "")];
-            return (
-              <button
-                key={s.title}
-                className={`sec-tab${sections.active === s.title ? " on" : ""}${s.dim ? " dim" : ""}`}
-                title={s.dim ? `${s.title} — no matching properties for “${query}”` : s.title}
-                aria-label={s.title}
-                disabled={s.dim}
-                onClick={() => {
-                  openSection(tab, s.title);
-                  sections.go(s.title);
-                }}
-              >
-                {Icon ? <Icon size={15} /> : <span className="sec-letter">{s.title[0]}</span>}
+            <Search size={13} aria-hidden />
+            <input
+              ref={searchRef}
+              type="search"
+              placeholder="Search properties…"
+              aria-label="Search properties"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  setQuery("");
+                  e.currentTarget.blur();
+                }
+              }}
+            />
+            {query ? (
+              <button className="icon-btn" aria-label="Clear search" title="Clear search (Esc)" onClick={() => setQuery("")}>
+                <X size={13} />
               </button>
-            );
-          })}
-        </nav>
-        <div className={`panel-body insp-body${query ? " filtering" : ""}`} ref={bodyRef}>
-          <SectionScope.Provider value={{ scope: tab, query }}>
-            {tab === "selection" ? (
-              <PropertiesPanel />
             ) : (
-              <>
-                <ScenePanel />
-                <div className="props" style={{ paddingTop: 0 }}>
-                  <ElementInfoSection ids={[]} title="Design info" />
-                </div>
-              </>
+              <kbd className="insp-kbd">{isMac ? "⌘F" : "Ctrl+F"}</kbd>
             )}
-          </SectionScope.Provider>
-          {query && sections.none && (
-            <div className="hint insp-none">
-              No property in {tab === "selection" ? "Selection" : "Design"} matches “{query}”.{" "}
-              <Btn variant="subtle" size="small" style={{ marginTop: 6 }} onClick={() => set({ inspectorTab: tab === "selection" ? "design" : "selection" })}>
-                Check {otherTab} tab
-              </Btn>
+          </div>
+          <div className="insp">
+            <nav className="sec-rail" aria-label="Sections">
+              {sections.list.map((s) => {
+                const Icon = icons[s.title.replace(/ \(\d+\)$/, "")];
+                return (
+                  <button
+                    key={s.title}
+                    className={`sec-tab${sections.active === s.title ? " on" : ""}${s.dim ? " dim" : ""}`}
+                    title={s.dim ? `${s.title} — no matching properties for “${query}”` : s.title}
+                    aria-label={s.title}
+                    disabled={s.dim}
+                    onClick={() => {
+                      openSection(tab, s.title);
+                      sections.go(s.title);
+                    }}
+                  >
+                    {Icon ? <Icon size={15} /> : <span className="sec-letter">{s.title[0]}</span>}
+                  </button>
+                );
+              })}
+            </nav>
+            <div className={`panel-body insp-body${query ? " filtering" : ""}`} ref={bodyRef}>
+              <SectionScope.Provider value={{ scope: tab, query }}>
+                {tab === "selection" ? (
+                  <PropertiesPanel />
+                ) : (
+                  <>
+                    <ScenePanel />
+                    <div className="props" style={{ paddingTop: 0 }}>
+                      <ElementInfoSection ids={[]} title="Design info" />
+                    </div>
+                  </>
+                )}
+              </SectionScope.Provider>
+              {query && sections.none && (
+                <div className="hint insp-none">
+                  No property in {tab === "selection" ? "Selection" : "Design"} matches “{query}”.{" "}
+                  <Btn
+                    variant="subtle"
+                    size="small"
+                    style={{ marginTop: 6 }}
+                    onClick={() => set({ inspectorTab: tab === "selection" ? "design" : "selection" })}
+                  >
+                    Check {otherTab} tab
+                  </Btn>
+                </div>
+              )}
             </div>
-          )}
-        </div>
-      </div>
+          </div>
         </>
       )}
       {!stacked && <WidthSash prop="inspectorW" edge="left" mainRef={mainRef} />}

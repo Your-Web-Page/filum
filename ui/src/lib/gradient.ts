@@ -1,6 +1,6 @@
 // Multi-colour gradient fills. A gradient is a group of fill objects, one per
 // colour stop, with the same shape, angle and stitch grid (see
-// crates/core/src/stitches/gradient.rs). This module creates and edits those
+// crates/yes/src/stitches/gradient.rs). This module creates and edits those
 // layer groups and mirrors the core's weights / dithers for UI previews.
 
 import { useStore } from "../store";
@@ -268,7 +268,7 @@ export function defaultVector(objs: DesignObject[]): [Vec2, Vec2] {
 }
 
 // ---------------------------------------------------------------------------
-// Preview mirrors of the core maths (crates/core/src/stitches/gradient.rs)
+// Preview mirrors of the core maths (crates/yes/src/stitches/gradient.rs)
 
 function ease(curve: TransitionCurve, steps: number, u: number): number {
   u = Math.min(1, Math.max(0, u));

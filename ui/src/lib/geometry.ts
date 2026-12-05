@@ -11,7 +11,7 @@ import type {
   Vec2,
   FlowField,
 } from "../types";
-import { FILUM_NEW_FILL, INK_FILL_METHODS, INK_RUNNING, INK_SATIN, INK_TATAMI } from "./inkDefaults";
+import { YES_NEW_FILL, INK_FILL_METHODS, INK_RUNNING, INK_SATIN, INK_TATAMI } from "./inkDefaults";
 import { dist } from "./vec";
 import { DESIGN_OPTIONS } from "../generated/engine";
 
@@ -29,7 +29,7 @@ export const setFabricDefaults = (f: typeof fabricDefaults) => {
 export const defaultSatin = (): SatinParams => ({ ...baseSatin(), ...fabricDefaults().satin });
 const baseSatin = (): SatinParams => ({
   method: "satin",
-  // a satin drawn as one line (Filum's; Ink/Stitch's satins have two rails)
+  // a satin drawn as one line (Yes's; Ink/Stitch's satins have two rails)
   width: 3,
   swapRails: false,
   reverse: false,
@@ -42,7 +42,7 @@ const baseFill = (): FillParams => ({
   angle: 0,
   center: [0.5, 0.5],
   ...INK_TATAMI,
-  ...FILUM_NEW_FILL,
+  ...YES_NEW_FILL,
 });
 
 /** A new appliqué follows the Punch book: placement 1.25 mm inside, a straight-stitch
@@ -87,7 +87,7 @@ export function defaultStitch(type: StitchParams["type"], prev?: StitchParams): 
 
 /**
  * The values a fill method starts with when chosen: Ink/Stitch's for the
- * methods it has, Filum's own for the others.
+ * methods it has, Yes's own for the others.
  */
 export function fillMethodDefaults(method: FillParams["method"]): Partial<FillParams> {
   switch (method) {

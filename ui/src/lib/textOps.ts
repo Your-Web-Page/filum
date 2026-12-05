@@ -12,7 +12,7 @@ import type { ZipEntry } from "./zip";
 import { engine } from "../engine/client";
 import { loadJson, safeSetItem } from "./storage";
 
-const LAST_KEY = "filum.textDefaults";
+const LAST_KEY = "yes.textDefaults";
 
 /** Last used font / size / style become the defaults for new text. */
 function defaults(): Partial<TextSpec> {
@@ -220,7 +220,7 @@ async function applyEdit(group: string, edit: Edit): Promise<boolean> {
 }
 
 /**
- * A lettering saved by Filum 0.2.0 or earlier in an embroidery font kept its
+ * A lettering saved by Yes 0.2.0 or earlier in an embroidery font kept its
  * letter and word spacing in mm at its size; now they are at the font's own
  * size and scale with the letters (as in Ink/Stitch). Converted so the
  * lettering keeps its look.

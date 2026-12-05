@@ -208,7 +208,7 @@ function LinkMark({ sew, detailed, ctl }: { sew: RowSewing; detailed: boolean; c
       <button
         className={`mini link-mark k-${kind} ${choice === "auto" ? "" : "manual"}`}
         aria-haspopup="menu"
-        title={`After ${name}: ${now} · ${choice === "auto" ? "Filum decides" : "chosen by hand"}\nClick to choose automatic, trim, jump or sew, or a stop after it`}
+        title={`After ${name}: ${now} · ${choice === "auto" ? "Yes decides" : "chosen by hand"}\nClick to choose automatic, trim, jump or sew, or a stop after it`}
         onClick={open}
       >
         <Icon size={13} />

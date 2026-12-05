@@ -1,19 +1,19 @@
 # Density model
 
-How Filum judges stitch density: what the stitches put on the fabric
+How Yes judges stitch density: what the stitches put on the fabric
 and how much of it the fabric and thread can take. The engine code is
-`crates/core/src/density.rs`. The canvas map and legend are
+`crates/yes-core/src/density.rs`. The canvas map and legend are
 `ui/src/lib/density.ts` and `ui/src/components/DensityPanel.tsx`.
 
 ## How density is usually judged
 
-| Tool | What it measures | Thresholds |
-|---|---|---|
-| Ink/Stitch density map (`lib/extensions/density_map.py`) | Stitch points within a radius of each stitch | Red at ≥ 6 neighbours within 0.5 mm, yellow at ≥ 3 within 0.5 mm |
-| Common stitch-point tiers | Stitch points per mm² | Light ≤ 10, dense ≤ 17, very dense ≤ 25, super dense > 25 |
-| False-colour density maps | Density per area, shown as colours | Blue → green → yellow → red; layered areas stand out |
-| US 6,732,008 | Density value per grid section, shown as colours | — |
-| Thread makers and digitizing guides | Spacing guidance per stitch type and fabric | See below |
+| Tool                                                     | What it measures                                 | Thresholds                                                       |
+| -------------------------------------------------------- | ------------------------------------------------ | ---------------------------------------------------------------- |
+| Ink/Stitch density map (`lib/extensions/density_map.py`) | Stitch points within a radius of each stitch     | Red at ≥ 6 neighbours within 0.5 mm, yellow at ≥ 3 within 0.5 mm |
+| Common stitch-point tiers                                | Stitch points per mm²                            | Light ≤ 10, dense ≤ 17, very dense ≤ 25, super dense > 25        |
+| False-colour density maps                                | Density per area, shown as colours               | Blue → green → yellow → red; layered areas stand out             |
+| US 6,732,008                                             | Density value per grid section, shown as colours | —                                                                |
+| Thread makers and digitizing guides                      | Spacing guidance per stitch type and fabric      | See below                                                        |
 
 All of these count either points or spacing. None of them account for:
 
@@ -60,11 +60,11 @@ Every stitch in the plan counts: top stitching, underlay, travel and ties. Each 
    - One layer is Ink/Stitch's default fill: the fabric just covered.
    - Calibration:
 
-     | Stitching | Layers |
-     |---|---|
-     | Default fill with its underlay | ≈ 1.3 |
-     | Two fills stacked | ≈ 2.6 |
-     | Three fills stacked | ≈ 4 |
+     | Stitching                      | Layers |
+     | ------------------------------ | ------ |
+     | Default fill with its underlay | ≈ 1.3  |
+     | Two fills stacked              | ≈ 2.6  |
+     | Three fills stacked            | ≈ 4    |
 
 2. **Needle holes per mm²**: perforation, on the scale of the common stitch-point tiers.
 3. **Added weight (g/m²)**: length × (top tex + 0.33 × bobbin tex, with a 17 tex bobbin), since 1 mm of thread per mm² is 1 km per m². A default fill adds about 170 g/m². The ratio to the fabric's own weight shows stiffness, the "bulletproof" patch.
@@ -79,21 +79,21 @@ The fields are smoothed with a Gaussian of σ = 0.35 mm, the scale at which stac
 
 ### Fabric limits
 
-| Fabric | g/m² | Holes heavy / max | Layers heavy / max | Thin below | Stiff at (× fabric) |
-|---|---|---|---|---|---|
-| Cotton | 130 | 10 / 17 | 2.4 / 3.8 | 0.6 | 1.5 |
-| Polyester | 110 | 10 / 17 | 2.4 / 3.8 | 0.6 | 1.5 |
-| Denim | 400 | 14 / 25 | 2.8 / 4.4 | 0.6 | 0.8 |
-| Knit | 160 | 8 / 14 | 2.1 / 3.2 | 0.6 | 1.2 |
-| Sheer | 40 | 5 / 9 | 1.6 / 2.4 | 0.5 | 3.0 |
-| Felt | 300 | 12 / 22 | 2.8 / 4.4 | 0.5 | 1.0 |
-| Towel | 450 | 12 / 22 | 2.8 / 4.4 | 0.8 | 0.7 |
-| Cap | 300 | 14 / 25 | 3.0 / 4.8 | 0.6 | 1.0 |
-| Fleece | 250 | 10 / 18 | 2.6 / 4.0 | 0.7 | 1.0 |
-| Piqué | 200 | 9 / 16 | 2.4 / 3.8 | 0.65 | 1.0 |
-| Leather | 600 | 5 / 9 | 1.8 / 2.8 | 0.5 | 0.5 |
-| Canvas | 350 | 14 / 25 | 2.8 / 4.4 | 0.6 | 0.8 |
-| Silk | 70 | 6 / 11 | 1.7 / 2.6 | 0.6 | 2.0 |
+| Fabric    | g/m² | Holes heavy / max | Layers heavy / max | Thin below | Stiff at (× fabric) |
+| --------- | ---- | ----------------- | ------------------ | ---------- | ------------------- |
+| Cotton    | 130  | 10 / 17           | 2.4 / 3.8          | 0.6        | 1.5                 |
+| Polyester | 110  | 10 / 17           | 2.4 / 3.8          | 0.6        | 1.5                 |
+| Denim     | 400  | 14 / 25           | 2.8 / 4.4          | 0.6        | 0.8                 |
+| Knit      | 160  | 8 / 14            | 2.1 / 3.2          | 0.6        | 1.2                 |
+| Sheer     | 40   | 5 / 9             | 1.6 / 2.4          | 0.5        | 3.0                 |
+| Felt      | 300  | 12 / 22           | 2.8 / 4.4          | 0.5        | 1.0                 |
+| Towel     | 450  | 12 / 22           | 2.8 / 4.4          | 0.8        | 0.7                 |
+| Cap       | 300  | 14 / 25           | 3.0 / 4.8          | 0.6        | 1.0                 |
+| Fleece    | 250  | 10 / 18           | 2.6 / 4.0          | 0.7        | 1.0                 |
+| Piqué     | 200  | 9 / 16            | 2.4 / 3.8          | 0.65       | 1.0                 |
+| Leather   | 600  | 5 / 9             | 1.8 / 2.8          | 0.5        | 0.5                 |
+| Canvas    | 350  | 14 / 25           | 2.8 / 4.4          | 0.6        | 0.8                 |
+| Silk      | 70   | 6 / 11            | 1.7 / 2.6          | 0.6        | 2.0                 |
 
 Where the numbers come from:
 

@@ -40,7 +40,12 @@ export function OwnValue({
           <Num value={value ?? fallback} step={0.1} min={0} max={20} unit="mm" onChange={(v) => onChange(v)} />
         </span>
         {value != null && (
-          <Btn variant="subtle" size="small" title="Clear this override and use the design default from Design ▸ Stitch-out" onClick={() => onChange(undefined)}>
+          <Btn
+            variant="subtle"
+            size="small"
+            title="Clear this override and use the design default from Design ▸ Stitch-out"
+            onClick={() => onChange(undefined)}
+          >
             Default
           </Btn>
         )}
@@ -126,7 +131,8 @@ export function CommandsSection({ objects }: { objects: DesignObject[] }) {
               <span className="stat">{target?.[k] ? `${target[k]![0].toFixed(1)}, ${target[k]![1].toFixed(1)} mm` : "auto"}</span>
               {objects.some((o) => o[k]) && (
                 <Btn
-                  variant="subtle" size="small"
+                  variant="subtle"
+                  size="small"
                   title={k === "start" ? "Back to automatic: the nearest point to the previous object" : "Back to automatic: where the engine ends it"}
                   onClick={() => all(k === "start" ? { start: undefined } : { end: undefined })}
                 >

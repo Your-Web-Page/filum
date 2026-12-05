@@ -187,18 +187,15 @@ export function DensityLegend() {
               </span>
               {stacked && (
                 <Btn
-                  variant="primary" size="small"
+                  variant="primary"
+                  size="small"
                   title="Fills overlap here — trim away stitches hidden beneath objects on top to reduce bulk"
                   onClick={() => useStore.getState().commit((d) => ({ ...d, options: { ...(d.options ?? defaultDesignOptions()), removeOverlaps: true } }))}
                 >
                   Remove hidden stitches
                 </Btn>
               )}
-              <Btn
-                size="small"
-                onClick={() => showHot((hot + 1) % spots.length)}
-                title="Zoom to the next dense spot and select the objects stitching there"
-              >
+              <Btn size="small" onClick={() => showHot((hot + 1) % spots.length)} title="Zoom to the next dense spot and select the objects stitching there">
                 {hot < 0 ? "Show" : "Next"} <ChevronRight size={12} />
               </Btn>
             </>

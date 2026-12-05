@@ -6,11 +6,25 @@ target
 src-tauri/target
 **/node_modules
 **/dist
+cms/.next
+cms/*.db
+cms/*.db-*
+cms/media
+cms/.env
+# secrets and the user's data never belong in a build layer
+/.env
+/.env.*
+!/.env.example
+/ui/.env
+/ui/.env.*
+!/ui/.env.example
+/data
+/.logs
+/screens
 ui/.model-cache
 ui/src/wasm/pkg
 ui/public/models
 ui/public/ort
 ui/public/ocr
-docs
 *.log
 .DS_Store

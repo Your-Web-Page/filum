@@ -3,7 +3,7 @@
 // them.
 //
 // From inkstitch/inkstitch main (d225262): lib/elements/satin_column/
-// satin_column.py, fill_stitch.py, stroke.py — in Filum's units: Ink/Stitch's
+// satin_column.py, fill_stitch.py, stroke.py — in Yes's units: Ink/Stitch's
 // satin pull compensation is per side (ours: in total), so 0 stays 0; its
 // zig-zag underlay inset defaults to half the contour inset (0.2 mm); fill
 // underlay stitch length follows the fill's maximum stitch length (4 mm);
@@ -44,15 +44,15 @@ export const INK_TATAMI = {
 };
 
 /**
- * Where Filum's new fills differ from Ink/Stitch, measured on real designs
+ * Where Yes's new fills differ from Ink/Stitch, measured on real designs
  * (docs/STITCH_QUALITY_PLAN.md, section 6): automatic underlay, so a fill too
  * narrow for an underlay gets none and a narrow one only an edge run (Ink/Stitch
  * puts a full underlay under every fill). The "Ink/Stitch defaults" button still
  * gives Ink/Stitch's own values, and the SVG export writes what it comes to.
  */
-export const FILUM_NEW_FILL = { underlayAuto: true };
+export const YES_NEW_FILL = { underlayAuto: true };
 
-/** Ink/Stitch's own values for the fill methods it shares with Filum (on top of tatami's). */
+/** Ink/Stitch's own values for the fill methods it shares with Yes (on top of tatami's). */
 export const INK_FILL_METHODS: Partial<Record<FillParams["method"], Partial<FillParams>>> = {
   tatami: {},
   contour: { rowSpacing: 0.25, maxStitchLength: 4 },

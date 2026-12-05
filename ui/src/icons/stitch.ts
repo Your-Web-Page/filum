@@ -1,4 +1,4 @@
-// Filum's embroidery icons — drawn on Lucide's grid and rules (24 × 24,
+// Yes's embroidery icons — drawn on Lucide's grid and rules (24 × 24,
 // 2 px round strokes, 1 px padding, 2 px between parts) so they sit beside
 // lucide-react icons and take the same props (size, strokeWidth, className…).
 // The same shapes as plain SVG are in ./svg — change both together.

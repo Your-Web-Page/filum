@@ -4,7 +4,7 @@
 
 import type { DesignObject } from "../types";
 import type { TextSpec } from "./text";
-import { bySewOrder, chartIdFor, colourEdit, FILUM_ENTRY, myThreadsGpl, ownedKey, similarMerges, spoolsOfPalette, type ParsedPalette } from "./threadTools";
+import { bySewOrder, chartIdFor, colourEdit, FILEIUM_ENTRY, myThreadsGpl, ownedKey, similarMerges, spoolsOfPalette, type ParsedPalette } from "./threadTools";
 
 let failed = 0;
 const check = (ok: boolean, msg: string) => {
@@ -25,12 +25,12 @@ const check = (ok: boolean, msg: string) => {
   const lines = text.split("\n");
   check(lines[0] === "GIMP Palette" && lines[1] === "Name: My threads", "export: a GIMP palette named My threads");
   check(
-    lines.includes(`${FILUM_ENTRY}\tRed\t1147\tMadeira Polyneon`) && lines.includes("200\t 16\t 46\tRed 1147"),
+    lines.includes(`${FILEIUM_ENTRY}\tRed\t1147\tMadeira Polyneon`) && lines.includes("200\t 16\t 46\tRed 1147"),
     "export: the entry as Ink/Stitch writes it, its exact fields in a comment before it",
   );
-  check(lines.includes(`${FILUM_ENTRY}\tTab name\t7\tA B`), "export: tabs in a field become spaces");
+  check(lines.includes(`${FILEIUM_ENTRY}\tTab name\t7\tA B`), "export: tabs in a field become spaces");
 
-  // what the engine's parse_gpl gives for this text (crates/core/src/threads.rs, gpl_my_threads_round_trip)
+  // what the engine's parse_gpl gives for this text (crates/yes/src/threads.rs, gpl_my_threads_round_trip)
   const parsed: ParsedPalette = {
     name: "My threads",
     entries: mine

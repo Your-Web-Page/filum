@@ -187,7 +187,6 @@ export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog wide title="Keyboard shortcuts" onClose={onClose}>
       <TextInput
-       
         style={{ width: "100%", marginBottom: 10 }}
         placeholder="Filter shortcuts…"
         value={q}

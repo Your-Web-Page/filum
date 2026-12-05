@@ -48,12 +48,7 @@ export function RenameDialog({ onClose }: { onClose: () => void }) {
         <>
           <div className="spacer" />
           <Btn onClick={onClose}>Cancel</Btn>
-          <Btn
-            variant="primary"
-            onClick={apply}
-            disabled={!units.length || !base.trim()}
-            title={units.length ? undefined : "Select objects or groups first"}
-          >
+          <Btn variant="primary" onClick={apply} disabled={!units.length || !base.trim()} title={units.length ? undefined : "Select objects or groups first"}>
             Rename {units.length ? `${units.length} ${units.length === 1 ? "item" : "items"}` : ""}
           </Btn>
         </>

@@ -22,12 +22,12 @@ interface Spool {
 
 /**
  * Before each entry: its exact name, code and brand, tab-separated (read by
- * the engine's parse_gpl, crates/core/src/threads.rs). The collection mixes
+ * the engine's parse_gpl, crates/yes/src/threads.rs). The collection mixes
  * brands, and the entry line alone ("name code", as Ink/Stitch writes it)
  * can't tell a name ending in a number from a code; GIMP and Ink/Stitch skip
  * it as a comment.
  */
-export const FILUM_ENTRY = "# Filum:";
+export const FILEIUM_ENTRY = "# Yes:";
 
 const field = (s: string | undefined) => (s ?? "").replace(/[\t\r\n]+/g, " ").trim();
 const pad = (n: number) => String(n).padStart(3);
@@ -38,7 +38,7 @@ export function myThreadsGpl(list: Spool[]): string {
   for (const t of list) {
     const [r, g, b] = hexToRgb(t.color);
     const [name, code, brand] = [field(t.name), field(t.code), field(t.brand)];
-    lines.push(`${FILUM_ENTRY}\t${name}\t${code}\t${brand}`);
+    lines.push(`${FILEIUM_ENTRY}\t${name}\t${code}\t${brand}`);
     // the entry as Ink/Stitch writes its charts: rgb, then "name code"
     lines.push(`${pad(r)}\t${pad(g)}\t${pad(b)}\t${[name, code].filter(Boolean).join(" ")}`);
   }
@@ -49,14 +49,14 @@ export function myThreadsGpl(list: Spool[]): string {
 export interface ParsedPalette {
   name: string;
   entries: { name: string; code: string; rgb: [number, number, number] }[];
-  /** Per entry: the brand a Filum export names (null: none — the palette's name is the brand). */
+  /** Per entry: the brand a Yes export names (null: none — the palette's name is the brand). */
   brands?: (string | null)[];
 }
 
 /** The brand a palette file stands for: its name without the collection prefix. */
 export const paletteBrand = (name: string) =>
   name
-    .replace(/^(Ink\/Stitch|InkStitch|Embroidery Nerds|Filum):\s*/, "")
+    .replace(/^(Ink\/Stitch|InkStitch|Embroidery Nerds|Yes):\s*/, "")
     .replace(/\.gpl$/i, "")
     .trim();
 
@@ -67,7 +67,7 @@ export function spoolsOfPalette(pal: ParsedPalette, fileName: string): Spool[] {
   return pal.entries.map((e, i) => {
     const color = rgbToHex(e.rgb);
     const brand = pal.brands?.[i];
-    // a Filum entry is taken as written (a spool may have only a code)
+    // a Yes entry is taken as written (a spool may have only a code)
     if (brand != null) return { name: e.name, code: e.code, brand, color };
     return { name: e.name || color.toUpperCase(), code: e.code, brand: fallback, color };
   });

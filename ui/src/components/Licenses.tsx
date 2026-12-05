@@ -1,4 +1,4 @@
-// Help ▸ Licences: Filum's own licence and every third-party component it
+// Help ▸ Licences: Your Embroidery Software's own licence and every third-party component it
 // ships (embroidery fonts, outline fonts, ported code, npm packages, Rust
 // crates) with full licence texts. Data: public/licenses/third-party.json
 // (scripts/gen-licenses.mjs) and public/embroidery-fonts (scripts/bundle-fonts.mjs).
@@ -174,9 +174,10 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
       {tab === "app" ? (
         <div className="lic-app">
           <p>
-            Filum is free software: you can redistribute it and/or modify it under the terms of the <b>GNU General Public License</b> as published by the Free
-            Software Foundation, either version 3 of the License, or (at your option) any later version. It includes algorithms ported from Ink/Stitch (GPL-3.0)
-            and its file library pystitch (MIT); the other tabs list every font, library and crate shipped with the app and their licences.
+            Your Embroidery Software is free software: you can redistribute it and/or modify it under the terms of the <b>GNU General Public License</b> as
+            published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version. It includes algorithms ported
+            from Ink/Stitch (GPL-3.0) and its file library pystitch (MIT); the other tabs list every font, library and crate shipped with the app and their
+            licences.
           </p>
           <p className="hint">
             Embroidery fonts come from the Ink/Stitch community collection
@@ -190,9 +191,9 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
         <>
           <p className="hint" style={{ padding: "6px 2px" }}>
             {tab === "embroidery" &&
-              "Every Ink/Stitch embroidery font with the licence file shipped by its author. Fonts marked optional download aren't included with Filum; you can download them in Edit ▸ Preferences ▸ Downloads. "}
+              "Every Ink/Stitch embroidery font with the licence file shipped by its author. Fonts marked optional download aren't included with Your Embroidery Software; you can download them in Edit ▸ Preferences ▸ Downloads. "}
             {tab === "fonts" && "Outline fonts bundled for lettering. "}
-            {tab === "ported" && "Projects whose code or data Filum's engine is derived from. "}
+            {tab === "ported" && "Projects whose code or data Your Embroidery Software's engine is derived from. "}
             {tab === "npm" && "JavaScript packages in the app's user interface. "}
             {tab === "cargo" && "Rust crates compiled into the stitch engine and the desktop app (all platforms). "}
             {summary}
@@ -210,7 +211,7 @@ export function LicensesDialog({ onClose }: { onClose: () => void }) {
                           (t) =>
                             t ||
                             ((i as { download?: string }).download
-                              ? `Not included with Filum: its licence (${i.license}) doesn't allow redistribution. Download it in Edit ▸ Preferences ▸ Downloads to view the author's licence file here.`
+                              ? `Not included with Your Embroidery Software: its licence (${i.license}) doesn't allow redistribution. Download it in Edit ▸ Preferences ▸ Downloads to view the author's licence file here.`
                               : ""),
                         )
                     : undefined

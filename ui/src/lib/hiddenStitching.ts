@@ -1,6 +1,6 @@
 // Hidden stitching: what removing the stitching under objects on top does to
 // a design (stitches saved per object, the shapes as they are stitched), the
-// rules for what hides what (mirroring crates/core/src/assemble.rs, without the
+// rules for what hides what (mirroring crates/yes/src/assemble.rs, without the
 // width test, which needs the engine), and overlap suggestions per fabric.
 
 import { useEffect, useState } from "react";

@@ -72,7 +72,7 @@ jobs:
           if ([string]::IsNullOrEmpty($env:CERT_PASSWORD)) {
             throw "WINDOWS_CERT_PASSWORD is not set. The portable build is published only when it is signed."
           }
-          $pfx = Join-Path $env:RUNNER_TEMP "filum-signing.pfx"
+          $pfx = Join-Path $env:RUNNER_TEMP "yes-signing.pfx"
           try {
             $bytes = [Convert]::FromBase64String(($env:CERT_BASE64 -replace '\s', ''))
           } catch {
@@ -93,7 +93,7 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $pfx = Join-Path $env:RUNNER_TEMP "filum-signing.pfx"
+          $pfx = Join-Path $env:RUNNER_TEMP "yes-signing.pfx"
           if (Test-Path -LiteralPath $pfx) { Remove-Item -LiteralPath $pfx -Force }
 
   # a plain build: no secrets and a read-only token, so build code cannot touch the certificate
@@ -143,10 +143,10 @@ jobs:
         shell: pwsh
         run: |
           $candidates = @(
-            "target/release/filum-desktop.exe",
-            "target/release/Filum.exe",
-            "src-tauri/target/release/filum-desktop.exe",
-            "src-tauri/target/release/Filum.exe"
+            "target/release/yes.exe",
+            "target/release/Yes.exe",
+            "src-tauri/target/release/yes.exe",
+            "src-tauri/target/release/Yes.exe"
           )
           $exe = $candidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $exe) {
@@ -158,14 +158,14 @@ jobs:
           if (-not $exe) { throw "The build left no Windows executable in target/release." }
           $dir = "target/portable-artifact"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Copy-Item -LiteralPath $exe -Destination (Join-Path $dir "Filum.exe") -Force
-          "path=$dir/Filum.exe" >> $env:GITHUB_OUTPUT
+          Copy-Item -LiteralPath $exe -Destination (Join-Path $dir "Yes.exe") -Force
+          "path=$dir/Yes.exe" >> $env:GITHUB_OUTPUT
 
       # internal handoff to the signing job; never the published portable
       - name: Upload the executable for signing
         uses: actions/upload-artifact@v4
         with:
-          name: filum-windows-build
+          name: yes-windows-build
           if-no-files-found: error
           path: ${{ steps.stage.outputs.path }}
           retention-days: 1
@@ -187,7 +187,7 @@ jobs:
       - name: Download the executable
         uses: actions/download-artifact@v4
         with:
-          name: filum-windows-build
+          name: yes-windows-build
           path: target/portable-artifact
 
       # decode again: the signing job does not trust the preflight's temporary file
@@ -204,7 +204,7 @@ jobs:
           if ([string]::IsNullOrEmpty($env:CERT_PASSWORD)) {
             throw "WINDOWS_CERT_PASSWORD is not set. The portable build is published only when it is signed."
           }
-          $pfx = Join-Path $env:RUNNER_TEMP "filum-signing.pfx"
+          $pfx = Join-Path $env:RUNNER_TEMP "yes-signing.pfx"
           try {
             $bytes = [Convert]::FromBase64String(($env:CERT_BASE64 -replace '\s', ''))
           } catch {
@@ -221,22 +221,22 @@ jobs:
           CERT_SUBJECT: ${{ vars.WINDOWS_CERT_SUBJECT }}
           VERSION: ${{ needs.preflight.outputs.version }}
         run: |
-          ./scripts/sign-portable.ps1 -Exe target/portable-artifact/Filum.exe -Pfx $env:PFX -Subject $env:CERT_SUBJECT -Version $env:VERSION
+          ./scripts/sign-portable.ps1 -Exe target/portable-artifact/Yes.exe -Pfx $env:PFX -Subject $env:CERT_SUBJECT -Version $env:VERSION
 
       - name: Remove the signing certificate
         if: always()
         shell: pwsh
         run: |
-          $pfx = Join-Path $env:RUNNER_TEMP "filum-signing.pfx"
+          $pfx = Join-Path $env:RUNNER_TEMP "yes-signing.pfx"
           if (Test-Path -LiteralPath $pfx) { Remove-Item -LiteralPath $pfx -Force }
 
       - name: Upload the portable build
         uses: actions/upload-artifact@v4
         with:
-          name: filum-portable
+          name: yes-portable
           if-no-files-found: error
           path: |
-            target/portable/Filum-${{ needs.preflight.outputs.version }}-windows-x64-portable.zip
+            target/portable/Yes-${{ needs.preflight.outputs.version }}-windows-x64-portable.zip
             target/portable/SHA256SUMS.txt
 
       - name: Attach it to the release
@@ -244,7 +244,7 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
-          ZIP: target/portable/Filum-${{ needs.preflight.outputs.version }}-windows-x64-portable.zip
+          ZIP: target/portable/Yes-${{ needs.preflight.outputs.version }}-windows-x64-portable.zip
         run: |
           $tag = $env:GITHUB_REF_NAME
           $files = @($env:ZIP, "target/portable/SHA256SUMS.txt")
@@ -255,7 +255,7 @@ jobs:
           if ($LASTEXITCODE -eq 0) {
             & gh release upload $tag $files --clobber
           } else {
-            & gh release create $tag $files --title "Filum $tag" --generate-notes --verify-tag
+            & gh release create $tag $files --title "Yes $tag" --generate-notes --verify-tag
           }
           if ($LASTEXITCODE -ne 0) { throw "The release could not take the portable build." }
 
@@ -266,7 +266,7 @@ jobs:
         env:
           VERSION: ${{ needs.preflight.outputs.version }}
         run: |
-          $zipPath = "target/portable/Filum-${env:VERSION}-windows-x64-portable.zip"
+          $zipPath = "target/portable/Yes-${env:VERSION}-windows-x64-portable.zip"
           if (-not (Test-Path -LiteralPath $zipPath) -or -not (Test-Path -LiteralPath "target/portable/SHA256SUMS.txt")) {
             Write-Output "No signed portable build was produced."
             exit 0

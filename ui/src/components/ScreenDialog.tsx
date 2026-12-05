@@ -62,9 +62,7 @@ export function ScreenDialog({ onClose }: { onClose: () => void }) {
             </Btn>
           )}
           <span className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" onClick={save}>
             Save
           </Btn>
@@ -112,8 +110,9 @@ export function ScreenDialog({ onClose }: { onClose: () => void }) {
           <span>long on my ruler</span>
         </div>
         <p className="hint">
-          {dpiOf(px)} dpi{validCalibration(saved) ? ` · saved: ${dpiOf(pxPerMm(saved))} dpi` : " · not calibrated yet: Filum assumes 96 dpi, like the browser"}.
-          Kept for this computer; calibrate again after changing the screen.
+          {dpiOf(px)} dpi
+          {validCalibration(saved) ? ` · saved: ${dpiOf(pxPerMm(saved))} dpi` : " · not calibrated yet: Yes assumes 96 dpi, like the browser"}. Kept for this
+          computer; calibrate again after changing the screen.
         </p>
       </div>
     </Dialog>

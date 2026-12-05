@@ -1,6 +1,6 @@
 // The container's folder (server/main.mjs): the designs, machine files,
 // pictures and thread lists saved in it. They live outside the image, so
-// updating or rebuilding Filum leaves them as they are. lib/platform opens
+// updating or rebuilding Your Embroidery Software leaves them as they are. lib/platform opens
 // this dialog to choose one, and keeps the editor's settings there too
 // (lib/serverSettings).
 
@@ -21,7 +21,7 @@ const accepts = (name: string, extensions: string[]) => extensions.some((e) => e
 export function FilesDialog() {
   const [request] = useState(() => filesRequest());
   const extensions = useMemo(() => [...new Set((request?.filters ?? []).flatMap((f) => f.extensions))], [request]);
-  const suffix = extensions.find((e) => e !== "*") ?? "filum";
+  const suffix = extensions.find((e) => e !== "*") ?? "yes";
   const [files, setFiles] = useState<StoredFile[] | null>(null);
   const [name, setName] = useState(request?.name ?? "");
   const [error, setError] = useState<string | null>(null);
@@ -118,7 +118,6 @@ export function FilesDialog() {
         <label className="field">
           <span>File name</span>
           <TextInput
-           
             autoFocus
             value={name}
             placeholder={`design.${suffix}`}

@@ -16,13 +16,13 @@ From top to bottom, the window has:
 
 ## The three views
 
-| Key | View | Good for |
-|---|---|---|
-| <kbd>1</kbd> | **Vector** | Drawing and editing shapes: clean, flat colours |
-| <kbd>2</kbd> | **Stitch** | Checking stitch direction, density and underlay |
+| Key          | View          | Good for                                                   |
+| ------------ | ------------- | ---------------------------------------------------------- |
+| <kbd>1</kbd> | **Vector**    | Drawing and editing shapes: clean, flat colours            |
+| <kbd>2</kbd> | **Stitch**    | Checking stitch direction, density and underlay            |
 | <kbd>3</kbd> | **Realistic** | Seeing how it will look sewn, with thread sheen and fabric |
 
-<kbd>4</kbd> (the scissors in the same switcher, or **View ▸ Finished piece**) shows the stitch or realistic view as the finished piece: without the jump threads you snip by hand (the ones your machine doesn't cut, see [What your machine cuts](Production-Tools#what-your-machine-cuts)) and without the basting you pull out after sewing.
+<kbd>4</kbd> (the scissors in the same switcher, or **View ▸ Finished piece**) shows the stitch or realistic view as the finished piece: without the jump threads you snip by hand (the ones your machine doesn't cut, see [What your machine cuts](Production-Tools.md#what-your-machine-cuts)) and without the basting you pull out after sewing.
 
 ![Vector, stitch and realistic views](images/views.webp)
 
@@ -46,7 +46,7 @@ Groups nest. Select a group and another object (or another group) and press <kbd
 
 To find your way in a big design, type in the search box at the top of the Layers tab: it finds objects by name or thread, and groups by name (the groups open around what matches). The list next to it shows one stitch type only (fills, satins, lines or lettering). <kbd>Shift</kbd>-click selects every row between the one you clicked last and this one; <kbd>Ctrl</kbd>-click adds or removes one. <kbd>Alt</kbd>-click an eye to show only that row, and again to show everything. Right-click a row for its commands: group, ungroup, **Move to group** (or out of every group), select the same colour or stitch type, show only this, lock and delete. The **Organise** button groups the loose objects by thread or by stitch type without changing the stitch order, ungroups everything, folds or unfolds every group, and shows or unlocks everything.
 
-The **Sewing details** button at the top of the panel gives every object a second line with what a digitizer checks before sewing: how many stitches it sews, its lock stitches at the start and at the end, what follows it (red scissors for a trim, a blue hop for a jump without a trim, a green link for a connection sewn through, or a colour change), and a stop after it. An object that objects sewn on top cover completely says **Hidden under others** instead of a count: hidden stitching (**Design ▸ Hidden stitching**) leaves all its stitches out, and **Keep its stitches** in **Selection ▸ Hidden stitching** sews it anyway. **No stitches** means the shape sews nothing for another reason, such as being too small; **Issues** says more. The mark of what follows is faint while Filum decides and in full colour when you chose it by hand; click it for the **Trim / Jump / Sew / Automatic** menu. Click a lock or the stop to turn it on or off, one undo step each. A warning sign marks a connection sewn through that nothing sewn later covers; click it to see the issue in **Issues**. The button remembers its setting; off, the list keeps one line per object.
+The **Sewing details** button at the top of the panel gives every object a second line with what a digitizer checks before sewing: how many stitches it sews, its lock stitches at the start and at the end, what follows it (red scissors for a trim, a blue hop for a jump without a trim, a green link for a connection sewn through, or a colour change), and a stop after it. An object that objects sewn on top cover completely says **Hidden under others** instead of a count: hidden stitching (**Design ▸ Hidden stitching**) leaves all its stitches out, and **Keep its stitches** in **Selection ▸ Hidden stitching** sews it anyway. **No stitches** means the shape sews nothing for another reason, such as being too small; **Issues** says more. The mark of what follows is faint while Yes decides and in full colour when you chose it by hand; click it for the **Trim / Jump / Sew / Automatic** menu. Click a lock or the stop to turn it on or off, one undo step each. A warning sign marks a connection sewn through that nothing sewn later covers; click it to see the issue in **Issues**. The button remembers its setting; off, the list keeps one line per object.
 
 **Issues** checks the design while you work. It flags things like shapes outside the hoop, borders that cross themselves, satins that are too wide or too narrow, lettering too small for the thread, and long stitches that may snag. Click an issue to jump to it. The issues of the objects you select are highlighted, and the first comes into view. Many issues have a fix button, and **Clean up** removes tiny leftover objects.
 
@@ -54,13 +54,13 @@ The **Sewing details** button at the top of the panel gives every object a secon
 
 ## Selection and Design
 
-The right panel has two tabs, and Filum switches between them for you:
+The right panel has two tabs, and Yes switches between them for you:
 
-- **Selection** shows what's selected: *Transform*, *Thread*, *Stitch patterns*, *Stitch options*, *Notes*, *Commands* and *Element info*. Lettering has its own sections: *Text*, *On a path*, *Shape*, *Stitches*, *Batch lettering* and *Font*.
+- **Selection** shows what's selected: _Transform_, _Thread_, _Stitch patterns_, _Stitch options_, _Notes_, _Commands_ and _Element info_. Lettering has its own sections: _Text_, _On a path_, _Shape_, _Stitches_, _Batch lettering_ and _Font_.
 - **Notes** keeps a note about the selected object — a client's instruction, a thread to match, a size to check. It is saved with the design, shown when you hover the object in Layers, and never stitched or exported.
-- **Edit ▸ Rename selected…** names several objects or groups in order (*Badge 1*, *Badge 2* …) — quick after **Divide for hoops**, a repeat or batch lettering, so every file and row is easy to tell apart.
-- With **several objects** selected, *Stitch options* appears once per stitch type (for example *Fill (3)* and *Satin (1)*). A change there, a slider, a style card or a defaults button, goes to every selected object of that type in one undo step; a line under the heading names the settings that still differ between them. Linked clones, locked objects, gradients and tartans are left out (edit them one at a time). To edit the outlines of several objects together, select them and press <kbd>A</kbd>: the node tool shows all their points. Drag a box from an empty spot to pick the points inside it (they light up as you drag; <kbd>Shift</kbd> adds to the points already picked, <kbd>Alt</kbd> takes them away), or <kbd>Shift</kbd>-click points one by one, then move, align or change them together.
-- **Design** covers the whole design: *Hoop*, *Fabric & thread*, *Stitch processing*, *Machine*, *Stitch-out*, *Time estimates*, *Fabric look* and *Design info*.
+- **Edit ▸ Rename selected…** names several objects or groups in order (_Badge 1_, _Badge 2_ …) — quick after **Divide for hoops**, a repeat or batch lettering, so every file and row is easy to tell apart.
+- With **several objects** selected, _Stitch options_ appears once per stitch type (for example _Fill (3)_ and _Satin (1)_). A change there, a slider, a style card or a defaults button, goes to every selected object of that type in one undo step; a line under the heading names the settings that still differ between them. Linked clones, locked objects, gradients and tartans are left out (edit them one at a time). To edit the outlines of several objects together, select them and press <kbd>A</kbd>: the node tool shows all their points. Drag a box from an empty spot to pick the points inside it (they light up as you drag; <kbd>Shift</kbd> adds to the points already picked, <kbd>Alt</kbd> takes them away), or <kbd>Shift</kbd>-click points one by one, then move, align or change them together.
+- **Design** covers the whole design: _Hoop_, _Fabric & thread_, _Stitch processing_, _Machine_, _Stitch-out_, _Time estimates_, _Fabric look_ and _Design info_.
 
 Lost a setting? Type into **Search properties** (<kbd>Ctrl</kbd>+<kbd>F</kbd>) at the top of the panel.
 
@@ -72,7 +72,7 @@ Every command lives in a menu, and most also appear in the right-click menu for 
 
 If you don't know where something is, press <kbd>Ctrl</kbd>+<kbd>K</kbd> and type what you want, like "satin", "mirror" or "trim". The **command palette** searches every menu command, and the ones you've used recently come first.
 
-**Edit ▸ History…** lists every change since the design opened, newest last, with what each step did (*2 objects changed*, *threads changed*, *renamed*). Click a step to go back to it; the steps after it stay available as **Redo**. It is the long way round of <kbd>Ctrl</kbd>+<kbd>Z</kbd> when you want to see where you were ten steps ago.
+**Edit ▸ History…** lists every change since the design opened, newest last, with what each step did (_2 objects changed_, _threads changed_, _renamed_). Click a step to go back to it; the steps after it stay available as **Redo**. It is the long way round of <kbd>Ctrl</kbd>+<kbd>Z</kbd> when you want to see where you were ten steps ago.
 
 **Help ▸ Docs** (<kbd>F1</kbd>) opens this guide inside the app, with a search box that reads every page.
 
@@ -81,12 +81,13 @@ If you don't know where something is, press <kbd>Ctrl</kbd>+<kbd>K</kbd> and typ
 ## Making it yours
 
 **Edit ▸ Preferences** (<kbd>Ctrl</kbd>+<kbd>,</kbd>) has these sections:
-- **Appearance**: light or dark theme, plus a highlight colour (Filum violet, Crimson, Orange, Teal, Green, Blue, Raspberry, Graphite or your own).
+
+- **Appearance**: light or dark theme, plus a highlight colour (Yes violet, Crimson, Orange, Teal, Green, Blue, Raspberry, Graphite or your own).
 - **Editing**: snapping, and how far the arrow keys nudge.
 - **Export**: the default format, PES version, machine and hoop for new designs.
 - **Threads**: colour matching and your own threads.
 - **Digitizer**: its settings and the on-device AI.
-- **Downloads**: optional fonts and thread charts Filum can't include, each with its licence and a one-click **Accept & download**, plus a list of what's included and under which licences.
+- **Downloads**: optional fonts and thread charts Yes can't include, each with its licence and a one-click **Accept & download**, plus a list of what's included and under which licences.
 - **Files & data**: autosave.
 - **Keyboard**: shortcut hints.
 

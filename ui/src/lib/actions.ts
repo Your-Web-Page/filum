@@ -13,7 +13,7 @@ import { projectBytes } from "./projectFile";
 import { optimizeSteps, optimizesNothing } from "./prefs";
 import { fit } from "./zoom";
 
-// every embroidery format the engine reads (crates/formats), extension aliases included
+// every embroidery format the engine reads (crates/yes), extension aliases included
 export const MACHINE_EXT = [
   ...["dst", "pes", "pec", "jef", "exp", "vp3", "xxx", "u01", "u00", "u02", "tbf", "sew"],
   ...["hus", "shv", "pcs", "pcd", "pcq", "pcm", "ksm", "max", "spx", "phb", "phc", "jpx"],
@@ -21,12 +21,14 @@ export const MACHINE_EXT = [
   ...["zhs", "10o", "100", "bro", "gt", "inb", "mit", "new", "stc"],
 ];
 const IMAGE_EXT = ["png", "jpg", "jpeg", "webp", "bmp", "gif"];
+// the project file: `.yes` since the rename; `.yes` still opens, unchanged format
+const PROJECT_EXT = ["yes"];
 
 function loadDoc(doc: StitchDocument, path: string | null) {
   const s = useStore.getState();
   // a design from a file: the fields every part of the app reads are there
   const checked = checkDoc(doc, emptyDoc());
-  if (!checked) throw new Error("the file isn't a Filum design");
+  if (!checked) throw new Error("the file isn't a Yes design");
   if (checked.dropped)
     s.toast(`${checked.dropped} damaged object${checked.dropped === 1 ? " was" : "s were"} left out — the rest of the design opened`, "error");
   // it opens in a tab of its own: the design on screen stays as it is
@@ -54,10 +56,10 @@ export function newDocument() {
 /** An empty design on the machine and hoop chosen for new designs (Preferences ▸ Export). */
 export function newDesign() {
   const doc = emptyDoc();
-  const preset = presetById(localStorage.getItem("filum.machine") ?? "");
+  const preset = presetById(localStorage.getItem("yes.machine") ?? "");
   if (!preset) return doc;
   const m = machineById(preset.id);
-  const f = m.frames.find((x) => x.id === localStorage.getItem("filum.frame"));
+  const f = m.frames.find((x) => x.id === localStorage.getItem("yes.frame"));
   return {
     ...doc,
     machine: { ...preset.values, profile: preset.id },
@@ -65,7 +67,7 @@ export function newDesign() {
   };
 }
 
-/** `launch`: a file Filum was opened with replaces the design (once it has loaded; the user was asked already). */
+/** `launch`: a file Yes was opened with replaces the design (once it has loaded; the user was asked already). */
 async function handleBytes(name: string, path: string | null, bytes: Uint8Array, mode: "open" | "import" | "launch") {
   const s = useStore.getState();
   const ext = name.split(".").pop()?.toLowerCase() ?? "";
@@ -73,13 +75,13 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
     if (IMAGE_EXT.includes(ext)) {
       pending.image = { name, bytes };
       s.setDialog("digitize");
-      return;
+      return true;
     }
     // thread lists: apply their colours to the design
     if (THREAD_LIST_EXT.includes(ext)) {
       Object.assign(pendingThreadList, { name, bytes });
       s.setDialog("threadlist");
-      return;
+      return true;
     }
     let doc: StitchDocument;
     let warnings: string[] = [];
@@ -88,15 +90,15 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
       doc = await withSvgTexts(r.document, r.texts ?? []);
       warnings = r.warnings;
       doc.name = name.replace(/\.[^.]+$/, "");
-    } else if (ext === "filum" || ext === "json") {
+    } else if (PROJECT_EXT.includes(ext)) {
       doc = JSON.parse(dec.decode(bytes));
     } else {
       doc = await engine.importEmbroidery(bytes, name);
     }
-    // a design opens in a new tab; only a file Filum was started with replaces the restored one
-    if (mode === "launch" || (mode === "open" && (ext === "filum" || ext === "json" || !s.doc.objects.length))) {
-      if (mode === "launch" && !confirmDiscard()) return;
-      loadDoc(doc, ext === "filum" ? path : null);
+    // a design opens in a new tab; only a file Yes was started with replaces the restored one
+    if (mode === "launch" || (mode === "open" && (PROJECT_EXT.includes(ext) || !s.doc.objects.length))) {
+      if (mode === "launch" && !confirmDiscard()) return false;
+      loadDoc(doc, PROJECT_EXT.includes(ext) ? path : null);
     } else {
       // merge into the current design, centred in the hoop
       const box = unionBoxes(doc.objects.map(objectBounds));
@@ -117,15 +119,22 @@ async function handleBytes(name: string, path: string | null, bytes: Uint8Array,
     for (const w of warnings) s.toast(w);
     s.toast(`Loaded ${name}`, "success");
     warnIfLargerThanHoop();
+    return true;
   } catch (e) {
     s.toast(`Could not open ${name}: ${(e as Error).message}`, "error");
+    return false;
   }
+}
+
+/** Open project bytes that came from somewhere other than a file picker (Yes Cloud). */
+export async function openDocumentBytes(name: string, bytes: Uint8Array): Promise<boolean> {
+  return handleBytes(name, null, bytes, "open");
 }
 
 export async function openDocument() {
   const f = await pickFile([
-    { name: "All supported", extensions: ["filum", "svg", ...MACHINE_EXT, ...IMAGE_EXT] },
-    { name: "Filum project", extensions: ["filum"] },
+    { name: "All supported", extensions: ["yes", "svg", ...MACHINE_EXT, ...IMAGE_EXT] },
+    { name: "Yes project", extensions: ["yes"] },
     { name: "SVG artwork", extensions: ["svg"] },
     { name: "Embroidery files", extensions: MACHINE_EXT },
   ]);
@@ -148,7 +157,7 @@ export async function importFile() {
 }
 
 /**
- * Desktop: open the file Filum was started with ("Open with Filum",
+ * Desktop: open the file Yes was started with ("Open with Yes",
  * a double-clicked design or picture), and on macOS the files the system hands
  * over while it runs. A file opened at launch replaces the restored design
  * instead of being merged into it.
@@ -192,7 +201,7 @@ export async function saveDocument(saveAs = false): Promise<boolean> {
   const bytes = projectBytes(doc);
   let path: string | null;
   try {
-    path = await saveFile(`${doc.name || "design"}.filum`, bytes, [{ name: "Filum project", extensions: ["filum"] }], saveAs ? null : s.filePath);
+    path = await saveFile(`${doc.name || "design"}.yes`, bytes, [{ name: "Yes project", extensions: ["yes"] }], saveAs ? null : s.filePath);
   } catch (e) {
     s.toast(`Could not save: ${(e as Error)?.message ?? e}`, "error");
     return false;

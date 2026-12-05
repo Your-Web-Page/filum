@@ -14,7 +14,7 @@ import type { DesignObject, StitchDocument, SubPath } from "../types";
 import { Dialog, Row, Seg, Slider, Toggle, Btn } from "./ui";
 import { safeSetItem } from "../lib/storage";
 
-const KEY = "filum.effects";
+const KEY = "yes.effects";
 let pending: EffectId | null = null;
 
 /** Open the effects dialog on one effect. */
@@ -174,9 +174,7 @@ export function ShapeEffectsDialog({ onClose }: { onClose: () => void }) {
             {orig.length} object{orig.length === 1 ? "" : "s"} · {nodesBefore} → {nodesAfter} anchor points
           </span>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn
             variant="primary"
             disabled={!orig.length}

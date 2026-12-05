@@ -11,7 +11,7 @@ export class PanelBoundary extends Component<{ children: ReactNode; label: strin
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("Filum:", error, info.componentStack);
+    console.error("Yes:", error, info.componentStack);
   }
 
   render() {

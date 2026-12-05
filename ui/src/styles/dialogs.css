@@ -165,6 +165,71 @@ textarea.input {
   opacity: 0.5;
 }
 
+/* Yes Cloud (components/CloudDialog): the account and the designs saved on
+   the server */
+.cloud-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3-5);
+}
+.cloud-error {
+  color: var(--danger-text);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.cloud-account,
+.cloud-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.cloud-account > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-2);
+  flex: 1;
+  min-width: 0;
+}
+.cloud-account strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cloud-account {
+  padding-bottom: var(--sp-2-5);
+  border-bottom: 1px solid var(--border);
+}
+.cloud-save {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+.cloud-save .field {
+  flex: 1;
+  margin: 0;
+}
+.cloud-save .btn {
+  margin-bottom: var(--sp-0-5);
+}
+.cloud-head {
+  justify-content: space-between;
+  margin-top: var(--sp-3-5);
+}
+.cloud-row {
+  cursor: default;
+}
+.cloud-row > .stat {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.cloud-row .icon-btn {
+  flex: none;
+}
+
 /* AI optimise: the settings the model suggests, one tickable line each (the
    object and setting, the value now and then, and why) */
 .ai-changes {

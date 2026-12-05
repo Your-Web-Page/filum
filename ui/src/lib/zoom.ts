@@ -8,7 +8,7 @@ import { pxPerMm } from "./screen";
 import { canvasSize, zoomAt } from "./view";
 
 /** Fit the hoop, the design, or zoom to a factor of actual size (the canvas does it: canvas/Canvas.tsx). */
-export const fit = (what: "hoop" | "design" | number = "hoop") => window.dispatchEvent(new CustomEvent("filum:fit", { detail: what }));
+export const fit = (what: "hoop" | "design" | number = "hoop") => window.dispatchEvent(new CustomEvent("yes:fit", { detail: what }));
 
 /** The zoom menu's steps (factors of actual size): doubling from actual size, after the NOVAstitch Designer fork. */
 export const ZOOM_STEPS = [0.5, 1, 2, 4, 6] as const;

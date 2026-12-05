@@ -1,4 +1,4 @@
-// A .filum project: numbers with at most six decimals, nothing else changed.
+// A .yes project: numbers with at most six decimals, nothing else changed.
 import type { StitchDocument } from "../types";
 import { projectJson, tidyNumber } from "./projectFile";
 

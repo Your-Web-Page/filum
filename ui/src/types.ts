@@ -1,4 +1,4 @@
-// Mirrors crates/core/src/model.rs (camelCase JSON). Units: millimetres, y down.
+// Mirrors crates/yes/src/model.rs (camelCase JSON). Units: millimetres, y down.
 
 export type Vec2 = [number, number];
 
@@ -523,7 +523,7 @@ export interface MachineSettings {
   spm: number;
   trimSeconds: number;
   colorChangeSeconds: number;
-  /** The preset these came from: a machine profile id, "filum" or "inkstitch". */
+  /** The preset these came from: a machine profile id, "yes" or "inkstitch". */
   profile?: string;
   /** The thread cutter: cuts every trim (the default), cuts only jumps
    *  longer than `cutOver`, or none (you snip every jump by hand). */
@@ -564,7 +564,7 @@ export interface DesignOptions {
   /** A gap up to 12 mm that later stitching covers is sewn through, not trimmed (absent: on). Off: as Ink/Stitch. */
   hiddenTravel?: boolean;
   /** Per-fabric starting values for new satins and fills (lib/fabricPresets.ts); none: Ink/Stitch's. */
-  presetSet?: "filum" | "nova";
+  presetSet?: "yes" | "nova";
   /** Knockdown (laydown): a light net sewn first under the whole design to flatten pile. */
   knockdown?: boolean;
   knockdownOffset?: number;
@@ -738,7 +738,7 @@ export interface PlanData {
   covered?: number[];
 }
 
-/** Stitch quality read from the plan (crates/core/src/quality.rs). */
+/** Stitch quality read from the plan (crates/yes/src/quality.rs). */
 export interface StitchQuality {
   drops: number;
   short: number;
@@ -863,7 +863,7 @@ export interface FormatInfo {
   machine: boolean;
 }
 
-/** What Optimise may change (crates/core/src/optimize.rs `OptimizeOptions`). */
+/** What Optimise may change (crates/yes/src/optimize.rs `OptimizeOptions`). */
 export interface OptimizeSteps {
   /** Sew each thread's objects together: fewer colour changes. */
   colors: boolean;

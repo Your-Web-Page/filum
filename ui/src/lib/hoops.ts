@@ -182,7 +182,7 @@ export interface HoopLibrary {
   hiddenGroups: string[];
 }
 
-const LIB_KEY = "filum.hoops";
+const LIB_KEY = "yes.hoops";
 
 let library: HoopLibrary | null = null;
 let picker: HoopPreset[] | null = null;

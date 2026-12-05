@@ -1,8 +1,8 @@
-// Generated from the engine by crates/core/tests/engine_constants.rs: do not edit.
-// `UPDATE_ENGINE_CONSTANTS=1 cargo test -p filum-core --test engine_constants`
+// Generated from the engine by crates/yes-core/tests/engine_constants.rs: do not edit.
+// `UPDATE_ENGINE_CONSTANTS=1 cargo test -p yes-core --test engine_constants`
 // writes it anew; the test fails while it is out of date.
 
-/** Stitch flags of a plan record (crates/core/src/plan.rs, the formats crate's command bits). */
+/** Stitch flags of a plan record (crates/yes-core/src/plan.rs, the formats crate's command bits). */
 export const FLAG = {
   "COLOR_CHANGE": 4,
   "COMMANDS": 31,

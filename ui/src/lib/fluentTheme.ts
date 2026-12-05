@@ -7,7 +7,14 @@ const parseHex = (hex: string): [number, number, number] => {
 };
 
 const toHex = (c: [number, number, number]): string =>
-  "#" + c.map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, "0")).join("");
+  "#" +
+  c
+    .map((x) =>
+      Math.round(Math.max(0, Math.min(255, x)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("");
 
 const mixRgb = (a: [number, number, number], b: [number, number, number], t: number): string =>
   toHex([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]);

@@ -62,6 +62,7 @@ import {
   type PresetId,
 } from "../lib/digitizePresets";
 import { CROSS_DEFAULTS, crossStitchDesign, type CrossSettings } from "../lib/crossStitch";
+import { DIGITIZE_KEYS } from "../lib/digitizeStorage";
 import { CROSS_KINDS } from "./CrossStitchAssistant";
 import { emptyDoc, useStore } from "../store";
 import {
@@ -216,12 +217,12 @@ const PANE_OF: Record<keyof Settings, Pane> = {
   flowStrength: "stitches",
   gradientFlow: "shapes",
 };
-const PANE_KEY = "filum.digitize.pane";
+const PANE_KEY = DIGITIZE_KEYS.pane;
 
 /** What the picture becomes: traced shapes (fills, satins, lines) or cross stitch on a grid. */
 type Output = "shapes" | "cross";
-const OUTPUT_KEY = "filum.digitize.output";
-const CROSS_KEY = "filum.digitize.cross";
+const OUTPUT_KEY = DIGITIZE_KEYS.output;
+const CROSS_KEY = DIGITIZE_KEYS.cross;
 /** Panes of each output (cross stitch: no tracing, lines or fill methods). */
 const PANES_OF: Record<Output, Pane[]> = { shapes: ["style", "colours", "shapes", "lines", "stitches", "ai"], cross: ["style", "colours", "cross", "ai"] };
 const loadCross = (): CrossSettings => {
@@ -285,7 +286,7 @@ function drawSam(
     }
 }
 
-const SETTINGS_KEY = "filum.digitize.v2";
+const SETTINGS_KEY = DIGITIZE_KEYS.settings;
 const loadSettings = (): Settings => {
   try {
     return migrateSettings(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}"));
@@ -1224,7 +1225,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <Btn  onClick={pick} title="Open a PNG, JPG, WebP, BMP or GIF image from your computer">
+          <Btn onClick={pick} title="Open a PNG, JPG, WebP, BMP or GIF image from your computer">
             <ImageUp size={14} /> Choose image…
           </Btn>
           <Btn variant="subtle" onClick={pasteFromClipboard} title={`Paste an image from the clipboard (${PASTE_KEY} works too)`}>
@@ -1232,7 +1233,6 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
           </Btn>
           <div className="spacer" />
           <SelectBox
-           
             value={placement}
             onChange={(e) => setPlacement(e.target.value as "add" | "replace")}
             aria-label="Placement"
@@ -1241,9 +1241,7 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
             <option value="add">Add to design (centred)</option>
             <option value="replace">Replace current design</option>
           </SelectBox>
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" disabled={addDisabled} title={addTitle} onClick={add}>
             {placement === "replace" ? "Replace design" : "Add to design"}
           </Btn>
@@ -1282,7 +1280,13 @@ export function DigitizeDialog({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="dz-side-foot">
-            <Btn variant="subtle" size="small" disabled={!paneChanges(pane)} onClick={() => resetPane(pane)} title="Reset settings on this tab back to defaults">
+            <Btn
+              variant="subtle"
+              size="small"
+              disabled={!paneChanges(pane)}
+              onClick={() => resetPane(pane)}
+              title="Reset settings on this tab back to defaults"
+            >
               <RotateCcw size={12} /> Reset {PANES.find((p) => p.id === pane)?.label.toLowerCase()}
             </Btn>
             <div className="spacer" />
@@ -1601,12 +1605,7 @@ function StylePane({ v }: { v: Digitize }) {
             <span>H</span>
             <Num value={heightMm} unit="mm" step={5} min={10} max={1000} digits={1} onChange={(v) => setWidthMm(v / Math.max(aspect, 1e-6))} />
           </label>
-          <Btn
-            size="small"
-            onClick={fitHoop}
-            disabled={!preview}
-            title={!preview ? "Load an image first" : `Scale to 90% of the ${doc.hoop.name} hoop`}
-          >
+          <Btn size="small" onClick={fitHoop} disabled={!preview} title={!preview ? "Load an image first" : `Scale to 90% of the ${doc.hoop.name} hoop`}>
             <Maximize2 size={12} /> Fit hoop
           </Btn>
         </div>
@@ -2252,7 +2251,8 @@ function AiPane({ v }: { v: Digitize }) {
                 </button>
               ))}
               <Btn
-                variant="subtle" size="small"
+                variant="subtle"
+                size="small"
                 disabled={!samPts.length}
                 onClick={() => (setSamPts([]), setCurMask(null))}
                 title="Clear current selection points"

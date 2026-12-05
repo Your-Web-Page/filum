@@ -11,8 +11,8 @@ import type { DesignObject, Vec2 } from "../types";
 import { Num } from "./ui";
 import { loadJson, safeSetItem } from "../lib/storage";
 
-const REF_KEY = "filum.refPoint";
-const LOCK_KEY = "filum.lockRatio";
+const REF_KEY = "yes.refPoint";
+const LOCK_KEY = "yes.lockRatio";
 
 const REF_NAMES: Record<string, string> = {
   "0,0": "Top-left",

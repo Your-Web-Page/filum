@@ -9,7 +9,7 @@ const env = { ...process.env, PATH: `${join(homedir(), ".cargo", "bin")}${sep}${
 const release = !process.argv.includes("--dev");
 const run = (cmd) => execSync(cmd, { cwd: root, stdio: "inherit", env });
 
-run(`cargo build -p filum-wasm --target wasm32-unknown-unknown ${release ? "--release" : ""}`);
-const wasm = join(root, "target", "wasm32-unknown-unknown", release ? "release" : "debug", "filum_wasm.wasm");
+run(`cargo build -p yes-wasm --target wasm32-unknown-unknown ${release ? "--release" : ""}`);
+const wasm = join(root, "target", "wasm32-unknown-unknown", release ? "release" : "debug", "yes_wasm.wasm");
 run(`wasm-bindgen --target web --out-dir ui/src/wasm/pkg "${wasm}"`);
 console.log("wasm engine ready → ui/src/wasm/pkg");

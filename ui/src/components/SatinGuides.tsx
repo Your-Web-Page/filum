@@ -48,7 +48,8 @@ export function GuideActions({ compact = false }: { compact?: boolean }) {
         </Btn>
       )}
       <Btn
-        variant="subtle" size="small"
+        variant="subtle"
+        size="small"
         title="Add diagonal direction guides at every corner sharper than 30° so stitches fan smoothly round the turn — replaces any existing guides"
         onClick={auto}
       >
@@ -56,7 +57,8 @@ export function GuideActions({ compact = false }: { compact?: boolean }) {
       </Btn>
       {n > 0 && (
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           title={`Remove all ${pairs ? "point pairs" : "direction guides"} — stitches run straight across the column again`}
           aria-label={pairs ? "Remove all point pairs" : "Remove all direction guides"}
           onClick={() => replace(clearOrientation(o))}

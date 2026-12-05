@@ -39,9 +39,9 @@ const FORMAT_HINT: Record<string, string> = {
   png_realistic: "Realistic picture",
   png_simple: "Simple picture (lines)",
 };
-const PROJECT = ["filum", "svg"];
+const PROJECT = ["yes", "svg"];
 const PROJECT_HINT: Record<string, string> = {
-  filum: "Filum project — lossless, keeps every editable object, stitch setting and thread colour",
+  yes: "Yes project — lossless, keeps every editable object, stitch setting and thread colour",
   svg: "Ink/Stitch-compatible SVG — keeps editable shapes and stitch parameters for Inkscape / Ink/Stitch",
 };
 // files for people and software, not for the machine: what each one is for
@@ -98,8 +98,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     };
   }, [plan]);
   const [formats, setFormats] = useState<FormatInfo[]>([]);
-  const [fmt, setFmt] = useState(localStorage.getItem("filum.format") ?? "pes");
-  const [pesVersion, setPesVersion] = useState<1 | 6>(() => (localStorage.getItem("filum.pesVersion") === "6" ? 6 : 1));
+  const [fmt, setFmt] = useState(localStorage.getItem("yes.format") ?? "pes");
+  const [pesVersion, setPesVersion] = useState<1 | 6>(() => (localStorage.getItem("yes.pesVersion") === "6" ? 6 : 1));
   // the design's machine and hoop (Design ▸ Machine): one value, changed here or there
   const machine = machineById(MACHINES.some((m) => m.id === doc.machine.profile) ? doc.machine.profile! : "doc");
   const sameHoop = (f: { width: number; height: number; radius?: number; shape?: "rect" | "oval" }) =>
@@ -107,17 +107,17 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState(doc.name || "design");
   const [colours, setColours] = useState<MachineColorInfo[] | null>(null);
   // several files at once in a ZIP
-  const [zipMode, setZipMode] = useState(() => localStorage.getItem("filum.zip") === "1");
+  const [zipMode, setZipMode] = useState(() => localStorage.getItem("yes.zip") === "1");
   const [zipTargets, setZipTargets] = useState<string[]>(() => {
     try {
-      const v = JSON.parse(localStorage.getItem("filum.zipTargets") ?? "null");
+      const v = JSON.parse(localStorage.getItem("yes.zipTargets") ?? "null");
       if (Array.isArray(v) && v.every((x) => typeof x === "string")) return v;
     } catch {
       /* default */
     }
-    return [localStorage.getItem("filum.format") ?? "pes", "threadlist", "png_realistic"];
+    return [localStorage.getItem("yes.format") ?? "pes", "threadlist", "png_realistic"];
   });
-  const [pics, setPics] = useState<PictureSettings>(() => loadJson("filum.pictures", PICTURE_SETTINGS));
+  const [pics, setPics] = useState<PictureSettings>(() => loadJson("yes.pictures", PICTURE_SETTINGS));
   // repeats: next to each other with a 5 mm gap by default
   const [repeat, setRepeat] = useState<ExportOptions>(() => ({
     xRepeats: 1,
@@ -251,7 +251,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const dataFormats = formats.filter((f) => f.canWrite && DATA.includes(f.extension));
   const pictureKinds = zipMode ? zipTargets.filter(isPicture) : isPicture(fmt) ? [fmt] : [];
   const hasPes = zipMode ? zipTargets.includes("pes") : fmt === "pes";
-  const hasStitches = zipMode ? zipTargets.some((t) => t !== "svg" && t !== "filum") : !PROJECT.includes(fmt);
+  const hasStitches = zipMode ? zipTargets.some((t) => t !== "svg" && t !== "yes") : !PROJECT.includes(fmt);
   const exportDisabled = (!stats?.stitches && hasStitches) || (zipMode && !zipTargets.length);
   const exportTitle =
     zipMode && !zipTargets.length
@@ -302,11 +302,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
     }));
   const doExport = () => {
     // the default format (Preferences ▸ Export) is a file format, not a picture
-    if (!isPicture(fmt) && fmt !== "threadlist") safeSetItem("filum.format", fmt);
-    safeSetItem("filum.pesVersion", String(pesVersion));
-    safeSetItem("filum.zip", zipMode ? "1" : "0");
-    safeSetItem("filum.zipTargets", JSON.stringify(zipTargets));
-    safeSetItem("filum.pictures", JSON.stringify(pics));
+    if (!isPicture(fmt) && fmt !== "threadlist") safeSetItem("yes.format", fmt);
+    safeSetItem("yes.pesVersion", String(pesVersion));
+    safeSetItem("yes.zip", zipMode ? "1" : "0");
+    safeSetItem("yes.zipTargets", JSON.stringify(zipTargets));
+    safeSetItem("yes.pictures", JSON.stringify(pics));
     onClose();
     if (zipMode) exportZip(zipTargets, opts, pics, fileName);
     else exportTarget(fmt, opts, pics, fileName);
@@ -330,13 +330,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
           )}
           <div className="spacer" />
           <Btn onClick={onClose}>Cancel</Btn>
-          <Btn
-            variant="primary"
-            className={errors ? "danger" : ""}
-            disabled={exportDisabled}
-            onClick={doExport}
-            title={exportTitle}
-          >
+          <Btn variant="primary" className={errors ? "danger" : ""} disabled={exportDisabled} onClick={doExport} title={exportTitle}>
             {errors ? "Export anyway" : zipMode ? `Export ${fileName}.zip` : `Export ${fileName}.${ext}`}
           </Btn>
         </>
@@ -346,11 +340,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
         <div className="xp-side">
           <section className="xp-sec">
             <h4>Machine</h4>
-            <SelectBox
-              value={machine.id}
-              onChange={(e) => pickMachine(e.target.value)}
-              title={`${machine.models} — the design's machine (Design ▸ Machine)`}
-            >
+            <SelectBox value={machine.id} onChange={(e) => pickMachine(e.target.value)} title={`${machine.models} — the design's machine (Design ▸ Machine)`}>
               <MachineOptions />
             </SelectBox>
             <p className="hint xp-models" title={machine.models}>
@@ -384,9 +374,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
                   reads ? f.name : `${f.name} — not read by ${machine.brand} machines`,
                 );
               })}
-              {PROJECT.map((e) =>
-                fmtButton(e, `.${e === "filum" ? "FILUM" : "SVG"}`, e === "svg" ? "Ink/Stitch SVG" : "Project, lossless", "project", PROJECT_HINT[e]),
-              )}
+              {PROJECT.map((e) => fmtButton(e, `.${e.toUpperCase()}`, e === "svg" ? "Ink/Stitch SVG" : "Project, lossless", "project", PROJECT_HINT[e]))}
             </div>
           </section>
 
@@ -503,7 +491,7 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
               {DATA_HINT[fmt] ??
                 (fmt === "svg"
                   ? "An Ink/Stitch-compatible SVG — open it in Inkscape with Ink/Stitch to keep editing or export from there."
-                  : "The Filum project keeps every object, stitch setting and colour edit.")}
+                  : "The Yes project keeps every object, stitch setting and colour edit.")}
             </p>
           )}
         </div>

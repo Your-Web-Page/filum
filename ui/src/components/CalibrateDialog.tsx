@@ -67,7 +67,7 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
   const [formats, setFormats] = useState<FormatInfo[]>([]);
   const hasMachine = MACHINES.some((m) => m.id === doc.machine.profile);
   const machine = machineById(hasMachine ? doc.machine.profile! : "doc");
-  const [fmt, setFmt] = useState(() => machine.formats[0] ?? localStorage.getItem("filum.format") ?? "pes");
+  const [fmt, setFmt] = useState(() => machine.formats[0] ?? localStorage.getItem("yes.format") ?? "pes");
   useEffect(() => {
     engine.formats().then((f) => setFormats(f.filter((x) => x.machine && x.canWrite)));
   }, []);
@@ -135,7 +135,7 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
           )}
           <div className="spacer" />
           {step > 0 && (
-            <Btn  onClick={() => setStep((step - 1) as Step)}>
+            <Btn onClick={() => setStep((step - 1) as Step)}>
               <ArrowLeft size={13} /> Back
             </Btn>
           )}
@@ -269,7 +269,6 @@ export function CalibrateDialog({ onClose }: { onClose: () => void }) {
                         <td key={d}>
                           <label className={`cal-field ${diff != null && Math.abs(diff) > Math.max(1.5, drawn * 0.15) ? "odd" : ""}`}>
                             <TextInput
-                             
                               inputMode="decimal"
                               placeholder={drawn.toFixed(1)}
                               value={raw[k] ?? ""}

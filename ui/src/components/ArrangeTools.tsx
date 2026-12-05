@@ -202,9 +202,7 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
               : `${total} objects in total (including the original)`}
           </span>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn
             variant="primary"
             disabled={!box || (grid && tooMany)}
@@ -341,7 +339,7 @@ export function RepeatDialog({ onClose }: { onClose: () => void }) {
 }
 
 /** Remembered settings of the outline dialog. */
-const OUTLINE_KEY = "filum.outline";
+const OUTLINE_KEY = "yes.outline";
 interface OutlineSettings {
   kind: OutlineKind;
   offset: number;
@@ -445,9 +443,7 @@ export function OutlineDialog({ onClose }: { onClose: () => void }) {
         <>
           <span className="stat">{ids.length ? (pieces ? `${pieces} outline${pieces > 1 ? "s" : ""}` : "Computing…") : ""}</span>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn
             variant="primary"
             disabled={!ids.length || busy || !preview}

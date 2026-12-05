@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const lib = path.resolve(here, "../src/lib");
 const only = process.argv[2];
-const dir = mkdtempSync(path.join(tmpdir(), "filum-test-"));
+const dir = mkdtempSync(path.join(tmpdir(), "yes-test-"));
 const files = readdirSync(lib).filter((x) => x.endsWith(".test.ts") && (!only || x.includes(only)));
 if (!files.length) throw new Error(`no test file matches "${only}"`);
 for (const f of files) {

@@ -7,7 +7,7 @@ Click **Export** in the title bar (<kbd>Ctrl</kbd>+<kbd>E</kbd>).
 ![The Export dialog](images/export.webp)
 
 1. **Machine**: choose your machine, and the dialog checks the design against its hoop and limits.
-2. **Format**: Filum suggests the right one for your machine. Choose **One file**, or **Several · ZIP** to get several formats, the thread list and pictures in one ZIP.
+2. **Format**: Yes suggests the right one for your machine. Choose **One file**, or **Several · ZIP** to get several formats, the thread list and pictures in one ZIP.
 3. **Thread lists & stitch data** and **Pictures**: optional extras that go into the ZIP.
 4. **PES version** (PES files only): **v1 · Brother colours** is the most compatible, and every Brother machine reads it. **v6 · exact threads** stores the brand, code and name of each thread, but older machines may not read it.
 5. **Origin**: whether the design is centred on the needle position (the machine default) or starts from a fixed point.
@@ -16,23 +16,24 @@ The top of the dialog shows the stitch count, colours, size and time. A **pre-fl
 
 ### Which format?
 
-| Your machine | Format |
-|---|---|
-| Brother, Baby Lock | **PES** (or PEC) |
-| Janome, Elna | **JEF** (older Janomes: SEW) |
+| Your machine                        | Format                             |
+| ----------------------------------- | ---------------------------------- |
+| Brother, Baby Lock                  | **PES** (or PEC)                   |
+| Janome, Elna                        | **JEF** (older Janomes: SEW)       |
 | Tajima and most commercial machines | **DST** (Tajima with colours: TBF) |
-| Melco, Bernina | **EXP** |
-| Pfaff, Husqvarna Viking | **VP3** |
-| Singer, Compucon | **XXX** |
-| Barudan | **U01** |
-| DIY / CNC machines | **G-code** |
+| Melco, Bernina                      | **EXP**                            |
+| Pfaff, Husqvarna Viking             | **VP3**                            |
+| Singer, Compucon                    | **XXX**                            |
+| Barudan                             | **U01**                            |
+| DIY / CNC machines                  | **G-code**                         |
 
 **All the formats:**
-- **Read and write**: DST, PES, PEC, JEF, EXP, VP3, XXX, U01, TBF, SEW, Ink/Stitch SVG and Filum projects (`.filum`).
+
+- **Read and write**: DST, PES, PEC, JEF, EXP, VP3, XXX, U01, TBF, SEW, Ink/Stitch SVG and Yes projects (`.yes`).
 - **Read only**: HUS, SHV, PCS, PCD, PCQ, PCM, KSM, MAX, SPX, PHB, PHC, JPX, DSB, DSZ, ZXY, TAP, DAT, STX, EMD, EXY, FXY, ZHS, 10O, 100, BRO, GT, INB, MIT, NEW and STC.
 - **Write only**: G-code, thread colour lists (COL, EDR, INF and a TXT thread list), stitch lists as a spreadsheet (CSV) or text (TXT), PNG pictures and ZIP bundles.
 
-> Machine files store only stitches and colours. Always keep the `.filum` project too, because it keeps every object, setting and colour edit.
+> Machine files store only stitches and colours. Always keep the `.yes` project too, because it keeps every object, setting and colour edit.
 
 ### Repeats and stops
 
@@ -40,7 +41,7 @@ The extras in the Export dialog can also lay out **repeats**: copies side by sid
 
 ### Hoop by hoop: one file per group
 
-A design bigger than the frame is sewn in several hoopings. **Object ▸ Divide for hoops…** cuts it into sections and groups each one (*Hoop 1 · top left*, *Hoop 2 · top right* …). **File ▸ Export each group as ZIP…** then writes one stitch file per group — `design_Hoop-1-top-left.pes`, `design_Hoop-2-top-right.pes` … — in one ZIP, each with that section's objects and thread colours.
+A design bigger than the frame is sewn in several hoopings. **Object ▸ Divide for hoops…** cuts it into sections and groups each one (_Hoop 1 · top left_, _Hoop 2 · top right_ …). **File ▸ Export each group as ZIP…** then writes one stitch file per group — `design_Hoop-1-top-left.pes`, `design_Hoop-2-top-right.pes` … — in one ZIP, each with that section's objects and thread colours.
 
 Any groups work the same way: the dialog makes one file per group at the top of the Layers list, so grouping objects by part, by colourway or by customer does it too; a single group still exports, and objects no group holds go into an `Ungrouped` file so nothing is left out. Each file is a normal machine file, checked against the same hoop and format as any other export.
 
@@ -50,7 +51,7 @@ Any groups work the same way: the dialog makes one file per group at the top of 
 
 ## Work with Inkscape
 
-**File ▸ Export Ink/Stitch SVG** writes an SVG with Ink/Stitch's own attributes, so you can keep working on the design in Inkscape with the Ink/Stitch extension. Ink/Stitch SVGs open in Filum too, with their stitch settings.
+**File ▸ Export Ink/Stitch SVG** writes an SVG with Ink/Stitch's own attributes, so you can keep working on the design in Inkscape with the Ink/Stitch extension. Ink/Stitch SVGs open in Yes too, with their stitch settings.
 
 ## Print a job sheet
 

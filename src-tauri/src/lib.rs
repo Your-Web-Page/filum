@@ -1,13 +1,13 @@
 //! Tauri shell. The editor UI and the WebAssembly engine are shared with the
 //! browser build; native code adds file dialogs and filesystem access, the
-//! files Filum is opened with, and one window at a time.
+//! files Yes is opened with, and one window at a time.
 
 use std::sync::Mutex;
 
 mod safe_write;
 
-/// Files waiting to be opened by the editor: the ones Filum was started
-/// with ("Open with Filum" or a double-click on Windows and Linux), and on
+/// Files waiting to be opened by the editor: the ones Yes was started
+/// with ("Open with Yes" or a double-click on Windows and Linux), and on
 /// macOS the ones the system hands over, at launch or while it runs.
 struct OpenQueue(Mutex<Vec<String>>);
 
@@ -32,7 +32,7 @@ fn save_file(request: tauri::ipc::Request<'_>) -> Result<(), String> {
 /// The files among command-line arguments (a file name that isn't valid
 /// Unicode is passed on as well as it can be, rather than stopping the start).
 /// `cwd`: the folder relative names are in, when it isn't this process's own
-/// (a second launch hands its arguments to the running Filum).
+/// (a second launch hands its arguments to the running Yes).
 fn files_in<I: IntoIterator<Item = std::ffi::OsString>>(args: I, cwd: Option<&std::path::Path>) -> Vec<String> {
     args.into_iter()
         .skip(1)
@@ -53,7 +53,7 @@ fn launch_files() -> Vec<String> {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let app = tauri::Builder::default()
-        // one Filum at a time: a file opened while it runs goes to the open
+        // one Yes at a time: a file opened while it runs goes to the open
         // window (two windows would share, and overwrite, one autosave)
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
             use tauri::{Emitter, Manager};
@@ -75,7 +75,7 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(tauri::generate_handler![startup_files, save_file])
         .build(tauri::generate_context!())
-        .expect("error while running Filum");
+        .expect("error while running Yes");
     app.run(|_app, _event| {
         // macOS (and mobile) pass opened files as an event, not as arguments
         #[cfg(any(target_os = "macos", target_os = "ios", target_os = "android"))]

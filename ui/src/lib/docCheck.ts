@@ -59,7 +59,7 @@ export function checkDoc(raw: unknown, base: StitchDocument): { doc: StitchDocum
     if (thread === t.thread && borderThread === t.borderThread && (!Array.isArray(t.palette) || palette!.every((id, i) => id === t.palette![i]))) return fixed;
     return { ...fixed, text: { ...t, thread, borderThread, ...(palette ? { palette } : {}) } };
   });
-  // a design from Filum 0.2.0 or earlier: its embroidery-font letterings keep
+  // a design from Yes 0.2.0 or earlier: its embroidery-font letterings keep
   // their spacing in mm until they are laid out again (then it is converted)
   const version = typeof raw.version === "number" ? raw.version : 1;
   if (version < 2) {
@@ -73,6 +73,6 @@ export function checkDoc(raw: unknown, base: StitchDocument): { doc: StitchDocum
   return { doc, dropped: raw.objects.length - unique.length };
 }
 
-/** The version of the designs this Filum writes. 2: embroidery-font lettering
+/** The version of the designs this Yes writes. 2: embroidery-font lettering
  *  spacing at the font's own size (`TextSpec.legacySpacing` marks older ones). */
 export const DOC_VERSION = 2;

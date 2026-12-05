@@ -138,7 +138,6 @@ export function MachineSettings() {
         </Row>
         <Row label="Thread cutter" title="Which jumps your machine cuts by itself — the rest show as loose threads in the preview and count as hand trims">
           <SelectBox
-           
             value={cut.kind}
             onChange={(e) => {
               const kind = e.target.value as typeof cut.kind;

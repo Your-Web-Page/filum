@@ -48,7 +48,8 @@ export function MulticolorSatin({ o }: { o: DesignObject }) {
           </span>
           {stripes.length > 2 && (
             <Btn
-              variant="subtle" size="small"
+              variant="subtle"
+              size="small"
               title="Remove this stripe"
               aria-label="Remove stripe"
               onClick={() => setStripes(stripes.filter((_, k) => k !== i))}
@@ -60,7 +61,8 @@ export function MulticolorSatin({ o }: { o: DesignObject }) {
       ))}
       <div className="mc-actions">
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           title="Add another colour stripe across the satin column"
           onClick={() => setStripes([...stripes, { thread: threads[(stripes.length + 1) % Math.max(1, threads.length)]?.id ?? o.thread, width: 1 }])}
         >
@@ -70,7 +72,8 @@ export function MulticolorSatin({ o }: { o: DesignObject }) {
           <Num value={overlap} step={0.1} min={0} max={1.5} unit="mm" onChange={setOverlap} />
         </Row>
         <Btn
-          variant="primary" size="small"
+          variant="primary"
+          size="small"
           onClick={split}
           title="Replace this column with one satin column per stripe (the first keeps the underlay; Undo restores the single column)"
         >

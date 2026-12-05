@@ -658,10 +658,10 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
     setSimilarState(v);
     setMergeTolerance(v);
   };
-  const [side, setSide] = useState<"charts" | "mine">(() => (localStorage.getItem("filum.tm.side") === "mine" ? "mine" : "charts"));
+  const [side, setSide] = useState<"charts" | "mine">(() => (localStorage.getItem("yes.tm.side") === "mine" ? "mine" : "charts"));
   const pickSide = (v: "charts" | "mine") => {
     setSide(v);
-    safeSetItem("filum.tm.side", v);
+    safeSetItem("yes.tm.side", v);
   };
   const mineCount = useMyThreads().length;
   const chartEntries = useChart(chart);
@@ -678,10 +678,10 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
   // fitting
   const mine = useMyThreads();
   const lines = useMemo(() => myLines(mine), [mine]);
-  const [target, setTargetState] = useState<string>(() => localStorage.getItem("filum.tm.fit") ?? "mine");
+  const [target, setTargetState] = useState<string>(() => localStorage.getItem("yes.tm.fit") ?? "mine");
   const setTarget = (v: string) => {
     setTargetState(v);
-    safeSetItem("filum.tm.fit", v);
+    safeSetItem("yes.tm.fit", v);
   };
   const fitTarget: FitTarget = parseFitTarget(target).kind === "chart" ? { kind: "chart", chart } : parseFitTarget(target);
   const [report, setReport] = useState<FitReport | null>(null);
@@ -719,14 +719,11 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
             className="tm-similar"
             title="Merge threads whose colour difference (ΔE) is smaller than this threshold — < 1 is invisible, 2–3 is barely noticeable in thread"
           >
-            <Btn  onClick={mergeSimilarColours}>
-              Merge similar
-            </Btn>
+            <Btn onClick={mergeSimilarColours}>Merge similar</Btn>
             <span className="stat">ΔE &lt;</span>
             <Num value={similar} min={1} max={30} step={1} digits={0} onChange={setSimilar} />
           </span>
           <Btn
-            
             title="Remove threads that aren't used by any object in the design"
             onClick={() => {
               const n = removeUnused();
@@ -779,7 +776,8 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           <SewOrder size={13} /> Optimise stitch order
         </Btn>
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           title="Sort the thread list below in the order colours are sewn (does not alter stitch order)"
           onClick={sortBySewOrder}
         >
@@ -790,7 +788,6 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
       <div className="tm-fitbar">
         <span className="tm-fit-label">Fit threads to</span>
         <SelectBox
-         
           value={target}
           onChange={(e) => setTarget(e.target.value)}
           title="Fit to all your spools, one brand or product line in My threads, or the chart open on the right"
@@ -817,7 +814,8 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
         </SelectBox>
         <MatchButton target={fitTarget} opts={match} set={setMatch} />
         <Btn
-          variant="primary" size="small"
+          variant="primary"
+          size="small"
           disabled={!doc.threads.length}
           onClick={() => runFit()}
           title={
@@ -846,7 +844,8 @@ export function ThreadManager({ onClose }: { onClose: () => void }) {
           </span>
         )}
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           disabled={!fittedIds.length}
           onClick={() => (revertFit(), setReport(null))}
           title={

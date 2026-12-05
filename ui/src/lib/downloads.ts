@@ -1,5 +1,5 @@
 // Optional downloads (Edit ▸ Preferences ▸ Downloads): fonts and thread charts
-// whose licences don't let Filum ship them. The user reads the licence and
+// whose licences don't let Yes ship them. The user reads the licence and
 // accepts it; the files then come straight from the author's repository
 // (pinned to the commit the manifest was made from), are checked against the
 // manifest, converted on this device exactly like the bundling scripts do,

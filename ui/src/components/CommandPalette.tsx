@@ -10,7 +10,7 @@ import { useStore } from "../store";
 import { buildMenus, flattenMenus, type MenuEntry } from "./menuModel";
 import { loadJson, safeSetItem } from "../lib/storage";
 
-const RECENT_KEY = "filum.palette.recent";
+const RECENT_KEY = "yes.palette.recent";
 const recent = (): string[] => {
   return loadJson(RECENT_KEY, []);
 };

@@ -27,7 +27,7 @@ export function openKnockdown(scope?: Scope) {
   useStore.getState().setDialog("knockdown");
 }
 
-const KEY = "filum.knockdown";
+const KEY = "yes.knockdown";
 const loadSelection = (): KnockdownSelectionOptions => {
   return loadMerged(KEY, DEFAULT_KNOCKDOWN);
 };
@@ -47,7 +47,8 @@ function ColourRow({ value, onChange }: { value: string; onChange: (hex: string)
       <div className="kd-color">
         <input type="color" value={color} onChange={(e) => onChange(e.target.value)} title="Choose knockdown thread colour" />
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           disabled={matches}
           title={matches ? "Already matches the current fabric colour" : "Match the current fabric colour so the net blends in"}
           onClick={() => onChange(fabricColor)}
@@ -209,9 +210,7 @@ export function KnockdownDialog({ onClose }: { onClose: () => void }) {
         ) : (
           <>
             <div className="spacer" />
-            <Btn  onClick={onClose}>
-              Cancel
-            </Btn>
+            <Btn onClick={onClose}>Cancel</Btn>
             <Btn
               variant="primary"
               disabled={!hasSel || busy}

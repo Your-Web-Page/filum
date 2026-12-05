@@ -434,14 +434,20 @@ export function ungroupSelection() {
 
 export type ShapeBooleanOp = "unite" | "minusFront" | "intersect" | "exclude";
 
+/** A combine command, or a Join (Path ▸ Join on closed shapes): same geometry, its own words. */
+export type ShapeCombineKind = "combine" | "join";
+
 /**
  * Shape booleans on the selected objects (their stitched areas).
  * The result replaces them; Minus front keeps the bottom object's style,
  * the others keep the top object's. A gradient, tartan or colour blend
  * takes part as one shape (its layers share it) and goes whole; the result
  * is a plain fill in the colour of the layer it is styled on.
+ *
+ * `kind` is "join" for Path ▸ Join on closed shapes: the objects merge into
+ * the bottom one (so it keeps its look) and the shared middle is sewn once.
  */
-export async function combineShapes(op: ShapeBooleanOp) {
+export async function combineShapes(op: ShapeBooleanOp, kind: ShapeCombineKind = "combine") {
   const s = store();
   const doc = s.doc;
   const picked = doc.objects.filter((o) => s.selection.includes(o.id) && !o.locked);
@@ -454,10 +460,13 @@ export async function combineShapes(op: ShapeBooleanOp) {
     op,
   );
   if (!shapes.length) return s.toast("The result is empty", "error");
-  const style = op === "minusFront" ? sel[0] : sel[sel.length - 1];
+  // Minus front cuts from the bottom one and a Join merges into it, so both
+  // keep its look; the other booleans keep the top object's.
+  const style = op === "minusFront" || kind === "join" ? sel[0] : sel[sel.length - 1];
   const stitch: StitchParams =
     style.stitch.type === "fill" ? plainLayerStitch(style.stitch) : style.stitch.type === "applique" ? style.stitch : { type: "fill", ...defaultFill() };
-  const label = { unite: "Unite", minusFront: "Minus front", intersect: "Intersect", exclude: "Exclude" }[op];
+  const join = kind === "join";
+  const label = join ? "Joined" : { unite: "Unite", minusFront: "Minus front", intersect: "Intersect", exclude: "Exclude" }[op];
   const result: DesignObject = {
     id: uid(),
     name: `${style.name.replace(/ · colour \d+$/, "")} (${label.toLowerCase()})`,
@@ -481,7 +490,12 @@ export async function combineShapes(op: ShapeBooleanOp) {
     return pruneGroups({ ...d, objects: [...rest.slice(0, at), result, ...rest.slice(at)] });
   });
   st.select([result.id]);
-  st.toast(`${label}: ${shapes.length} part${shapes.length > 1 ? "s" : ""}`, "success");
+  st.toast(
+    join
+      ? `Joined ${sel.length} objects into one — where they crossed, the middle is sewn once`
+      : `${label}: ${shapes.length} part${shapes.length > 1 ? "s" : ""}`,
+    "success",
+  );
 }
 
 // ---- stitch order, rotation, visibility, clipboard -------------------------
@@ -551,7 +565,7 @@ export function unlockAll() {
 }
 
 /** Objects on the clipboard (with their threads); also put on the system clipboard as text. */
-const CLIP_TAG = "filum/objects:";
+const CLIP_TAG = "yes/objects:";
 let objectClip: {
   objects: DesignObject[];
   threads: StitchDocument["threads"];

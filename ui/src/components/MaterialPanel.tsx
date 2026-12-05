@@ -72,7 +72,6 @@ export function MaterialSection() {
       <Row label="Fabric" title="Sets stitch density and underlay for the whole design — pick a preset or calibrate the fabric to set pull compensation">
         <div className="mt-fabric">
           <SelectBox
-           
             value={doc.fabric}
             onChange={(e) => {
               useStore.getState().setFabric(e.target.value as never);
@@ -228,7 +227,8 @@ function KnockdownSuggestion() {
         <>
           <span>Pile fabric — a light knockdown net sewn first keeps stitches from sinking into the loops.</span>
           <Btn
-            variant="primary" size="small"
+            variant="primary"
+            size="small"
             title={"Stitches a light knockdown net first in the canvas fabric colour\nAdjust settings in Design ▸ Stitch processing"}
             onClick={turnOn}
           >

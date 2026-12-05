@@ -40,6 +40,11 @@ check(html("* not a pair") === "* not a pair", "an unmatched star stays text");
 check(html("** open") === "** open", "an unmatched bold marker stays text");
 check(!html("plain **bold** text").includes("**"), "no markers leak from a plain bold run");
 check(html("[label](Missing-Page.md)") === '<span class="md-missing" title="Not part of the built-in guide">label</span>', "a page the guide has not got");
+
+// a link to a heading keeps its anchor, so the reader can scroll to it
+const anchored = renderToStaticMarkup(createElement(Fragment, null, ...inline("[Hoop shapes](Getting-Started.md#first-design)", ctx, "a")));
+check(anchored === '<a href="#doc-getting-started-first-design">Hoop shapes</a>', `an anchored page link (${anchored})`);
 check(html("`a*b*`") === "<code>a*b*</code>", "code is taken as it is");
 
-console.log(failed ? `\n${failed} failed` : "inline: all passed");
+if (failed) throw new Error(`${failed} inline check${failed === 1 ? "" : "s"} failed`);
+console.log("inline: all passed");

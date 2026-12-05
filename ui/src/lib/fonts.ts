@@ -189,7 +189,7 @@ async function fetchJsonGz<T>(url: string): Promise<T> {
 // ---------------------------------------------------------------------------
 // IndexedDB storage for imported fonts
 
-const DB = "filum-fonts";
+const DB = "yes-fonts";
 function idb(): Promise<IDBDatabase> {
   return new Promise((res, rej) => {
     const r = indexedDB.open(DB, 2);
@@ -594,7 +594,7 @@ type FontFile = PackedFont;
 
 // no size / viewBox: one user unit is one px, exactly as Ink/Stitch treats glyphs
 const SVG_HEAD =
-  '<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkstitch="http://inkstitch.org/namespace" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:filum="https://github.com/benkl/filum#namespace">';
+  '<svg xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkstitch="http://inkstitch.org/namespace" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:yes="https://yourwebpage.ca/yes#namespace">';
 
 /** Bounds of the raw path geometry, mm; `markers`: with the guide and
  *  pattern lines too (Ink/Stitch's glyph bbox counts every path but the

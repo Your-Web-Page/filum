@@ -1,7 +1,7 @@
 // Help ▸ Docs: the guide that ships with the app, page by page, with a search
 // across every page and links that stay inside the reader.
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { DOC_PAGES, pageById } from "../docs/pages";
 import { Markdown } from "../docs/markdown";
@@ -14,6 +14,7 @@ export function DocsDialog({ onClose }: { onClose: () => void }) {
   const [id, setId] = useState("home");
   const [q, setQ] = useState("");
   const [back, setBack] = useState<string[]>([]);
+  const [at, setAt] = useState<string | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const query = q.trim().toLowerCase();
   const words = query ? query.split(/\s+/) : [];
@@ -26,22 +27,28 @@ export function DocsDialog({ onClose }: { onClose: () => void }) {
   // the page on screen is what Back returns to, also while a search narrows the list
   const shownId = shown?.id ?? id;
   const open = useCallback(
-    (next: string) => {
+    (next: string, anchor?: string) => {
       if (!pageById(next)) return;
       // a page opened from a link or the list shows itself, not the search results
       setQ("");
       setBack((b) => [...b.slice(-19), shownId]);
       setId(next);
-      body.current?.scrollTo({ top: 0 });
+      setAt(anchor ?? null);
+      if (!anchor) body.current?.scrollTo({ top: 0 });
     },
     [shownId],
   );
+  // a link with a #heading opens that page and scrolls to the heading
+  useEffect(() => {
+    if (at) body.current?.querySelector<HTMLElement>(`#${CSS.escape(at)}`)?.scrollIntoView({ block: "start" });
+  }, [at, shownId]);
   const backId = back[back.length - 1];
   const backLabel = backId ? pageById(backId)?.title : undefined;
   const goBack = () => {
     if (!backId) return;
     setBack((b) => b.slice(0, -1));
     setId(backId);
+    setAt(null);
     body.current?.scrollTo({ top: 0 });
   };
   return (

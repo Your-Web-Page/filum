@@ -70,7 +70,8 @@ export function HandEditsLine({ targets }: { targets: string[] }) {
       <span className="hand-dot" aria-hidden />
       <span title={`Kept when you change the fabric or preset:\n${list.join(", ")}`}>{values(n)} set by hand</span>
       <Btn
-        variant="subtle" size="small"
+        variant="subtle"
+        size="small"
         title={`Put the ${source(preset)} values back on ${n === 1 ? "this setting" : `these ${n} settings`} (Undo restores them)`}
         onClick={() => {
           reset(targets);

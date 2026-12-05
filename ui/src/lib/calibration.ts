@@ -254,7 +254,7 @@ export interface Calibration {
   fill?: { pullComp: number; expand: number };
 }
 
-const KEY = "filum.calibration";
+const KEY = "yes.calibration";
 
 export function loadCalibrations(): Partial<Record<Fabric, Calibration>> {
   try {

@@ -1,9 +1,10 @@
-# Filum implementation plan
+# Yes implementation plan
 
-Filum is a cross-platform machine-embroidery editor built around Ink/Stitch: its algorithms, its SVG dialect and its thread charts. The engine is written in Rust; the editor is a web UI shared by the browser, desktop and mobile builds.
+Yes is a cross-platform machine-embroidery editor built around Ink/Stitch: its algorithms, its SVG dialect and its thread charts. The engine is written in Rust; the editor is a web UI shared by the browser, desktop and mobile builds.
 
 This document covers:
-- what Filum builds on
+
+- what Yes builds on
 - the architecture and why it was chosen
 - what is already built (v0.1)
 - the phased plan to a complete, stitching-focused tool
@@ -17,6 +18,7 @@ The companion [ALGORITHMS_RESEARCH.md](ALGORITHMS_RESEARCH.md) lists stitching a
 ## 1. Inputs
 
 ### 1.1 Ink/Stitch (github.com/inkstitch/inkstitch, GPL-3.0)
+
 - **How it's built:** an Inkscape extension written in Python (shapely, networkx, numpy, wxPython, inkex). Designs are SVG files. Stitch parameters live on elements as `inkstitch:*` attributes in the `http://inkstitch.org/namespace` namespace.
 - **Core modules studied:**
   - `lib/stitches/running_stitch.py`: Zhao–Saalfeld "sleeve" curve fitting, even stitch distribution, splitting at corners, bean stitch.
@@ -32,6 +34,7 @@ The companion [ALGORITHMS_RESEARCH.md](ALGORITHMS_RESEARCH.md) lists stitching a
   - Appliqué and multi-hoop are manual workflows.
 
 ### 1.2 The editor
+
 The window, top to bottom: a menu bar with quick icons (save, undo, redo), a title bar (design name, saved state, fabric and hoop presets, Optimise, Export), a context bar for the current tool or selection, a tool rail, the canvas (cm rulers centred on the hoop, grid, the hoop outline, a floating Vector / Stitch / Realistic switch), docked layers and properties panels, and a bottom bar (thread swatches in sew order, Fit, zoom presets, stitch count and run time, Animate, Video). Light and dark themes.
 
 ---
@@ -45,17 +48,17 @@ The window, top to bottom: a menu bar with quick icons (save, undo, redo), a tit
 └───────────────────────────────────────────┬────────────────────────────────────────────────────┘
                                             │ postMessage (JSON in, typed arrays out)
                          ┌──────────────────▼──────────────────┐
-                         │ Web Worker: filum-wasm         │   same code in every target
+                         │ Web Worker: yes         │   same code in every target
                          └──────────────────┬──────────────────┘
         ┌───────────────────────────────────▼──────────────────────────────────────┐
-        │ crates/core  (filum-core)                                            │
+        │ crates/yes  (yes)                                            │
         │  model · geom (scanline, EDT offsets, contours) · stitches/{running,     │
         │  satin, fill} · assemble (cache, ties, trims, colour changes) · optimize │
         │  · svg (Ink/Stitch import/export) · digitize (raster→objects) · io        │
         └───────────────┬───────────────────────────────────────────┬───────────────┘
                         │                                           │
         ┌───────────────▼──────────────┐              ┌─────────────▼─────────────┐
-        │ crates/formats               │              │ crates/cli (`filum`) │
+        │ crates/yes               │              │ crates/yes (`yes`) │
         │ DST PES PEC JEF EXP VP3 XXX  │              │ convert · info · digitize │
         │ CSV — std-only, wasm-safe    │              │ · optimize · formats      │
         └──────────────────────────────┘              └───────────────────────────┘
@@ -64,6 +67,7 @@ The window, top to bottom: a menu bar with quick icons (save, undo, redo), a tit
 ```
 
 ### Why these choices
+
 - **One Rust engine compiled to WebAssembly and run inside the UI.** The browser build, the desktop app and the mobile apps run the same code, and stitch output is identical everywhere. The CLI and the Tauri backend link the same crate natively for batch work.
 - **Tauri 2 rather than Electron:** a small binary, the system webview, one codebase for desktop and mobile, and Rust on the native side.
 - **React with a hand-written Canvas2D renderer:**
@@ -77,14 +81,15 @@ The window, top to bottom: a menu bar with quick icons (save, undo, redo), a tit
 - **Units:** millimetres throughout, y axis pointing down (as in SVG). Machine files are centred on the hoop when written.
 - **Licence:** GPL-3.0-or-later, required because the stitch algorithms are ports from Ink/Stitch. The file encoders are ported from Ink/Stitch's pystitch (MIT) with attribution.
 
-### How Filum builds on Ink/Stitch
+### How Yes builds on Ink/Stitch
+
 1. **Algorithm ports** (Python → Rust):
    - running stitch: sleeve fitting and corner splitting
    - satin: rails/rungs model, `plot_points_on_rails`, underlays, compensation, satin/E/S/zig-zag methods
    - tatami: grating, staggers, run grouping, travel inside the shape, pull compensation, gradient row spacing
 2. **SVG dialect compatibility:**
    - Import reads `inkstitch:satin_column`, `fill_method`, `angle`, `row_spacing_mm`, `max_stitch_length_mm`, `staggers`, `fill_underlay*`, `stroke_method`, `running_stitch_length_mm`, `bean_stitch_repeats`, `repeats`, `zigzag_spacing_mm`, `pull_compensation_*`, the `*_underlay*` flags, `trim_after` and `stop_after`.
-   - Export writes the same attributes, so a design can go Filum → Inkscape + Ink/Stitch → Filum. A `filum:params` attribute keeps the round trip lossless for features Ink/Stitch lacks.
+   - Export writes the same attributes, so a design can go Yes → Inkscape + Ink/Stitch → Yes. A `xmlns:yesparams` attribute keeps the round trip lossless for features Ink/Stitch lacks.
 3. **Thread charts:** Ink/Stitch's `.gpl` palettes are bundled and parsed natively (`threads::parse_gpl`). The UI offers "Match to chart" using CIE Lab ΔE.
 4. **Planned:**
    - An optional "Ink/Stitch parity" mode that calls an installed `inkstitch` CLI on the exported SVG, so stitch plans can be compared side by side (regression oracle; see §6).
@@ -94,7 +99,8 @@ The window, top to bottom: a menu bar with quick icons (save, undo, redo), a tit
 
 ## 3. What exists today (v0.1)
 
-### Engine (`crates/core`, 29 unit and integration tests)
+### Engine (`crates/yes`, 29 unit and integration tests)
+
 - [x] Document model: bezier sub-paths, threads, hoop, fabric, machine settings; serde JSON.
 - [x] Geometry:
   - polyline utilities, Douglas–Peucker, mitred offsets, even-odd scanline
@@ -130,9 +136,10 @@ The window, top to bottom: a menu bar with quick icons (save, undo, redo), a tit
   - automatic stitch type: running for hairlines, **medial-axis satin** (Zhang–Suen skeleton, longest path) for strokes, tatami at the PCA angle for areas
   - colour-grouped ordering
   - about 100 ms for a 640×480 image
-- [x] **Formats** (`crates/formats`, 31 tests, checked against Ink/Stitch's pystitch): DST, PES (v1 + PEC), PEC, JEF, EXP, VP3 and XXX read and write; CSV write-only. DST, EXP and XXX are byte-identical to pystitch.
+- [x] **Formats** (`crates/yes`, 31 tests, checked against Ink/Stitch's pystitch): DST, PES (v1 + PEC), PEC, JEF, EXP, VP3 and XXX read and write; CSV write-only. DST, EXP and XXX are byte-identical to pystitch.
 
 ### Editor (`ui/`)
+
 - [x] Editor shell, light and dark themes, autosave, undo/redo (100 steps).
 - [x] Tools:
   - select with move/scale/rotate handles, marquee, shift-constrain
@@ -156,11 +163,12 @@ The window, top to bottom: a menu bar with quick icons (save, undo, redo), a tit
   - Lettering
   - Thread colours: match to Madeira, Isacord, Brother, Janome, Robison-Anton, Gunold, Marathon or DMC
   - Machine settings, production sheet with print, shortcuts, about
-- [x] Drag and drop: SVG, images (opens the digitizer), embroidery files, `.filum` projects.
+- [x] Drag and drop: SVG, images (opens the digitizer), embroidery files, `.yes` projects.
 - [x] Interactive Ink/Stitch tools on the canvas: fill angle dial with row preview and density handle, radial centre, satin width handles and direction arrow, start/end pins (Ink/Stitch commands, honoured by the engine), live stitch preview of the selection, Cutter (split paths exactly at a point, cut fills along a line), Troubleshoot panel with canvas markers and one-click fixes, density map.
 - [x] Satin drawing tool: live column and zig-zag preview, click for corners / drag for curves, per-point width via scroll or [ ] (tapered columns become two-rail satins with node rungs), Shift angle snap, close by clicking the first point.
 
 ### Shells
+
 - [x] Browser (static build).
 - [x] Tauri 2 desktop with native dialogs, filesystem, a native export command and file associations.
 - [ ] iOS/Android: configuration is ready (`tauri android init` / `tauri ios init`) but untested.
@@ -170,19 +178,22 @@ The window, top to bottom: a menu bar with quick icons (save, undo, redo), a tit
 ## 4. Roadmap
 
 ### Phase 1: Ink/Stitch parity (6–8 weeks)
-| Item | Notes |
-|---|---|
-| Guided fill, meander (tile library), ripple stitch, circular fill, linear-gradient fill, tartan | Port from `lib/stitches/*`. Meander tiles ship as SVG in Ink/Stitch's `tiles/` folder. |
-| Graph-based tatami | Port `build_fill_stitch_graph` and `find_stitch_path` (Eulerian traversal over grating plus outline) to remove the remaining short travel lines. Use `petgraph`. |
-| Auto-route satin and running | Port `auto_satin.py` and `auto_run.py` (minimum spanning tree plus jumps hidden under later stitching). |
-| Lettering with Ink/Stitch fonts | Read `fonts/*/→.svg` glyph layers and `font.json` kerning. Glyphs come pre-digitized as satin columns. |
-| Commands | Visual start/end/fill-start/ignore markers like Ink/Stitch's command symbols. |
-| Clones, groups, boolean ops | Boolean ops via `i_overlay` (union, difference, knockdown). |
-| Satin editing | Rung tool, split satin, convert stroke ↔ satin, fill → satin. |
-| Parity oracle | CI job that runs Ink/Stitch's CLI on reference SVGs and compares stitch counts and Hausdorff distance against Filum. |
+
+| Item                                                                                            | Notes                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Guided fill, meander (tile library), ripple stitch, circular fill, linear-gradient fill, tartan | Port from `lib/stitches/*`. Meander tiles ship as SVG in Ink/Stitch's `tiles/` folder.                                                                           |
+| Graph-based tatami                                                                              | Port `build_fill_stitch_graph` and `find_stitch_path` (Eulerian traversal over grating plus outline) to remove the remaining short travel lines. Use `petgraph`. |
+| Auto-route satin and running                                                                    | Port `auto_satin.py` and `auto_run.py` (minimum spanning tree plus jumps hidden under later stitching).                                                          |
+| Lettering with Ink/Stitch fonts                                                                 | Read `fonts/*/→.svg` glyph layers and `font.json` kerning. Glyphs come pre-digitized as satin columns.                                                           |
+| Commands                                                                                        | Visual start/end/fill-start/ignore markers like Ink/Stitch's command symbols.                                                                                    |
+| Clones, groups, boolean ops                                                                     | Boolean ops via `i_overlay` (union, difference, knockdown).                                                                                                      |
+| Satin editing                                                                                   | Rung tool, split satin, convert stroke ↔ satin, fill → satin.                                                                                                    |
+| Parity oracle                                                                                   | CI job that runs Ink/Stitch's CLI on reference SVGs and compares stitch counts and Hausdorff distance against Yes.                                               |
 
 ### Phase 2: features Ink/Stitch lacks (8–10 weeks)
+
 These are the research items marked P1/P2 (see [ALGORITHMS_RESEARCH.md](ALGORITHMS_RESEARCH.md)).
+
 1. **Medial-axis satin for vectors** (#13): `centerline` / `boostvoronoi` skeleton, branch graph, satins with mitred joints.
 2. **Connected Fermat spirals** (#6): continuous spirals for narrow and branching shapes.
 3. **Appliqué wizard** (#25): placement line, stop, tack-down, stop, cover satin, plus a cut file (SVG/DXF).
@@ -194,6 +205,7 @@ These are the research items marked P1/P2 (see [ALGORITHMS_RESEARCH.md](ALGORITH
 9. **Photo stitch:** weighted-Voronoi stippling (#4) from greyscale images.
 
 ### Phase 3: production quality (6 weeks)
+
 - **GPU realistic renderer:**
   - wgpu (native) and WebGPU (browser)
   - instanced thread ribbons with Kajiya–Kay sheen and depth stacking (#24)
@@ -204,6 +216,7 @@ These are the research items marked P1/P2 (see [ALGORITHMS_RESEARCH.md](ALGORITH
 - Split the WASM engine across threads (`wasm-bindgen-rayon`) to plan several objects in parallel.
 
 ### Phase 4: platforms and ecosystem
+
 - Mobile layouts: touch tools, pinch zoom (already supported), a bottom-sheet dock. Release builds for iOS and Android.
 - Plugin API: `rhai` scripts or WASM components that receive a "pen as needle" interface (#35).
 - Optional cloud sync and sharing of a realistic preview link.
@@ -213,22 +226,25 @@ These are the research items marked P1/P2 (see [ALGORITHMS_RESEARCH.md](ALGORITH
 ## 5. Engineering plan
 
 ### 5.1 Repository layout
+
 ```
-crates/core        engine (GPL)          crates/formats   file formats (no deps, wasm-safe)
-crates/wasm        wasm-bindgen API      crates/cli       `filum` command line
+crates/yes        engine (GPL)          crates/yes   file formats (no deps, wasm-safe)
+crates/yes        wasm-bindgen API      crates/yes       `yes` command line
 src-tauri          Tauri 2 shell         ui               React UI (shared by web, desktop, mobile)
 docs               plans & research
 ```
 
 ### 5.2 Performance budgets
-| Operation | Budget | Today |
-|---|---|---|
-| Edit one object, then redraw | < 50 ms for an object under 10k stitches | about 10–60 ms (cached assembly) |
-| Re-plan everything (fabric change) | < 1.5 s for 20k stitches (WASM) | 1.3 s; target 0.4 s once offsets switch to analytic (i_overlay) for simple shapes |
-| Auto-digitize 640 px image | < 500 ms | about 100 ms native, about 220 ms WASM |
-| Stitch view with 50k stitches | 60 fps pan/zoom | Path2D per colour block, cached |
+
+| Operation                          | Budget                                   | Today                                                                             |
+| ---------------------------------- | ---------------------------------------- | --------------------------------------------------------------------------------- |
+| Edit one object, then redraw       | < 50 ms for an object under 10k stitches | about 10–60 ms (cached assembly)                                                  |
+| Re-plan everything (fabric change) | < 1.5 s for 20k stitches (WASM)          | 1.3 s; target 0.4 s once offsets switch to analytic (i_overlay) for simple shapes |
+| Auto-digitize 640 px image         | < 500 ms                                 | about 100 ms native, about 220 ms WASM                                            |
+| Stitch view with 50k stitches      | 60 fps pan/zoom                          | Path2D per colour block, cached                                                   |
 
 ### 5.3 Testing strategy
+
 - **Unit tests** per generator: geometry invariants (stitches inside the shape, maximum stitch length, density), satin pair spacing, tatami jump count on shapes with holes.
 - **Integration tests:**
   - document → plan → every machine format → re-import (`tests/end_to_end.rs`)
@@ -240,13 +256,14 @@ docs               plans & research
 - **Golden images** for the realistic renderer once the GPU renderer exists.
 
 ### 5.4 Risks
-| Risk | Mitigation |
-|---|---|
-| Rare self-intersecting artwork breaks the scanline fill | Inputs are even-odd; switch to `i_overlay` simplification before filling; fuzz with random polygons. |
-| PES compatibility across machines | Add PES v6 writing (with object sections) after v1; test on real Brother/Babylock machines. |
-| Satin input topology is messy (open/closed rails, crossing rungs) | Port Ink/Stitch's validation warnings and show them in the UI. |
-| WASM memory on mobile | Cap the distance-field size (done), stream plan buffers, release cached runs on low memory. |
-| GPL obligations | The whole app is GPL-3.0-or-later; ported files keep their attribution headers. |
+
+| Risk                                                              | Mitigation                                                                                           |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| Rare self-intersecting artwork breaks the scanline fill           | Inputs are even-odd; switch to `i_overlay` simplification before filling; fuzz with random polygons. |
+| PES compatibility across machines                                 | Add PES v6 writing (with object sections) after v1; test on real Brother/Babylock machines.          |
+| Satin input topology is messy (open/closed rails, crossing rungs) | Port Ink/Stitch's validation warnings and show them in the UI.                                       |
+| WASM memory on mobile                                             | Cap the distance-field size (done), stream plan buffers, release cached runs on low memory.          |
+| GPL obligations                                                   | The whole app is GPL-3.0-or-later; ported files keep their attribution headers.                      |
 
 ---
 
@@ -259,6 +276,6 @@ npm run wasm                  # build the engine to ui/src/wasm/pkg
 npm run dev                   # browser at http://localhost:1420
 npm run desktop:dev           # native window (Tauri)
 npm run desktop:build         # installers for the current OS
-cargo test --workspace --exclude filum-desktop
-cargo run -p filum-cli -- convert design.svg design.pes
+cargo test --workspace --exclude yes
+cargo run -p yes-cli -- convert design.svg design.pes
 ```

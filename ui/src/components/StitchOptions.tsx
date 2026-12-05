@@ -339,7 +339,6 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
             }
           >
             <SelectBox
-             
               aria-label="Sewing order"
               value={st.centerOut ? "centre" : st.tatamiRoute === "inkStitch" ? "inkStitch" : "oneWay"}
               onChange={(e) => {
@@ -597,7 +596,6 @@ function FillOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "fi
               <span className="dz-inline">
                 <Num value={st.underlayAngle} step={15} unit="°" onChange={(v) => up({ underlayAngle: v, underlayAngles: undefined })} />
                 <TextInput
-                 
                   style={{ width: 90 }}
                   placeholder="or a list"
                   title="Optional list of angles separated by spaces for multiple underlay passes"
@@ -849,11 +847,7 @@ function SatinOptions({ e, st }: { e: Edit; st: Extract<StitchParams, { type: "s
             <Toggle on={st.swapRails} onChange={(v) => up({ swapRails: v })} />
           </Row>
           <Row label="Rail direction" title="If one rail was drawn backwards the satin twists — Auto detects this, or set it by hand if a satin looks wrong">
-            <SelectBox
-             
-              value={st.reverseRails ?? "automatic"}
-              onChange={(e) => up({ reverseRails: e.target.value as NonNullable<typeof st.reverseRails> })}
-            >
+            <SelectBox value={st.reverseRails ?? "automatic"} onChange={(e) => up({ reverseRails: e.target.value as NonNullable<typeof st.reverseRails> })}>
               <option value="automatic">Auto</option>
               <option value="none">As drawn</option>
               <option value="first">Reverse first</option>
@@ -1505,7 +1499,8 @@ function RippleSection({ o }: { o: DesignObject }) {
                 </Row>
               )}
               <Btn
-                variant="subtle" size="small"
+                variant="subtle"
+                size="small"
                 title="Detach the guide and go back to regular ripple spacing"
                 onClick={() => up({ guide: undefined, anchor: undefined })}
               >
@@ -1549,7 +1544,8 @@ function RippleSection({ o }: { o: DesignObject }) {
           {closed ? "Drag the target handle on the canvas to move the ripple centre." : "Drag the target handle to choose the side the copies go to."}
           {r.target && (
             <Btn
-              variant="subtle" size="small"
+              variant="subtle"
+              size="small"
               title="Return the target handle to its default position"
               onClick={() => up({ target: undefined })}
               style={{ marginLeft: 6 }}

@@ -42,7 +42,7 @@ const PRESETS: { id: string; label: string; hint: string; p: OutlineParams }[] =
     p: { buffer: 0.001, inset: 0, smoothness: 0.3, threshold: 10 },
   },
 ];
-const KEY = "filum.rebuild";
+const KEY = "yes.rebuild";
 
 export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
   const doc = useStore((s) => s.doc);
@@ -205,9 +205,7 @@ export function RebuildShapesDialog({ onClose }: { onClose: () => void }) {
                   : ""}
           </span>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn
             variant="primary"
             disabled={!shapes || busy}

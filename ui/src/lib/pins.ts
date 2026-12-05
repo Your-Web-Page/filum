@@ -149,7 +149,7 @@ export function anchorIn(b: Box, anchor: PinAnchor): Vec2 {
 /**
  * Which anchor a pin is at: the pin of an anchor is that anchor's own point,
  * on the object or away from it, so the machine goes there and on to where the
- * stitching begins (crates/core/src/assemble.rs travels to a start or end point
+ * stitching begins (crates/yes/src/assemble.rs travels to a start or end point
  * that lies off what the object stitches). Null when the pin is automatic or
  * was placed by hand somewhere else.
  */

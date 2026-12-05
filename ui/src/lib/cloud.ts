@@ -1,0 +1,236 @@
+// Yes Cloud: the Payload CMS behind the same origin. The editor signs in
+// with an email and password, keeps the JWT on this device, and uploads or
+// downloads .yes projects through Payload's REST API. Payload keeps the files
+// in its media folder on the server; the access check runs on every request.
+
+import { CLOUD_AUTH_KEY, CLOUD_SERVER_KEY } from "./cloudAuth";
+import { isTauri } from "./platform";
+
+export const DEFAULT_CLOUD_SERVER = "https://embroidery.yourwebpage.ca";
+
+/** A 401 means the saved token is no longer valid; the app returns to the sign-in gate. */
+export class CloudAuthError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "CloudAuthError";
+  }
+}
+
+export interface CloudUser {
+  id: string;
+  email: string;
+  name?: string;
+  role?: "admin" | "user";
+}
+
+export interface CloudProject {
+  id: string;
+  title: string;
+  filename?: string;
+  filesize?: number;
+  updatedAt: string;
+  designName?: string;
+}
+
+export interface CloudProjectPage {
+  docs: CloudProject[];
+  totalDocs: number;
+}
+
+interface Auth {
+  token: string;
+  user: CloudUser;
+  server: string;
+}
+
+const trim = (url: string) => url.trim().replace(/\/+$/, "");
+
+/** The server this device talks to: the saved choice, the build's default, or this page's origin. */
+export function cloudServerUrl(): string {
+  const saved = typeof localStorage === "undefined" ? "" : localStorage.getItem(CLOUD_SERVER_KEY) || "";
+  if (saved) return trim(saved);
+  const built = String(import.meta.env.VITE_YES_CLOUD_URL || "").trim();
+  if (built) return trim(built);
+  // a desktop build has no server of its own; the browser build is served by one
+  if (isTauri) return DEFAULT_CLOUD_SERVER;
+  return typeof location === "undefined" ? DEFAULT_CLOUD_SERVER : location.origin;
+}
+
+/** Save the server address. Changing it forgets a token issued by the old one. */
+export function setCloudServerUrl(url: string): void {
+  const next = trim(url);
+  const before = cloudServerUrl();
+  // A server switch signs this device out of the old server. With no token
+  // there is nothing to sign out of (the sign-in screen can edit the field).
+  const hadAuth = !!readAuth();
+  if (next && next !== before) {
+    localStorage.setItem(CLOUD_SERVER_KEY, next);
+    if (hadAuth) clearCloudAuth();
+  } else if (!next) {
+    localStorage.removeItem(CLOUD_SERVER_KEY);
+    if (hadAuth && cloudServerUrl() !== before) clearCloudAuth();
+  }
+}
+
+const apiBase = () => `${cloudServerUrl()}/payload`;
+
+function readAuth(): Auth | null {
+  try {
+    const a = JSON.parse(localStorage.getItem(CLOUD_AUTH_KEY) || "null") as Auth | null;
+    if (!a?.token || !a.user || a.server !== cloudServerUrl()) return null;
+    return a;
+  } catch {
+    return null;
+  }
+}
+
+function writeAuth(auth: Auth | null): void {
+  if (auth) localStorage.setItem(CLOUD_AUTH_KEY, JSON.stringify(auth));
+  else localStorage.removeItem(CLOUD_AUTH_KEY);
+}
+
+export function signedIn(): boolean {
+  return !!readAuth();
+}
+
+export function clearCloudAuth(): void {
+  writeAuth(null);
+  // The sign-in gate listens for this: signing out, or a token the server no
+  // longer accepts, puts the editor back on its sign-in screen.
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("yes-cloud-signed-out"));
+}
+
+async function messageOf(r: Response): Promise<string> {
+  const body = (await r.json().catch(() => null)) as { errors?: { message?: string }[]; message?: string; error?: string } | null;
+  return (
+    body?.errors?.[0]?.message ||
+    body?.message ||
+    body?.error ||
+    (r.status === 401 || r.status === 403 ? "Your Yes Cloud session has ended. Sign in again." : `${r.status} ${r.statusText}`)
+  );
+}
+
+interface RequestOptions {
+  /** Send the saved token (the default); sign-in and sign-up do not. */
+  auth?: boolean;
+  /** Forget a token the server rejected (the default); a wrong password is not one. */
+  clear?: boolean;
+}
+
+async function request(path: string, init: RequestInit = {}, opts: RequestOptions = {}): Promise<Response> {
+  const auth = opts.auth === false ? null : readAuth();
+  const headers = new Headers(init.headers);
+  headers.set("Accept", "application/json");
+  if (auth) headers.set("Authorization", `JWT ${auth.token}`);
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) headers.set("Content-Type", "application/json");
+  let r: Response;
+  try {
+    r = await fetch(`${apiBase()}${path}`, { ...init, headers, cache: "no-store" });
+  } catch (e) {
+    throw new Error(`Could not reach ${cloudServerUrl()}. Check the server address and that Yes Cloud is running. (${(e as Error).message})`);
+  }
+  if (!r.ok) {
+    const message = await messageOf(r);
+    // Payload uses 401 for no session and 403 for a token/session it will not
+    // accept; either way the saved token cannot be used any more.
+    if (r.status === 401 || r.status === 403) {
+      if (opts.clear !== false) clearCloudAuth();
+      throw new CloudAuthError(message);
+    }
+    throw new Error(message);
+  }
+  return r;
+}
+
+/** Sign in and keep the token on this device. */
+export async function cloudLogin(email: string, password: string): Promise<CloudUser> {
+  const server = cloudServerUrl();
+  // Anonymous and without the token-clearing behaviour: a wrong password must
+  // leave the sign-in screen as it is, not sign this device out again.
+  const r = await request("/users/login", { method: "POST", body: JSON.stringify({ email: email.trim(), password }) }, { auth: false, clear: false });
+  const body = (await r.json()) as { token?: string; user?: CloudUser };
+  if (!body.token || !body.user) throw new Error("The server answered without a sign-in token.");
+  writeAuth({ token: body.token, user: body.user, server });
+  return body.user;
+}
+
+/** Create an account, then sign it in. The first account on a new server is its administrator. */
+export async function cloudRegister(email: string, password: string, name?: string): Promise<CloudUser> {
+  const clean = email.trim();
+  const r = await request(
+    "/users",
+    {
+      method: "POST",
+      body: JSON.stringify({ email: clean, password, ...(name?.trim() ? { name: name.trim() } : {}) }),
+    },
+    { auth: false, clear: false },
+  );
+  const body = (await r.json().catch(() => null)) as { doc?: { id?: string } } | null;
+  if (!body?.doc?.id) throw new Error("The server did not create the account.");
+  return cloudLogin(clean, password);
+}
+
+export async function cloudMe(): Promise<CloudUser | null> {
+  if (!readAuth()) return null;
+  const r = await request("/users/me");
+  const body = (await r.json()) as { user?: CloudUser | null };
+  if (!body.user) {
+    clearCloudAuth();
+    return null;
+  }
+  writeAuth({ token: readAuth()!.token, user: body.user, server: cloudServerUrl() });
+  return body.user;
+}
+
+export async function cloudLogout(): Promise<void> {
+  try {
+    await request("/users/logout", { method: "POST" });
+  } catch {
+    // the token may already be expired; clearing it is what matters
+  }
+  clearCloudAuth();
+}
+
+/** A page of the signed-in account's saved designs, newest first. */
+export async function cloudProjects(page = 1): Promise<CloudProjectPage> {
+  const r = await request(`/projects?limit=100&page=${page}&sort=-updatedAt&depth=0`);
+  const body = (await r.json()) as { docs?: CloudProject[]; totalDocs?: number };
+  return {
+    docs: Array.isArray(body.docs) ? body.docs : [],
+    totalDocs: typeof body.totalDocs === "number" ? body.totalDocs : 0,
+  };
+}
+
+const fileName = (title: string) => {
+  const base = title
+    .trim()
+    .replace(/[^a-zA-Z0-9 ._-]+/g, "-")
+    .replace(/\s+/g, " ")
+    .slice(0, 80)
+    .trim();
+  return `${base || "design"}.yes`;
+};
+
+/** Upload a project's .yes bytes; the database keeps the title and owner. */
+export async function cloudUpload(title: string, bytes: Uint8Array, designName?: string): Promise<CloudProject> {
+  const form = new FormData();
+  form.append("file", new File([bytes as BlobPart], fileName(title), { type: "application/json" }));
+  form.append("_payload", JSON.stringify({ title: title.trim(), designName }));
+  const r = await request("/projects", { method: "POST", body: form });
+  const body = (await r.json()) as { doc?: CloudProject };
+  if (!body.doc) throw new Error("The server saved nothing.");
+  return body.doc;
+}
+
+/** A saved project's bytes, fetched through Payload's access-checked file route. */
+export async function cloudDownload(project: CloudProject): Promise<Uint8Array> {
+  if (!project.filename) throw new Error("This saved design has no file.");
+  const r = await request(`/projects/file/${encodeURIComponent(project.filename)}`);
+  return new Uint8Array(await r.arrayBuffer());
+}
+
+export async function cloudRemove(id: string): Promise<void> {
+  await request(`/projects/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+export const cloudSize = (b?: number) => (!b ? "" : b >= 1024 * 1024 ? `${(b / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} kB`);

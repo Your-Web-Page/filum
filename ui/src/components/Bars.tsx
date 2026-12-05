@@ -122,7 +122,12 @@ export function TitleBar() {
       </label>
       <div className="spacer" />
       <OptimizeButton />
-      <FluentButton appearance="primary" size="small" onClick={() => setDialog("export")} title="Run pre-flight checks and export stitch files for your embroidery machine">
+      <FluentButton
+        appearance="primary"
+        size="small"
+        onClick={() => setDialog("export")}
+        title="Run pre-flight checks and export stitch files for your embroidery machine"
+      >
         Export
       </FluentButton>
     </div>

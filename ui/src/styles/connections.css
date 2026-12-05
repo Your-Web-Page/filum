@@ -66,7 +66,7 @@
   color: var(--warning-text);
 }
 /* what follows it, as the plan sews it: trimmed, jumped, sewn through, a colour change;
-   faint while Filum decides, full colour when chosen by hand */
+   faint while Yes decides, full colour when chosen by hand */
 .sew-line .link-mark {
   opacity: 0.6;
 }

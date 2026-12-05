@@ -14,7 +14,7 @@ export const LINK_CHOICES: { id: LinkChoice; label: string; hint: string }[] = [
   {
     id: "auto",
     label: "Automatic",
-    hint: "Filum decides — short, hidden gaps are sewn through; longer ones are locked and trimmed (Min. jump sets the limit)",
+    hint: "Yes decides — short, hidden gaps are sewn through; longer ones are locked and trimmed (Min. jump sets the limit)",
   },
   { id: "trim", label: "Trim", hint: "Always lock and cut the thread, however short the gap — no thread is left across the fabric" },
   { id: "jump", label: "Jump", hint: "Lock, then jump to the next object without cutting — snip the thread by hand later, or cover it with a later object" },

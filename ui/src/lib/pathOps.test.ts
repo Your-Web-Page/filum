@@ -2,7 +2,7 @@
 // the curvature tool's smooth points (npm run test:match).
 
 import type { DesignObject, StitchDocument, SubPath, Vec2 } from "../types";
-import { joinObjects, makeCompound, releaseCompound } from "./pathOps";
+import { joinObjects, joinsAtEnds, makeCompound, releaseCompound } from "./pathOps";
 import { averageNodes, bendSegment } from "./nodeOps";
 import { cubicAt, segmentOf } from "./bezier";
 import { autoSmooth } from "../canvas/penTool";
@@ -204,6 +204,41 @@ check(
   twoPts.every((n) => !n.i && !n.o),
   "two smooth points: a straight line, no handles left over",
 );
+
+// Join on closed shapes: no ends, so they meet where they overlap and the
+// shared middle is removed rather than sewn twice
+const boxA = obj("a", [
+  line(
+    [
+      [0, 0],
+      [20, 0],
+      [20, 20],
+      [0, 20],
+    ],
+    true,
+  ),
+]);
+const boxB = obj("b", [
+  line(
+    [
+      [10, 0],
+      [30, 0],
+      [30, 20],
+      [10, 20],
+    ],
+    true,
+  ),
+]);
+const piece = obj("l", [
+  line([
+    [0, 0],
+    [10, 0],
+  ]),
+]);
+check(!joinsAtEnds([boxA, boxB]), "two closed shapes have no ends: they join at their overlap");
+check(!joinsAtEnds([boxA]), "one closed shape has no ends either");
+check(joinsAtEnds([boxA, piece]), "an open path still joins at its ends");
+check(joinsAtEnds([piece]), "one open path joins end to end");
 
 console.log(failed ? `${failed} FAILED` : "all passed");
 if (failed) throw new Error(`${failed} path checks failed`);

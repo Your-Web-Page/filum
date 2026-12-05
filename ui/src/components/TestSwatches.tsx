@@ -184,9 +184,7 @@ export function TestSwatchesDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" disabled={!o || !p} title={makeTitle} onClick={make}>
             Make {cols * rows} swatch{cols * rows === 1 ? "" : "es"}
           </Btn>

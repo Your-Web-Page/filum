@@ -8,7 +8,7 @@ import type { DesignObject } from "../types";
 import { Num, Row, Section, Toggle, Btn } from "./ui";
 import { loadMerged, safeSetItem } from "../lib/storage";
 
-const KEY = "filum.cutwork";
+const KEY = "yes.cutwork";
 
 export function cutworkSettings(): { sectors: CutworkSector[]; sortByNeedle: boolean; keepOriginals: boolean } {
   return loadMerged(KEY, { sectors: CUTWORK_SECTORS, sortByNeedle: true, keepOriginals: false });

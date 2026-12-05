@@ -14,7 +14,7 @@ import { applies, applyPlan, DEFAULT_CONVERT, planConversion, UNDERLAYS, type Co
 import { Dialog, Num, Row, Seg, Slider, Toggle, useDismiss, Btn } from "./ui";
 import { safeSetItem } from "../lib/storage";
 
-const KEY = "filum.convert";
+const KEY = "yes.convert";
 let pending: ConvertId | null = null;
 
 /** Open the Convert dialog on one conversion. */
@@ -310,9 +310,7 @@ export function ConvertDialog({ onClose }: { onClose: () => void }) {
           </label>
           <span className="stat">{busy ? "Working…" : error ? "" : plan?.summary}</span>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn
             variant="primary"
             disabled={!plan || busy}
@@ -593,7 +591,9 @@ export function ConvertMenuButton({ objects }: { objects: DesignObject[] }) {
   return (
     <>
       <Btn
-        variant="subtle" size="small" className="convert-btn"
+        variant="subtle"
+        size="small"
+        className="convert-btn"
         title="Convert the selection — fill ↔ satin, centre lines, editable rails, patterned satins or repair"
         onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();

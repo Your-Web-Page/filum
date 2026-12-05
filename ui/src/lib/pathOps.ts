@@ -19,6 +19,15 @@ function untouchable(objs: DesignObject[]): string | null {
   return null;
 }
 
+/**
+ * Do these objects have an end to join? Open paths do; closed shapes have
+ * none, so they meet where they cross instead and the join removes the
+ * shared middle (a union of what they stitch).
+ */
+export function joinsAtEnds(objs: DesignObject[]): boolean {
+  return objs.some((o) => o.paths.some((sp) => !sp.closed && sp.nodes.length >= 2));
+}
+
 /** The ends of the open paths of an object. */
 function endsOf(o: DesignObject): End[] {
   const out: End[] = [];

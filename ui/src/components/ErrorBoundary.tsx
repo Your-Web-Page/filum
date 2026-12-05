@@ -14,7 +14,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("Filum:", error, info.componentStack);
+    console.error("Yes:", error, info.componentStack);
   }
 
   render() {
@@ -39,14 +39,8 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
           <Btn variant="primary" onClick={undo}>
             Undo and continue
           </Btn>
-          <Btn  onClick={retry}>
-            Try again
-          </Btn>
-          <Btn
-            variant="subtle"
-            onClick={fresh}
-            title="Discards the autosaved copy of this design and reloads with an empty one — unsaved changes are lost"
-          >
+          <Btn onClick={retry}>Try again</Btn>
+          <Btn variant="subtle" onClick={fresh} title="Discards the autosaved copy of this design and reloads with an empty one — unsaved changes are lost">
             Start afresh
           </Btn>
         </div>

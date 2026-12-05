@@ -79,7 +79,7 @@ const BUILTIN: ChartMeta[] = [
 ].map(([id, name, brand]) => ({ id, name, brand, source: "inkstitch" as const, count: 0 }));
 export const DEFAULT_CHART = "Madeira-Rayon";
 
-const CUSTOM_KEY = "filum.customCharts";
+const CUSTOM_KEY = "yes.customCharts";
 interface CustomChart {
   id: string;
   name: string;
@@ -102,7 +102,7 @@ export interface OwnedThread {
   brand: string;
   color: string;
 }
-const MINE_KEY = "filum.myThreads";
+const MINE_KEY = "yes.myThreads";
 export function myThreads(): OwnedThread[] {
   return loadJson(MINE_KEY, []);
 }
@@ -166,7 +166,7 @@ export function addDesignThreadsToMine(): number {
 export async function importMyThreads(): Promise<number> {
   const f = await openFile([{ name: "Thread palette", extensions: ["gpl"] }]);
   if (!f) return 0;
-  // a Filum export names each spool's name, code and brand (the engine reads them back, `brands`)
+  // a Yes export names each spool's name, code and brand (the engine reads them back, `brands`)
   const pal = (await engine.parsePalette(new TextDecoder().decode(f.bytes))) as ParsedPalette;
   return addMyThreads(spoolsOfPalette(pal, f.name));
 }
@@ -326,7 +326,7 @@ export function searchChart(entries: ChartEntry[], q: string): ChartEntry[] {
 // ---------------------------------------------------------------------------
 // Recent colours
 
-const RECENT_KEY = "filum.recentThreads";
+const RECENT_KEY = "yes.recentThreads";
 export type RecentThread = Pick<Thread, "name" | "color" | "brand" | "code">;
 
 export function recentThreads(): RecentThread[] {
@@ -414,7 +414,7 @@ export function removeUnused(): number {
 }
 
 /** Merge threads closer than `threshold` ΔE (keeps the most used of each cluster). */
-const MERGE_KEY = "filum.mergeDeltaE";
+const MERGE_KEY = "yes.mergeDeltaE";
 /** How close two thread colours must be to merge (ΔE), remembered; one value for the menu and Thread colours. */
 export function mergeTolerance(): number {
   const v = Number(localStorage.getItem(MERGE_KEY));
@@ -537,7 +537,7 @@ export interface FitReport {
 
 /** Fit every thread (or `only` these) to the target's nearest spools, from their needs. One undo step. */
 /** Match options in use (remembered). */
-const MATCH_KEY = "filum.match";
+const MATCH_KEY = "yes.match";
 export function loadMatchOptions(): MatchOptions {
   try {
     const o = JSON.parse(localStorage.getItem(MATCH_KEY) ?? "{}");
@@ -757,7 +757,7 @@ export function moveThread(id: string, delta: number) {
 
 export async function exportPalette() {
   const d = store().doc;
-  const lines = ["GIMP Palette", `Name: ${d.name || "Filum design"}`, "Columns: 4", "#"];
+  const lines = ["GIMP Palette", `Name: ${d.name || "Yes design"}`, "Columns: 4", "#"];
   for (const t of d.threads) {
     const [r, g, b] = hexToRgb(t.color);
     lines.push(`${String(r).padStart(3)} ${String(g).padStart(3)} ${String(b).padStart(3)}\t${t.name}\t${t.code}`);

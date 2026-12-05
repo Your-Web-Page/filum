@@ -428,10 +428,10 @@ export function Canvas() {
       }
       draw();
     });
-    window.addEventListener("filum:fit", fitHandler);
+    window.addEventListener("yes:fit", fitHandler);
     return () => {
       unsub();
-      window.removeEventListener("filum:fit", fitHandler);
+      window.removeEventListener("yes:fit", fitHandler);
     };
     function fitHandler(e: Event) {
       const s = useStore.getState();
@@ -1402,7 +1402,7 @@ export function Canvas() {
     window.addEventListener("dragend", end);
     window.addEventListener("drop", end);
     const inField = (e: Event) => !!(e.target as HTMLElement)?.closest?.("input,textarea,select,[contenteditable]");
-    // Ctrl+V: objects copied in Filum (this or another window), else a picture as a reference
+    // Ctrl+V: objects copied in Yes (this or another window), else a picture as a reference
     const paste = (e: ClipboardEvent) => {
       const s = useStore.getState();
       if (s.dialog || inField(e)) return;

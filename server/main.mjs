@@ -1,16 +1,18 @@
-// Filum's web server: the built editor, and one folder that keeps your designs
-// and settings when the image is updated or rebuilt. No dependencies and no
-// database — the files in DATA_DIR are the storage.
+// Yes's web server: the built editor, the folder that keeps your designs and
+// settings, and the front door for Payload CMS (accounts and saved designs).
+// Durable data lives in DATA_DIR (designs, settings, media, SQLite), or in
+// Postgres when that is configured.
 //
 //   PORT      the port it listens on (80 in the image)
 //   HOST      the address it listens on (all of them in the image)
-//   DATA_DIR  designs/ and settings.json (see docker-compose.yml; /data in the image)
+//   DATA_DIR  designs/<account>/ and settings/<account>.json (see docker-compose.yml; /data in the image)
 //
 // The editor saves through it when the page is served by it (ui/src/lib/platform),
-// and keeps its settings there too (ui/src/lib/serverSettings). It asks for no
-// name or password itself: a proxy in front of it is where one belongs, and the
-// desktop app runs it as it is.
-import { createServer } from "node:http";
+// and keeps its settings there too (ui/src/lib/serverSettings). Those routes and
+// the optional AI use the same Yes Cloud sign-in as /payload: a public server
+// must not let a stranger read or overwrite the designs in its data folder.
+import { createServer, request as httpRequest } from "node:http";
+import { request as httpsRequest } from "node:https";
 import { createReadStream } from "node:fs";
 import { mkdir, readdir, readFile, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { randomBytes } from "node:crypto";
@@ -23,11 +25,18 @@ const DESIGNS = join(DATA, "designs");
 const SETTINGS = join(DATA, "settings.json");
 const PORT = Number(process.env.PORT || 80);
 const HOST = process.env.HOST || "0.0.0.0";
+// Payload CMS (cms/) runs beside this server. The editor keeps /api; the CMS
+// gets /admin (its control panel), /payload (its REST API) and /_next (its
+// assets), so both are on one origin and the browser has no CORS hop.
+const CMS = (process.env.CMS_URL || "http://127.0.0.1:3001").replace(/\/+$/, "");
+const CMS_OFF = process.env.CMS_DISABLE === "true";
+const isCmsPath = (p) =>
+  p === "/admin" || p.startsWith("/admin/") || p === "/payload" || p.startsWith("/payload/") || p === "/_next" || p.startsWith("/_next/");
 
 // What the editor opens and saves: designs, machine files, pictures to
 // digitize, fonts and thread lists, and the files it exports.
 const EXT = new Set([
-  "filum",
+  "yes",
   "svg",
   "json",
   "dst",
@@ -122,6 +131,17 @@ const MIME = {
 // a design with reference pictures can be large; the settings are small
 const FILE_LIMIT = 256 * 1024 * 1024;
 const SETTINGS_LIMIT = 16 * 1024 * 1024;
+// These are per-device values (above all the Yes Cloud token). Never put
+// them in the shared settings file; older versions may have, so drop them on
+// read as well.
+const PRIVATE_SETTINGS = new Set(["yes.cloud.auth", "yes.cloud.server"]);
+
+function sharedSettings(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const out = {};
+  for (const [key, item] of Object.entries(value)) if (!PRIVATE_SETTINGS.has(key)) out[key] = item;
+  return out;
+}
 
 /** A name the folder accepts: no path in it, no dot at the front, a known extension. */
 function nameOk(name) {
@@ -176,37 +196,47 @@ async function writeAtomic(file, bytes) {
   await rename(temp, file);
 }
 
-/** The files in the folder, newest first. */
-async function listDesigns() {
+/** The files in one account's folder, newest first. */
+async function listDesigns(dir = DESIGNS) {
   const out = [];
-  for (const e of await readdir(DESIGNS, { withFileTypes: true }).catch(() => [])) {
+  await mkdir(dir, { recursive: true }).catch(() => {});
+  for (const e of await readdir(dir, { withFileTypes: true }).catch(() => [])) {
     if (!e.isFile() || !nameOk(e.name)) continue;
-    const s = await stat(join(DESIGNS, e.name)).catch(() => null);
+    const s = await stat(join(dir, e.name)).catch(() => null);
     if (s) out.push({ name: e.name, size: s.size, modified: s.mtimeMs });
   }
   return out.sort((a, b) => b.modified - a.modified);
 }
 
-async function readSettings() {
+async function readSettings(file = SETTINGS) {
   try {
-    const s = JSON.parse(await readFile(SETTINGS, "utf8"));
-    return s && typeof s === "object" && !Array.isArray(s) ? s : null;
+    const raw = JSON.parse(await readFile(file, "utf8"));
+    const s = sharedSettings(raw);
+    // Scrub a token written by an older editor from the file while we are here.
+    if (s && Object.keys(s).length !== Object.keys(raw).length) await writeAtomic(file, Buffer.from(JSON.stringify(s))).catch(() => {});
+    return s;
   } catch {
     return null;
   }
 }
 
 // The AI optimise option (ui/src/lib/ai.ts): a language model that suggests
-// stitch settings for a design. Any OpenAI-compatible endpoint answers, and
-// Gemini does too. The key stays here — the page asks /api/ai and never sees it.
+// stitch settings for a design. Any OpenAI-compatible endpoint answers (OpenAI,
+// a local server, or NVIDIA's Nemotron endpoints), and Gemini does too. The key
+// stays here — the page asks /api/ai and never sees it.
 //
 //   AI_API_KEY      the key (OPENAI_API_KEY is read as well)
 //   AI_BASE_URL     the endpoint: https://api.openai.com/v1, or a local server's
 //                   http://127.0.0.1:11434/v1 (default: OpenAI's)
 //   AI_MODEL        the model's name (default: gpt-4o-mini)
 //   GEMINI_API_KEY  Gemini instead, with GEMINI_MODEL (default: gemini-2.0-flash)
-//   AI_PROVIDER     which one when both are set: openai | gemini
+//   NVIDIA_API_KEY  NVIDIA Nemotron instead, with NVIDIA_MODEL (default: the free
+//                   nvidia/nemotron-3.5-lightning-30b-a3b endpoint)
+//   AI_PROVIDER     which one when more than one is set:
+//                   openai | gemini | nvidia
 const AI_LIMIT = 200 * 1024;
+const NVIDIA_BASE = "https://integrate.api.nvidia.com/v1";
+const NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
 
 /** The provider to ask, or null when no key is set: which, its key, endpoint and model. */
 function aiSetup() {
@@ -218,8 +248,17 @@ function aiSetup() {
     model: env.AI_MODEL || env.OPENAI_MODEL || "gpt-4o-mini",
   };
   const gemini = { provider: "gemini", key: env.GEMINI_API_KEY || "", model: env.GEMINI_MODEL || "gemini-2.0-flash" };
+  // NVIDIA answers the same OpenAI chat-completions request as OpenAI does; it
+  // only has its own address, key and model name.
+  const nvidia = {
+    provider: "nvidia",
+    key: env.NVIDIA_API_KEY || "",
+    base: env.NVIDIA_BASE_URL || NVIDIA_BASE,
+    model: env.NVIDIA_MODEL || NVIDIA_MODEL,
+  };
+  const all = [openai, gemini, nvidia];
   const want = String(env.AI_PROVIDER || "").toLowerCase();
-  return (want === "gemini" ? [gemini, openai] : [openai, gemini]).find((p) => p.key) || null;
+  return all.find((p) => p.provider === want && p.key) || all.find((p) => p.key) || null;
 }
 
 /** The provider's own error, word for word when it gives one. */
@@ -267,6 +306,45 @@ async function askAi(setup, system, user) {
   return typeof content === "string" ? content : Array.isArray(content) ? content.map((p) => p?.text ?? "").join("") : "";
 }
 
+/** Whether the CMS answers right now; a 5xx means it is not ready. */
+async function cmsReady() {
+  if (CMS_OFF) return false;
+  try {
+    const r = await fetch(`${CMS}/payload`, { redirect: "manual", signal: AbortSignal.timeout(2000) });
+    return r.status < 500;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The `/api` folder and AI are for the signed-in account, checked by Payload's
+ * own session endpoint. With no CMS (`CMS_DISABLE=true`) this is a local-only
+ * server, and the folder stays available as it always was.
+ */
+async function requireSignIn(req, res) {
+  if (CMS_OFF) return { id: "local" };
+  const auth = req.headers.authorization;
+  if (!auth) {
+    json(res, 401, { error: "Sign in to Yes Cloud to use the server folder." });
+    return null;
+  }
+  try {
+    const r = await fetch(`${CMS}/payload/users/me`, {
+      headers: { Authorization: auth, Accept: "application/json" },
+      signal: AbortSignal.timeout(5000),
+    });
+    const body = await r.json().catch(() => null);
+    // Payload answers 200 with `user: null` for a missing or invalid token;
+    // status alone is not proof of a session.
+    if (r.ok && body?.user?.id) return body.user;
+  } catch {
+    // the CMS is down: do not fall back to the old unauthenticated folder
+  }
+  json(res, 401, { error: "Your Yes Cloud session has ended. Sign in again." });
+  return null;
+}
+
 async function api(req, res, url) {
   let parts;
   try {
@@ -276,13 +354,29 @@ async function api(req, res, url) {
   }
   const [head, ...rest] = parts;
 
-  if (head === "health" && req.method === "GET") return json(res, 200, { filum: true });
+  if (head === "health" && req.method === "GET") {
+    const cloud = await cmsReady();
+    // A public server without its CMS cannot sign anyone in: say so, so a host
+    // that only looks at the status code does not send people to a broken page.
+    return json(res, CMS_OFF || cloud ? 200 : 503, { yes: true, cloud });
+  }
+
+  let account = null;
+  if (head === "files" || head === "settings" || head === "ai") {
+    account = await requireSignIn(req, res);
+    if (!account) return;
+  }
+  // Each signed-in account gets its own server folder and settings file. The
+  // CMS is the identity provider; `local` is the no-CMS mode.
+  const accountKey = account?.id === "local" ? null : String(account?.id ?? "").replace(/[^a-zA-Z0-9_-]/g, "");
+  const designsDir = accountKey ? join(DESIGNS, accountKey) : DESIGNS;
+  const settingsPath = accountKey ? join(DATA, "settings", `${accountKey}.json`) : SETTINGS;
 
   if (head === "files") {
-    if (!rest.length && req.method === "GET") return json(res, 200, { files: await listDesigns() });
+    if (!rest.length && req.method === "GET") return json(res, 200, { files: await listDesigns(designsDir) });
     const name = rest.join("/");
     if (rest.length !== 1 || !nameOk(name)) return json(res, 400, { error: "the folder does not take that name" });
-    const file = join(DESIGNS, name);
+    const file = join(designsDir, name);
     if (req.method === "GET") {
       const bytes = await readFile(file).catch(() => null);
       if (!bytes) return json(res, 404, { error: "there is no such file in the folder" });
@@ -297,6 +391,7 @@ async function api(req, res, url) {
       return res.end(bytes);
     }
     if (req.method === "PUT") {
+      await mkdir(designsDir, { recursive: true });
       await writeAtomic(file, await body(req, FILE_LIMIT));
       return json(res, 200, { name });
     }
@@ -308,7 +403,7 @@ async function api(req, res, url) {
   }
 
   if (head === "settings") {
-    if (req.method === "GET") return json(res, 200, { settings: await readSettings() });
+    if (req.method === "GET") return json(res, 200, { settings: await readSettings(settingsPath) });
     if (req.method === "PUT") {
       let settings;
       try {
@@ -317,10 +412,12 @@ async function api(req, res, url) {
         return json(res, 400, { error: "the settings have to be JSON" });
       }
       if (!settings || typeof settings !== "object" || Array.isArray(settings)) return json(res, 400, { error: "the settings have to be an object" });
-      // the editor's localStorage: a name and what it holds
+      // the editor's localStorage: a name and what it holds (never a token)
       const out = {};
-      for (const [k, v] of Object.entries(settings)) if (typeof v === "string" && k.length <= 200 && v.length <= 4 * 1024 * 1024) out[k] = v;
-      await writeAtomic(SETTINGS, Buffer.from(JSON.stringify(out)));
+      for (const [k, v] of Object.entries(settings))
+        if (!PRIVATE_SETTINGS.has(k) && typeof v === "string" && k.length <= 200 && v.length <= 4 * 1024 * 1024) out[k] = v;
+      await mkdir(dirname(settingsPath), { recursive: true });
+      await writeAtomic(settingsPath, Buffer.from(JSON.stringify(out)));
       return json(res, 200, { ok: true, keys: Object.keys(out).length });
     }
     return json(res, 405, { error: "that is not something I can do with the settings" });
@@ -330,8 +427,13 @@ async function api(req, res, url) {
     const setup = aiSetup();
     if (req.method === "GET") return json(res, 200, setup ? { provider: setup.provider, model: setup.model } : { provider: null });
     if (req.method !== "POST") return json(res, 405, { error: "that is not something to ask the AI" });
-    if (!setup) return json(res, 503, { error: "no AI is set up: give this server AI_API_KEY (any OpenAI-compatible endpoint) or GEMINI_API_KEY" });
-    // the page's own origin only: a key on this machine is not for other sites to spend
+    if (!setup)
+      return json(res, 503, {
+        error: "no AI is set up: give this server AI_API_KEY (any OpenAI-compatible endpoint), GEMINI_API_KEY or NVIDIA_API_KEY",
+      });
+    // the page's own origin only: a key on this machine is not for other sites to spend.
+    // A proxy in front may rewrite Host (Dokploy, a tunnel), so the address in
+    // SERVER_URL — the origin people actually visit — counts as this page too.
     const origin = req.headers.origin;
     if (origin) {
       let from = "?";
@@ -340,7 +442,13 @@ async function api(req, res, url) {
       } catch {
         from = "?";
       }
-      if (from !== req.headers.host) return json(res, 403, { error: "that page may not use the AI" });
+      let publicHost = "";
+      try {
+        publicHost = new URL(process.env.SERVER_URL || "").host;
+      } catch {
+        publicHost = "";
+      }
+      if (from !== req.headers.host && from !== publicHost) return json(res, 403, { error: "that page may not use the AI" });
     }
     let ask;
     try {
@@ -388,10 +496,74 @@ async function files(res, pathname) {
   return json(res, 404, { error: "there is no such file" });
 }
 
+/**
+ * Pass a CMS request (admin panel, its REST API, its build assets) to Payload.
+ * The request and response are streamed, so a large saved design is never held
+ * in this process; the original Host and protocol travel as forwarded headers
+ * so Payload's cookies and absolute URLs point at the public address.
+ */
+function proxyCms(req, res, url) {
+  if (CMS_OFF) return json(res, 404, { error: "Yes Cloud is switched off on this server" });
+  let target;
+  try {
+    target = new URL(CMS);
+  } catch {
+    return json(res, 500, { error: "CMS_URL is not a valid address" });
+  }
+  // The address people visited: a proxy that rewrites Host usually keeps the
+  // original in X-Forwarded-Host. Trust it only when it is the configured
+  // public address — a direct client can send that header too. Next's
+  // server-action checks compare Host with the Origin, and Payload builds
+  // redirects from serverURL either way.
+  let configuredHost = "";
+  try {
+    configuredHost = new URL(process.env.SERVER_URL || "").host;
+  } catch {
+    configuredHost = "";
+  }
+  const forwardedHost = String(req.headers["x-forwarded-host"] || "")
+    .split(",")[0]
+    .trim();
+  const publicHost = (forwardedHost && forwardedHost === configuredHost ? forwardedHost : "") || req.headers.host || "";
+  const headers = {
+    ...req.headers,
+    host: publicHost || target.host,
+    "x-forwarded-host": publicHost,
+    "x-forwarded-proto": req.headers["x-forwarded-proto"] || (req.socket.encrypted ? "https" : "http"),
+    "x-forwarded-for": [req.headers["x-forwarded-for"], req.socket.remoteAddress].filter(Boolean).join(", "),
+  };
+  // hop-by-hop headers belong to this connection, not the next one
+  for (const h of ["connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"]) delete headers[h];
+  const send = target.protocol === "https:" ? httpsRequest : httpRequest;
+  const upstream = send(
+    {
+      protocol: target.protocol,
+      hostname: target.hostname,
+      port: target.port || (target.protocol === "https:" ? 443 : 80),
+      method: req.method,
+      path: `${url.pathname}${url.search}`,
+      headers,
+    },
+    (up) => {
+      res.writeHead(up.statusCode || 502, up.headers);
+      up.pipe(res);
+    },
+  );
+  upstream.on("error", () => {
+    if (!res.headersSent) json(res, 502, { error: "Yes Cloud is starting or unavailable. Try again in a moment." });
+    else res.destroy();
+  });
+  // a browser that gives up mid-upload should not leave the CMS response open
+  req.on("aborted", () => upstream.destroy());
+  res.on("close", () => upstream.destroy());
+  req.pipe(upstream);
+}
+
 const server = createServer(async (req, res) => {
   try {
     const url = new URL(req.url || "/", "http://localhost");
     if (url.pathname.startsWith("/api/")) await api(req, res, url);
+    else if (isCmsPath(url.pathname)) proxyCms(req, res, url);
     else if (req.method === "GET" || req.method === "HEAD") await files(res, url.pathname);
     else json(res, 405, { error: "that is not something I can do here" });
   } catch (e) {
@@ -402,12 +574,18 @@ const server = createServer(async (req, res) => {
 
 await mkdir(DESIGNS, { recursive: true });
 server.listen(PORT, HOST, () => {
-  console.log(`Filum is on http://${HOST}:${PORT} — your designs and settings are in ${DATA}`);
+  console.log(`Yes is on http://${HOST}:${PORT} — your designs and settings are in ${DATA}`);
 });
 
-// the platform's stop: finish what is being written, then go
+// the platform's stop: finish what is being written, then go. Idle keep-alive
+// connections must not hold the container open for the full stop timeout.
+let stopping = false;
 for (const signal of ["SIGINT", "SIGTERM"])
   process.on(signal, () => {
+    if (stopping) return;
+    stopping = true;
     console.log(`${signal}: stopping`);
     server.close(() => process.exit(0));
+    server.closeIdleConnections?.();
+    setTimeout(() => process.exit(0), 5000).unref();
   });

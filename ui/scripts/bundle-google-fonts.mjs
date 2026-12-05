@@ -23,7 +23,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const out = path.resolve(here, "../public/google-fonts");
 
 async function getJson(url, headers = {}) {
-  const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "filum-font-bundler", ...headers } });
+  const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "yes-font-bundler", ...headers } });
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return r.json();
 }

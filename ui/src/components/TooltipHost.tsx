@@ -185,7 +185,7 @@ export function TooltipHost() {
 
   if (!tip) return null;
   return (
-    <div ref={boxRef} role="tooltip" className={`filum-tip${pos.ready ? " ready" : ""}`} style={{ left: pos.left, top: pos.top }}>
+    <div ref={boxRef} role="tooltip" className={`yes-tip${pos.ready ? " ready" : ""}`} style={{ left: pos.left, top: pos.top }}>
       {tip.text}
     </div>
   );

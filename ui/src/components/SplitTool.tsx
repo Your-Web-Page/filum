@@ -120,7 +120,8 @@ export function SplitToolBar() {
         <X size={15} />
       </button>
       <Btn
-        variant="primary" size="small"
+        variant="primary"
+        size="small"
         disabled={!plan}
         onClick={applySplitDraft}
         title={plan ? "Replace the shape with the satins (Enter)" : "Click a fill shape to split first"}

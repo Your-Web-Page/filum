@@ -457,7 +457,8 @@ function Gradient2DEditor({ group }: { group: string }) {
             </label>
           )}
           <Btn
-            variant="subtle" size="small"
+            variant="subtle"
+            size="small"
             disabled={!valid.length}
             title={
               !valid.length
@@ -542,7 +543,8 @@ export function GradientSection({ group }: { group: string }) {
                 />
               </label>
               <Btn
-                variant="subtle" size="small"
+                variant="subtle"
+                size="small"
                 title="Reverse the order of the gradient colours"
                 aria-label="Reverse colours"
                 onClick={() => setStops(group, reverseStops(stops))}
@@ -550,7 +552,8 @@ export function GradientSection({ group }: { group: string }) {
                 <ArrowLeftRight size={12} />
               </Btn>
               <Btn
-                variant="subtle" size="small"
+                variant="subtle"
+                size="small"
                 disabled={stops.length <= 2}
                 title={stops.length <= 2 ? "A gradient needs at least two colour stops" : "Delete this colour stop"}
                 aria-label="Delete stop"
@@ -689,7 +692,6 @@ export function GradientBarCompact({ group }: { group: string }) {
       )}
       <KindPicker value={g.kind} compact onChange={(k) => setGradientKind(group, k)} />
       <SelectBox
-       
         style={{ width: 96 }}
         title="Transition curve — how quickly or smoothly colours fade between stops"
         value={g.curve}
@@ -703,7 +705,6 @@ export function GradientBarCompact({ group }: { group: string }) {
       </SelectBox>
       {!blended && (
         <SelectBox
-         
           style={{ width: 104 }}
           title="Dither pattern — how stitch cells mix colours across the transition"
           value={g.dither}

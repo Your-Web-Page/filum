@@ -77,7 +77,7 @@ export const ACCENTS: { color: string; label: string }[] = [
   { color: "#495057", label: "Graphite" },
 ];
 
-const KEY = "filum.prefs";
+const KEY = "yes.prefs";
 
 export function loadPrefs(): Prefs {
   return loadMerged(KEY, DEFAULT_PREFS);

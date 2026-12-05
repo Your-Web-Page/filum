@@ -70,7 +70,7 @@ window.addEventListener("drop", (e) => {
   if (!document.querySelector(".backdrop")) void openDroppedFile(f);
 });
 
-// Desktop: a file Filum was opened with replaces the restored design.
+// Desktop: a file Your Embroidery Software was opened with replaces the restored design.
 void openLaunchFiles();
 
 // dev builds, and production builds made with VITE_PERF=1 for profiling

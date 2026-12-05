@@ -80,7 +80,7 @@ mod tests {
     use super::*;
 
     fn folder(name: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("filum-safe-write-{name}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("yes-safe-write-{name}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&d);
         fs::create_dir_all(&d).unwrap();
         d
@@ -89,7 +89,7 @@ mod tests {
     #[test]
     fn a_save_replaces_the_file_and_leaves_nothing_behind() {
         let d = folder("replace");
-        let f = d.join("Mountain badge.filum");
+        let f = d.join("Mountain badge.yes");
         fs::write(&f, b"old").unwrap();
         write_replacing(&f, b"new design").unwrap();
         assert_eq!(fs::read(&f).unwrap(), b"new design");
@@ -140,7 +140,7 @@ mod tests {
 
     #[test]
     fn names_are_decoded() {
-        assert_eq!(decode_path("C%3A%5CUsers%5Cb%C3%BCro%5Ca%20b.filum").as_deref(), Some("C:\\Users\\büro\\a b.filum"));
+        assert_eq!(decode_path("C%3A%5CUsers%5Cb%C3%BCro%5Ca%20b.yes").as_deref(), Some("C:\\Users\\büro\\a b.yes"));
         assert_eq!(decode_path("/home/x.dst").as_deref(), Some("/home/x.dst"));
         assert_eq!(decode_path("bad%2"), None);
         assert_eq!(decode_path("bad%zz"), None);

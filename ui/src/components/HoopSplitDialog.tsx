@@ -9,7 +9,7 @@ import { loadMerged, safeSetItem } from "../lib/storage";
 import { useStore } from "../store";
 import { Dialog, Num, Row, Toggle, Btn } from "./ui";
 
-const KEY = "filum.hoopSplit";
+const KEY = "yes.hoopSplit";
 
 export function openHoopSplit() {
   useStore.getState().setDialog("hoopsplit");
@@ -58,9 +58,7 @@ export function HoopSplitDialog({ onClose }: { onClose: () => void }) {
       footer={
         <>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn
             variant="primary"
             disabled={!hasDesign}

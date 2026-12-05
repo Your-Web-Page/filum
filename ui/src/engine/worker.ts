@@ -16,7 +16,7 @@ import init, {
   meanderTiles,
   convertShapes,
   readThreadList,
-} from "../wasm/pkg/filum_wasm.js";
+} from "../wasm/pkg/yes_wasm.js";
 
 type Req = { id: number; op: EngineOp; args: unknown[] };
 
@@ -35,7 +35,7 @@ const json =
   (f: (e: StitchEngine, a: unknown[]) => string) =>
   (e: StitchEngine, a: unknown[]): Out => ({ result: JSON.parse(f(e, a)) });
 
-/** A stitch plan: the records as typed arrays, the rest from the JSON meta (crates/wasm/src/lib.rs plan_js). */
+/** A stitch plan: the records as typed arrays, the rest from the JSON meta (crates/yes/src/lib.rs plan_js). */
 function planOut(r: { coords: Float32Array; flags: Uint8Array; objects: Uint32Array; meta: string }): Out {
   const meta = JSON.parse(r.meta);
   return {

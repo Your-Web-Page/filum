@@ -273,7 +273,7 @@ export function Row({ label, children, title, mark }: { label: string; children:
 export const SectionScope = createContext<{ scope: string; query: string } | null>(null);
 const SectionDepth = createContext(0);
 
-const OPEN_KEY = "filum.sections";
+const OPEN_KEY = "yes.sections";
 const openMemory: Record<string, boolean> = loadJson(OPEN_KEY, {});
 type SectionCmd = { scope: string; depth: number; title: string; kind: "open" | "solo" };
 const sectionListeners = new Set<(c: SectionCmd) => void>();
@@ -394,7 +394,15 @@ export function Dialog({
       >
         <div className="dialog-head" {...mv.grip} title="Drag to move · double-click to return to the centre">
           <h2>{title}</h2>
-          <FluentButton appearance="subtle" size="small" className="dialog-close" onClick={onClose} title="Close (Esc)" aria-label="Close" icon={<X size={16} />} />
+          <FluentButton
+            appearance="subtle"
+            size="small"
+            className="dialog-close"
+            onClick={onClose}
+            title="Close (Esc)"
+            aria-label="Close"
+            icon={<X size={16} />}
+          />
         </div>
         <div className="dialog-body">{children}</div>
         {footer && <div className="dialog-foot">{footer}</div>}
@@ -506,7 +514,7 @@ export const fmtTime = (s: number) => {
 // ---------------------------------------------------------------------------
 // Movable popovers
 
-const MOVED_KEY = "filum.popovers";
+const MOVED_KEY = "yes.popovers";
 const moved: Record<string, [number, number]> = loadJson(MOVED_KEY, {});
 
 /**

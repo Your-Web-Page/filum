@@ -120,13 +120,11 @@ export function ThreadListDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <Btn  title="Open a TXT, COL, EDR or INF thread list file" onClick={pick}>
+          <Btn title="Open a TXT, COL, EDR or INF thread list file" onClick={pick}>
             <FileText size={14} /> {file.bytes.length ? "Other file…" : "Choose file…"}
           </Btn>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Cancel
-          </Btn>
+          <Btn onClick={onClose}>Cancel</Btn>
           <Btn variant="primary" disabled={!applied || !blocks.length} title={applyTitle} onClick={apply}>
             Apply {applied ? `${applied} colour${applied === 1 ? "" : "s"}` : ""}
           </Btn>

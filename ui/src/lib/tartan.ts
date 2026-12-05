@@ -1,7 +1,7 @@
 // Tartan fills (Ink/Stitch tartan fill and its palette code): the stripes
 // of a sett, its colours, and the layer objects that sew them — one object
 // per colour, kept in step like the layers of a gradient. The engine sews
-// each layer (crates/core/src/stitches/tartan.rs).
+// each layer (crates/yes/src/stitches/tartan.rs).
 
 import type { DesignObject, StitchDocument, TartanParams } from "../types";
 import { defaultFill, uid } from "./geometry";
@@ -58,7 +58,7 @@ const NAMED: Record<string, string> = Object.fromEntries(
 
 /**
  * `#rrggbb` of a palette colour, or null when the engine can't read it
- * (crates/core/src/stitches/tartan.rs `parse_color`: svgtypes — #rgb,
+ * (crates/yes/src/stitches/tartan.rs `parse_color`: svgtypes — #rgb,
  * #rgba, #rrggbb, #rrggbbaa or a CSS colour name; rgb() / hsl() can't be
  * written in a palette, whose colours end at the first ")").
  */

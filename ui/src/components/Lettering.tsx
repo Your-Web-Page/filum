@@ -340,7 +340,8 @@ export function TextProperties({ group }: { group: string }) {
             />
           </Row>
           <Btn
-            variant="subtle" size="small"
+            variant="subtle"
+            size="small"
             onClick={() => updateText(group, { path: undefined })}
             title="Detach text from the path and return to a straight line"
           >
@@ -360,12 +361,7 @@ export function TextProperties({ group }: { group: string }) {
         {outline ? (
           <>
             <Row label="Style" title="How outline font letters are stitched — tatami fill, satin edge, both, or running-stitch outline">
-              <SelectBox
-               
-                style={{ width: "100%" }}
-                value={spec.style}
-                onChange={(e) => updateText(group, { style: e.target.value as TextStyle })}
-              >
+              <SelectBox style={{ width: "100%" }} value={spec.style} onChange={(e) => updateText(group, { style: e.target.value as TextStyle })}>
                 {STYLES.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.label}
@@ -491,7 +487,8 @@ export function TextProperties({ group }: { group: string }) {
           Edit on canvas
         </Btn>
         <Btn
-          variant="subtle" size="small"
+          variant="subtle"
+          size="small"
           title="Turn letters into ordinary stitch objects — no longer editable as text (Undo restores it)"
           onClick={() =>
             useStore.getState().commit((d) => ({ ...d, objects: d.objects.map((o) => (o.text?.group === group ? { ...o, text: undefined } : o)) }))
@@ -661,7 +658,7 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
   const group = selectedTextGroup();
   const spec = useTextSpec(group);
   const current = spec?.font;
-  const sample = (spec?.content.split("\n")[0] || "Filum").slice(0, 16);
+  const sample = (spec?.content.split("\n")[0] || "Yes").slice(0, 16);
   const [tab, setTab] = useState<Tab>(current && fontKind(current) === "embroidery" ? "embroidery" : "outline");
   const [query, setQuery] = useState("");
   const [library, setLibrary] = useState<FontEntry[]>([]);
@@ -752,12 +749,12 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       // new text starts at the font's own size
       let d: Record<string, unknown> = {};
       try {
-        d = JSON.parse(localStorage.getItem("filum.textDefaults") ?? "{}");
+        d = JSON.parse(localStorage.getItem("yes.textDefaults") ?? "{}");
       } catch {
         /* unreadable: start afresh */
       }
       const to = await loadFont(key).catch(() => null);
-      safeSetItem("filum.textDefaults", JSON.stringify({ ...d, font: key, ...(to?.kind === "embroidery" ? { size: startSize(to) } : {}) }));
+      safeSetItem("yes.textDefaults", JSON.stringify({ ...d, font: key, ...(to?.kind === "embroidery" ? { size: startSize(to) } : {}) }));
       useStore.getState().toast(`${fontLabel(key)} will be used for new text`);
     }
     onClose();
@@ -810,23 +807,20 @@ export function FontPickerDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       footer={
         <>
-          <Btn  onClick={importFont} title="Import a TrueType (.ttf) or OpenType (.otf) font file to stitch as an outline font">
+          <Btn onClick={importFont} title="Import a TrueType (.ttf) or OpenType (.otf) font file to stitch as an outline font">
             Import TTF / OTF…
           </Btn>
-          <Btn  onClick={importInk} title="Import an Ink/Stitch embroidery font folder containing its font metadata and letter stitch files">
+          <Btn onClick={importInk} title="Import an Ink/Stitch embroidery font folder containing its font metadata and letter stitch files">
             Import Ink/Stitch font…
           </Btn>
           <Btn
-            
             onClick={fromLetters}
             title="Build an embroidery font from a folder of single-letter stitch files (PES, DST, JEF… or SVG) named with the letter at the end, such as Font_A.pes, Font_B.pes"
           >
             Letters to font…
           </Btn>
           <div className="spacer" />
-          <Btn  onClick={onClose}>
-            Close
-          </Btn>
+          <Btn onClick={onClose}>Close</Btn>
         </>
       }
     >

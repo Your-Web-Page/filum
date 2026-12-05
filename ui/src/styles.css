@@ -16,6 +16,7 @@
 @import "./styles/side-panels.css";
 @import "./styles/ai-chat.css";
 @import "./styles/dialogs.css";
+@import "./styles/auth.css";
 @import "./styles/docs.css";
 @import "./styles/dialog-lists.css";
 @import "./styles/toasts.css";
@@ -44,7 +45,7 @@
 @import "./styles/utilities.css";
 
 /* ---------------- global tooltips (components/TooltipHost.tsx) ---------------- */
-.filum-tip {
+.yes-tip {
   position: fixed;
   z-index: calc(var(--z-toast) + 1);
   max-width: 310px;
@@ -65,12 +66,12 @@
     opacity var(--dur-fast) var(--ease),
     transform var(--dur-fast) var(--ease);
 }
-.filum-tip.ready {
+.yes-tip.ready {
   opacity: 1;
   transform: translateY(0);
 }
 @media (prefers-reduced-motion: reduce) {
-  .filum-tip {
+  .yes-tip {
     transition: none;
     transform: none;
   }

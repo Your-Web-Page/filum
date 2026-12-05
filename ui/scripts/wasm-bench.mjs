@@ -1,15 +1,15 @@
 // Time the wasm engine directly in Node (the same V8 as the browser, no worker
 // or messaging): cold plan (a new engine), warm plan, and the JSON parse alone.
-//   node scripts/wasm-bench.mjs <dir with .filum designs>
-// Compare with the native numbers of `cargo run --release -p filum-core --example plan_bench`.
+//   node scripts/wasm-bench.mjs <dir with .yes designs>
+// Compare with the native numbers of `cargo run --release -p yes-core --example plan_bench`.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.resolve(here, "../src/wasm/pkg");
-const mod = await import(new URL(`file:///${path.join(pkg, "filum_wasm.js").replace(/\\/g, "/")}`).href);
-mod.initSync({ module: fs.readFileSync(path.join(pkg, "filum_wasm_bg.wasm")) });
+const mod = await import(new URL(`file:///${path.join(pkg, "yes.js").replace(/\\/g, "/")}`).href);
+mod.initSync({ module: fs.readFileSync(path.join(pkg, "yes_bg.wasm")) });
 
 const dir = process.argv[2] ?? ".";
 const ms = (f) => {
@@ -20,7 +20,7 @@ const ms = (f) => {
 console.log("design                 cold ms  warm ms  stitches");
 for (const f of fs
   .readdirSync(dir)
-  .filter((x) => x.endsWith(".filum"))
+  .filter((x) => x.endsWith(".yes"))
   .sort()) {
   const json = fs.readFileSync(path.join(dir, f), "utf8");
   const cold = [];
@@ -35,7 +35,7 @@ for (const f of fs
   const warm = ms(() => e.plan(json));
   e.free();
   console.log(
-    `${f.replace(".filum", "").padEnd(22)} ${Math.min(...cold)
+    `${f.replace(".yes", "").padEnd(22)} ${Math.min(...cold)
       .toFixed(0)
       .padStart(7)}  ${warm.toFixed(1).padStart(7)}  ${String(stitches).padStart(8)}`,
   );

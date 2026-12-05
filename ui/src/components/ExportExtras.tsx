@@ -237,7 +237,7 @@ export function ZipFileList({ targets, name, onRemove }: { targets: string[]; na
           <div key={t} className="xp-zip-file">
             <span>{targetFileName(t, name, true)}</span>
             <span className="stat">
-              {isPicture(t) ? "picture" : t === "threadlist" ? "thread list" : t === "svg" ? "Ink/Stitch SVG" : t === "filum" ? "project" : "stitch file"}
+              {isPicture(t) ? "picture" : t === "threadlist" ? "thread list" : t === "svg" ? "Ink/Stitch SVG" : t === "yes" ? "project" : "stitch file"}
             </span>
             <button className="mini" title="Remove from ZIP" aria-label={`Remove ${targetFileName(t, name, true)} from ZIP`} onClick={() => onRemove(t)}>
               ×

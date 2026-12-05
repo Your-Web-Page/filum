@@ -1,5 +1,5 @@
-// Generated from the engine by crates/core/src/engine_types.rs: do not edit.
-// `UPDATE_ENGINE_TYPES=1 cargo test -p filum-core --lib engine_types` writes it
+// Generated from the engine by crates/yes-core/src/engine_types.rs: do not edit.
+// `UPDATE_ENGINE_TYPES=1 cargo test -p yes-core --lib engine_types` writes it
 // anew; the test fails while it is out of date.
 
 export type Node = { p: [number, number], i?: [number, number] | null, o?: [number, number] | null, };
@@ -1051,7 +1051,7 @@ covers: CoverMode,
  */
 keep: boolean, };
 
-export type PresetSet = "filum" | "nova";
+export type PresetSet = "yes" | "nova";
 
 export type DesignOptions = { 
 /**

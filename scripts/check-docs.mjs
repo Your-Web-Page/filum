@@ -1,0 +1,107 @@
+// Documentation check (part of `npm test`): every relative link and image in
+// the guide and its indexes resolves, every heading anchor exists, every page
+// is in the docs index and the in-app reading order, and Home or the sidebar
+// links it.
+//
+//   node scripts/check-docs.mjs
+
+import { readFileSync, readdirSync, existsSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+
+const WIKI = "docs/wiki";
+const pages = readdirSync(WIKI)
+  .filter((f) => f.endsWith(".md") && !f.startsWith("_"))
+  .sort();
+const files = [...pages.map((f) => join(WIKI, f)), join(WIKI, "_Sidebar.md"), join(WIKI, "_Footer.md"), "docs/README.md", "README.md"];
+
+const slug = (s) =>
+  s
+    .toLowerCase()
+    .replace(/[`*_~]/g, "")
+    .replace(/<[^>]+>/g, "")
+    .replace(/[^\w\s-]/g, "")
+    .trim()
+    .replace(/\s+/g, "-");
+
+/** The heading anchors a Markdown file defines, as GitHub makes them. */
+function anchors(file) {
+  const text = readFileSync(file, "utf8");
+  const seen = new Map();
+  const out = new Set();
+  for (const m of text.matchAll(/^#{1,6}\s+(.+?)\s*$/gm)) {
+    const base = slug(m[1]);
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    out.add(n ? `${base}-${n}` : base);
+  }
+  return out;
+}
+
+let bad = 0;
+let links = 0;
+for (const file of files) {
+  if (!existsSync(file)) {
+    console.log(`MISSING index file: ${file}`);
+    bad++;
+    continue;
+  }
+  const text = readFileSync(file, "utf8").replace(/```[\s\S]*?```/g, "");
+  for (const m of text.matchAll(/!?\[[^\]]*\]\(([^)\s]+)\)/g)) {
+    const href = m[1];
+    if (/^(https?:|mailto:)/.test(href) || href === "#") continue;
+    links++;
+    const [path, hash] = href.split("#");
+    const target = path ? resolve(dirname(file), path) : file;
+    if (!existsSync(target)) {
+      console.log(`MISSING ${file}: ${href}`);
+      bad++;
+      continue;
+    }
+    if (hash && target.endsWith(".md")) {
+      const got = anchors(target);
+      // a same-page anchor to a heading with an emoji or punctuation still has to exist
+      if (!got.has(hash)) {
+        console.log(`ANCHOR ${file}: ${href}`);
+        bad++;
+      }
+    }
+  }
+}
+
+// The pages the in-app guide lists, and the ones it would otherwise sort at the end.
+const orderBlock = readFileSync("ui/src/docs/pages.ts", "utf8").match(/const ORDER = \[([\s\S]*?)\];/)?.[1] ?? "";
+const order = [...orderBlock.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+for (const name of order) {
+  if (!existsSync(join(WIKI, `${name}.md`))) {
+    console.log(`ORDER ${name}: no such page`);
+    bad++;
+  }
+}
+for (const file of pages) {
+  const name = file.replace(/\.md$/, "");
+  if (!order.includes(name)) {
+    console.log(`ORDER ${file}: not in ui/src/docs/pages.ts ORDER`);
+    bad++;
+  }
+}
+
+// Every page can be reached from the guide's front page or its sidebar.
+const home = readFileSync(join(WIKI, "Home.md"), "utf8");
+const side = readFileSync(join(WIKI, "_Sidebar.md"), "utf8");
+const index = readFileSync("docs/README.md", "utf8");
+for (const file of pages) {
+  if (!index.includes(`(wiki/${file})`)) {
+    console.log(`INDEX ${file}: not in docs/README.md`);
+    bad++;
+  }
+  if (file === "Home.md") continue;
+  const linked = home.includes(`(${file})`) || side.includes(`(${file})`);
+  if (!linked) {
+    console.log(`UNLINKED ${file}: not in Home.md or _Sidebar.md`);
+    bad++;
+  }
+}
+
+const words = pages.reduce((n, f) => n + readFileSync(join(WIKI, f), "utf8").split(/\s+/).length, 0);
+console.log(`docs check: ${pages.length} pages, ${links} relative links, ${words.toLocaleString()} words, ${bad} problem${bad === 1 ? "" : "s"}`);
+process.exit(bad ? 1 : 0);

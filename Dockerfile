@@ -1,14 +1,18 @@
 # syntax=docker/dockerfile:1
 
-# Filum in a container: the browser version, served with the folder that keeps
+# Yes in a container: the browser version, served with the folder that keeps
 # your designs and settings (server/main.mjs).
 #
-#   docker build -t filum .
-#   docker run --rm -p 8080:80 -v "$PWD/data:/data" filum   → http://localhost:8080
+#   docker build -t yes .
+#   docker run --rm -p 8080:80 -e PAYLOAD_SECRET="$(openssl rand -base64 32)" \
+#     -v "$PWD/data:/data" yes   → http://localhost:8080
 #
-# docker-compose.yml runs it with that folder mounted (on Dokploy, the same
-# image as a Docker Image service, with a volume for the folder); every push to
-# main publishes it to GitHub Container Registry (.github/workflows/deploy.yml).
+# docker-compose.yml runs it with that folder mounted; every push to main
+# publishes it to GitHub Container Registry (.github/workflows/deploy.yml).
+#
+# On Dokploy, run the same image as a Docker Image service: container port 80, a
+# volume for /data, and SERVER_URL set to the public https address. Dokploy ends
+# TLS and forwards the headers; the image needs no separate web server.
 #
 # What is slow stays between builds: the layers below are rebuilt only when what
 # they copy changes, and the build keeps the caches below (BuildKit) for cargo's
@@ -17,7 +21,7 @@
 
 # The stitch engine is compiled to WebAssembly before the editor can be built,
 # so this stage needs Rust and wasm-bindgen as well as Node.
-FROM node:22-bookworm AS build
+FROM node:22.23.5-bookworm AS build
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl libssl-dev pkg-config \
@@ -60,20 +64,32 @@ RUN --mount=type=cache,target=/app/target \
     --mount=type=cache,target=/app/ui/.model-cache \
     npm run build:web
 
-# One Node process serves the editor and the folder: no database, no other service.
-FROM node:22-alpine
+# The editor server: the browser version, its designs, settings and (when
+# cms/ is present) Payload behind it on loopback, so there is one origin, one
+# sign-in and no CORS hop for the browser.
+FROM node:22.23.5-bookworm-slim
 
 WORKDIR /app
 COPY --from=build /app/ui/dist ./ui/dist
 COPY server ./server
 
+# SERVER_URL is the address people type. It defaults to the local address, so
+# `docker run -p 8080:80` works over plain HTTP with no setup; behind Dokploy
+# set it to the public https address (Dokploy ends TLS and forwards
+# X-Forwarded-Proto/Host, which the editor server passes on to Payload).
 ENV NODE_ENV=production \
     PORT=80 \
-    DATA_DIR=/data
+    DATA_DIR=/data \
+    CMS_DISABLE=true \
+    CMS_PORT=3001 \
+    MEDIA_DIR=/data/media \
+    DATABASE_URL=file:/data/payload.db \
+    SERVER_URL=http://localhost:8080 \
+    NEXT_PUBLIC_SERVER_URL=http://localhost:8080
 
-# mount a volume or a folder here (docker-compose.yml does): everything in it outlives
-# this image, and nothing else does
+# mount a volume or a folder here (docker-compose.yml does): the SQLite database,
+# uploaded files, designs and settings outlive this image, and nothing else does
 VOLUME ["/data"]
 EXPOSE 80
 
-CMD ["node", "server/main.mjs"]
+CMD ["node", "server/start.mjs"]

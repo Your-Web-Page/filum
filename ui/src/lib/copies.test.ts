@@ -145,7 +145,7 @@ const bad = checkDoc({ objects: [obj("ok"), { id: "x" }, obj("ok")], threads: nu
 check(bad.doc.objects.length === 1 && bad.dropped === 2, "damaged and repeated objects are left out");
 check(bad.doc.threads.length === 1 && bad.doc.objects[0].thread === bad.doc.threads[0].id, "objects without their thread get one");
 
-// a design from Filum 0.2.0: its embroidery-font spacing (mm) is marked for converting
+// a design from Yes 0.2.0: its embroidery-font spacing (mm) is marked for converting
 const lettering = (font: string, letterSpacing: number) =>
   obj(`l-${font}`, { text: { group: "g", content: "Hi", font, size: 10, letterSpacing, lineSpacing: 1 } as unknown as DesignObject["text"] });
 const old = checkDoc({ objects: [lettering("emb:amitaclo", 2), lettering("emb:other", 0), lettering("ttf:x", 2)], threads: [] }, base)!.doc;

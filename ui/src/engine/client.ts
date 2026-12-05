@@ -158,7 +158,7 @@ class EngineClient {
     return this.planLatest("editor", doc);
   }
 
-  /** `opts`: crates/core/src/optimize.rs `OptimizeOptions` (absent fields: the defaults). */
+  /** `opts`: crates/yes/src/optimize.rs `OptimizeOptions` (absent fields: the defaults). */
   optimize(doc: StitchDocument, opts: Record<string, unknown> = {}) {
     return this.call<OptimizeReport>("optimize", [engineJson(doc), JSON.stringify(opts)]);
   }

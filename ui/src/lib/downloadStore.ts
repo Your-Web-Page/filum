@@ -1,5 +1,5 @@
 // Storage of the optional downloads (Preferences ▸ Downloads): content that
-// Filum may not redistribute, fetched from its authors when the user
+// Yes may not redistribute, fetched from its authors when the user
 // accepts its licence and kept on this device (IndexedDB, in the browser and
 // in the desktop app's web view). No other app modules are imported here, so
 // fonts.ts and threads.ts can read from it without import cycles; downloads.ts
@@ -50,7 +50,7 @@ export interface StoredFont {
 
 export const PACK_IDS = ["nc-fonts", "embroiderynerd-charts"] as const;
 
-const DB = "filum-downloads";
+const DB = "yes-downloads";
 const STORES = ["packs", "fonts", "charts"] as const;
 type Store = (typeof STORES)[number];
 

@@ -2,7 +2,7 @@
 // design. Without one (the default) new objects start from Ink/Stitch's
 // values: no pull compensation unless the fabric is calibrated.
 //
-//   Filum       Filum's values before 0.2.1: satins with centre-walk and
+//   Yes       Yes's values before 0.2.1: satins with centre-walk and
 //               automatic underlay and 0.2 mm pull compensation, tatami with
 //               0.4 mm rows and 3 mm stitches; the fabric adds pull
 //               compensation on stretchy and pile fabrics (from published
@@ -26,10 +26,10 @@
 // follow the preset, as they did.
 
 import type { DesignObject, Fabric, FillParams, SatinParams, StitchDocument, StitchParams } from "../types";
-import { FILUM_NEW_FILL, INK_SATIN, INK_TATAMI } from "./inkDefaults";
+import { YES_NEW_FILL, INK_SATIN, INK_TATAMI } from "./inkDefaults";
 import { holds, same } from "./stitchDefaults";
 
-export type PresetSet = "filum" | "nova";
+export type PresetSet = "yes" | "nova";
 
 export const PRESET_SETS: { id: PresetSet | "none"; label: string; hint: string }[] = [
   {
@@ -38,9 +38,9 @@ export const PRESET_SETS: { id: PresetSet | "none"; label: string; hint: string 
     hint: "Matches Ink/Stitch's stitch output — no pull compensation unless you calibrate the fabric; new fills get automatic underlay where they're wide enough",
   },
   {
-    id: "filum",
-    label: "Filum",
-    hint: "Filum's earlier defaults — centre-walk underlay on satins, 0.4 mm fill rows, and more pull compensation on stretchy and thick fabrics",
+    id: "yes",
+    label: "Yes",
+    hint: "Earlier defaults — centre-walk underlay on satins, 0.4 mm fill rows, and more pull compensation on stretchy and thick fabrics",
   },
   {
     id: "nova",
@@ -49,8 +49,8 @@ export const PRESET_SETS: { id: PresetSet | "none"; label: string; hint: string 
   },
 ];
 
-/** Filum: pull compensation the fabric added to satins (on top of 0.2 mm) and fills (mm). */
-const FILUM_PULL: Record<Fabric, number> = {
+/** Yes: pull compensation the fabric added to satins (on top of 0.2 mm) and fills (mm). */
+const YES_PULL: Record<Fabric, number> = {
   cotton: 0,
   polyester: 0.1,
   denim: 0,
@@ -65,8 +65,8 @@ const FILUM_PULL: Record<Fabric, number> = {
   canvas: 0,
   silk: 0,
 };
-const FILUM_SATIN = { centerWalk: true, underlayAuto: true, contourInset: 0.4, zigzagUnderlayInset: 0.6 };
-const FILUM_TATAMI = { rowSpacing: 0.4, maxStitchLength: 3, underlayInset: 0.3, underlayStitchLength: 3, underlayAuto: true };
+const YES_SATIN = { centerWalk: true, underlayAuto: true, contourInset: 0.4, zigzagUnderlayInset: 0.6 };
+const YES_TATAMI = { rowSpacing: 0.4, maxStitchLength: 3, underlayInset: 0.3, underlayStitchLength: 3, underlayAuto: true };
 
 /** NOVAstitch: pull compensation (satins and fills) and fill overlap (mm). */
 const NOVA: Record<Fabric, { pull: number; overlap: number }> = {
@@ -93,7 +93,7 @@ const FILL_KEYS = ["pullComp", "expand"] as const;
 const TATAMI_KEYS = ["rowSpacing", "maxStitchLength", "underlayInset", "underlayStitchLength", "underlayAuto"] as const;
 
 const INK: Record<string, unknown> = { ...INK_SATIN };
-const INK_FILL: Record<string, unknown> = { ...INK_TATAMI, ...FILUM_NEW_FILL, expand: 0 };
+const INK_FILL: Record<string, unknown> = { ...INK_TATAMI, ...YES_NEW_FILL, expand: 0 };
 
 export const presetSetOf = (doc: Pick<StitchDocument, "options">): PresetSet | undefined => doc.options?.presetSet;
 
@@ -110,12 +110,12 @@ function presetKeysOf(st: StitchParams): readonly string[] {
 export function presetValues(set: PresetSet | undefined, fabric: Fabric, st: StitchParams): Record<string, unknown> {
   if (!set) return {};
   if (st.type === "satin") {
-    if (set === "filum") return { ...FILUM_SATIN, pullComp: +(0.2 + FILUM_PULL[fabric]).toFixed(2) };
+    if (set === "yes") return { ...YES_SATIN, pullComp: +(0.2 + YES_PULL[fabric]).toFixed(2) };
     return { pullComp: NOVA[fabric].pull, contourInset: 0.5, contourUnderlay: st.width >= NOVA_CONTOUR_FROM };
   }
   if (st.type === "fill") {
     const tatami = isTatami(st);
-    if (set === "filum") return { ...(tatami ? FILUM_TATAMI : {}), pullComp: FILUM_PULL[fabric] };
+    if (set === "yes") return { ...(tatami ? YES_TATAMI : {}), pullComp: YES_PULL[fabric] };
     return { pullComp: NOVA[fabric].pull, expand: NOVA[fabric].overlap };
   }
   return {};
@@ -123,9 +123,9 @@ export function presetValues(set: PresetSet | undefined, fabric: Fabric, st: Sti
 
 /** In a few words, what the preset does on this fabric. */
 export function presetSummary(set: PresetSet | undefined, fabric: Fabric): string {
-  if (set === "filum") {
-    const extra = FILUM_PULL[fabric];
-    return `Filum preset: ${(0.2 + extra).toFixed(2)} mm pull compensation on satins${extra ? `, ${extra.toFixed(2)} mm on fills` : ""}, centre-walk underlay, 0.4 mm fill rows`;
+  if (set === "yes") {
+    const extra = YES_PULL[fabric];
+    return `Yes preset: ${(0.2 + extra).toFixed(2)} mm pull compensation on satins${extra ? `, ${extra.toFixed(2)} mm on fills` : ""}, centre-walk underlay, 0.4 mm fill rows`;
   }
   if (set === "nova") {
     const n = NOVA[fabric];

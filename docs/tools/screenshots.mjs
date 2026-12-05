@@ -21,7 +21,7 @@ const { chromium } = require("playwright");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = resolve(HERE, "..", "wiki", "images");
-const TMP = "/tmp/filum-shots";
+const TMP = "/tmp/yes-shots";
 const URL = process.env.URL || "http://localhost:1420";
 const W = 1440,
   H = 900,
@@ -112,7 +112,7 @@ const SHOTS = {
     await run(p, `s.setTool("text")`);
     await p.mouse.click(700, 330);
     await wait(p, 500);
-    await p.keyboard.type("Filum", { delay: 40 });
+    await p.keyboard.type("Yes", { delay: 40 });
     await wait(p, 800);
     await p.keyboard.press("Escape");
     await wait(p, 800);

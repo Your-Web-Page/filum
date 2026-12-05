@@ -1,4 +1,4 @@
-// Density map: the engine's density model (crates/core/src/density.rs; see
+// Density map: the engine's density model (crates/yes/src/density.rs; see
 // docs/density-model.md) shown on the canvas. Three views of the same plan:
 //
 // - Coverage: layers of thread (1 = the fabric just covered). Blue where a

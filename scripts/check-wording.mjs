@@ -1,7 +1,7 @@
-// Wording check (part of `npm test`): Filum's code and docs describe
+// Wording check (part of `npm test`): Yes's code and docs describe
 // what the app does in its own words and don't name other editors or
 // digitizing programs. Machine and thread brands (formats, hoops, charts),
-// the projects Filum is built on (Ink/Stitch, pystitch …) and research
+// the projects Yes is built on (Ink/Stitch, pystitch …) and research
 // papers are fine.
 //
 // The names to avoid are kept as salted hashes, so this file doesn't list
@@ -13,7 +13,7 @@ import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 
-const SALT = "filum-wording-v1";
+const SALT = "yes-wording-v1";
 const hash = (kind, s) => createHash("sha256").update(`${SALT}:${kind}:${s}`).digest("hex").slice(0, 24);
 
 // i: any case (single words and two-word names); c: exact case

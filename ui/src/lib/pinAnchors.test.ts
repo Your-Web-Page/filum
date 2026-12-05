@@ -48,7 +48,7 @@ check(
 );
 
 // the pin of a place is that place, on the object or away from it: the machine
-// goes to it and on to the stitching (crates/core/src/assemble.rs)
+// goes to it and on to the stitching (crates/yes/src/assemble.rs)
 check(same(anchorIn(group, "center"), [100, 50]), "the selection's centre, though the object is elsewhere");
 check(same(anchorIn(group, "top-left"), [0, 0]), "the selection's top left");
 check(same(anchorIn(group, "bottom-right"), [200, 100]), "the selection's bottom right");

@@ -33,7 +33,7 @@ export const LIMITS = {
 
 export const clamp = (v: number, [lo, hi]: readonly [number, number]) => Math.max(lo, Math.min(hi, v));
 
-const KEY = "filum.layout";
+const KEY = "yes.layout";
 
 export function loadLayout(): Layout {
   try {

@@ -477,7 +477,7 @@ export function issuesOrError(doc: StitchDocument, plan: PlanData | null): { iss
     const message = err instanceof Error ? err.message : String(err);
     if (failure.get(doc) !== message) {
       failure.set(doc, message);
-      console.error("Filum: the design check failed", err);
+      console.error("Yes: the design check failed", err);
     }
     return { issues: [], error: message };
   }
