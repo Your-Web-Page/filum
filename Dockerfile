@@ -4,8 +4,7 @@
 # your designs and settings (server/main.mjs).
 #
 #   docker build -t yes .
-#   docker run --rm -p 8080:80 -e PAYLOAD_SECRET="$(openssl rand -base64 32)" \
-#     -v "$PWD/data:/data" yes   → http://localhost:8080
+#   docker run --rm -p 8080:80 -v "$PWD/data:/data" yes   → http://localhost:8080
 #
 # docker-compose.yml runs it with that folder mounted; every push to main
 # publishes it to GitHub Container Registry (.github/workflows/deploy.yml).
@@ -64,32 +63,24 @@ RUN --mount=type=cache,target=/app/target \
     --mount=type=cache,target=/app/ui/.model-cache \
     npm run build:web
 
-# The editor server: the browser version, its designs, settings and (when
-# cms/ is present) Payload behind it on loopback, so there is one origin, one
-# sign-in and no CORS hop for the browser.
+# The editor server: the browser version and the folder that keeps your designs
+# and settings.
 FROM node:22.23.5-bookworm-slim
 
 WORKDIR /app
 COPY --from=build /app/ui/dist ./ui/dist
 COPY server ./server
 
-# SERVER_URL is the address people type. It defaults to the local address, so
-# `docker run -p 8080:80` works over plain HTTP with no setup; behind Dokploy
-# set it to the public https address (Dokploy ends TLS and forwards
-# X-Forwarded-Proto/Host, which the editor server passes on to Payload).
+# SERVER_URL is the address people type; behind Dokploy set it to the public
+# https address. The AI option uses it to recognise the editor's own page.
 ENV NODE_ENV=production \
     PORT=80 \
     DATA_DIR=/data \
-    CMS_DISABLE=true \
-    CMS_PORT=3001 \
-    MEDIA_DIR=/data/media \
-    DATABASE_URL=file:/data/payload.db \
-    SERVER_URL=http://localhost:8080 \
-    NEXT_PUBLIC_SERVER_URL=http://localhost:8080
+    SERVER_URL=http://localhost:8080
 
-# mount a volume or a folder here (docker-compose.yml does): the SQLite database,
-# uploaded files, designs and settings outlive this image, and nothing else does
+# mount a volume or a folder here (docker-compose.yml does): designs and
+# settings outlive this image, and nothing else does
 VOLUME ["/data"]
 EXPOSE 80
 
-CMD ["node", "server/start.mjs"]
+CMD ["node", "server/main.mjs"]
