@@ -1,7 +1,7 @@
 
 services:
   your-embroidery-software:
-    image: ghcr.io/your-web-page/filum:latest
+    image: ghcr.io/your-web-page/your-embroidery-software:latest
     restart: unless-stopped
 
     expose:
