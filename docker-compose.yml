@@ -1,4 +1,3 @@
-
 services:
   your-embroidery-software:
     image: ghcr.io/your-web-page/your-embroidery-software:latest
@@ -11,6 +10,35 @@ services:
       PORT: 80
       DATA_DIR: /data
 
+      # The public https address people type. Dokploy ends TLS and forwards the
+      # headers; sign-in cookies and admin links use this origin.
+      SERVER_URL: ${SERVER_URL:?set SERVER_URL to your public https address}
+      # Signs logins. Generate with: openssl rand -base64 32
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?set PAYLOAD_SECRET to a long random string}
+
+      # Where Fileium Cloud keeps saved designs, on the volume.
+      MEDIA_DIR: /data/media
+      # SQLite on the volume. For Postgres, set DATABASE_URL instead:
+      # DATABASE_URL: postgresql://yes:password@postgres:5432/yes
+      DATABASE_URL: ${DATABASE_URL:-file:/data/payload.db}
+
+      # Extra browser origins allowed to call the API (comma separated), optional.
+      CLOUD_ORIGINS: ${CLOUD_ORIGINS:-}
+
+      # Optional AI optimise (Optimise ▸ AI optimise). NVIDIA Nemotron's free
+      # endpoints; the key stays on the server and never reaches the page.
+      NVIDIA_API_KEY: ${NVIDIA_API_KEY:-}
+      NVIDIA_MODEL: ${NVIDIA_MODEL:-nvidia/nemotron-3.5-lightning-30b-a3b}
+      NVIDIA_BASE_URL: ${NVIDIA_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      # Or Gemini, or any OpenAI-compatible endpoint:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.0-flash}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_MODEL: ${AI_MODEL:-}
+      # Which one to use when more than one key is set: nvidia | gemini | openai
+      AI_PROVIDER: ${AI_PROVIDER:-nvidia}
+
     volumes:
       - embroidery-data:/data
 
@@ -19,7 +47,7 @@ services:
         - CMD
         - node
         - -e
-        - "fetch('http://127.0.0.1/api/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+        - "fetch('http://127.0.0.1/api/health').then(async (r) => { const b = await r.json(); process.exit(r.ok && b.yes === true && b.cloud === true ? 0 : 1) }).catch(() => process.exit(1))"
       interval: 30s
       timeout: 5s
       retries: 3
